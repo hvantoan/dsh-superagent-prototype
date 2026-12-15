@@ -4,7 +4,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { mkdir, rmdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { UserError, key, latestAssignment, latestReport, liveTicket, runningAssignment, threadKey, waitsForPerson } from '../core/index.ts'
+import { UserError, key, latestAssignment, latestReport, liveTicket, runningAssignment, threadKey, unmetDeps, waitsForPerson } from '../core/index.ts'
 import type { AssessmentOutcome, Assignment, EngineForExecutor, Execution, Executor, Mandate, PolicyEffect, Ticket, TicketInput, Trigger }
   from '../core/index.ts'
 import type { Machine } from '../deployment.ts'
@@ -283,6 +283,9 @@ export class DshExecutor implements Executor {
       this.launchFailed(ticketId, assignmentId, new UserError('projectIncomplete', { project: ticket.project }))
       return
     }
+    // A dependency gates every start path through this effect; Later retries the same durable row until it finishes.
+    const waitingFor = unmetDeps(ticket, id => this.host.store.tickets.get(id))
+    if (waitingFor.length) throw new Later(`Waiting for dependencies: ${waitingFor.join(', ')}`)
     this.slots.reserve(ticketId, 'launch')
     try { await this.launch(ticket, assignment); this.transient.delete(`launch:${assignmentId}`) }
     catch (error) {

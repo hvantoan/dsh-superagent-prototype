@@ -1,5 +1,5 @@
 /** Ticket list, ticket detail, mandate basis formatting, and executor load views. */
-import { liveTicket, threadKey, ticketStage, type AcceptMode, type AdmissionCell, type MandateBasis, type Ticket,
+import { depsOf, liveTicket, threadKey, ticketStage, type AcceptMode, type AdmissionCell, type MandateBasis, type Ticket,
   type TicketStage } from '../../core/index.ts'
 import { workerSessionId } from '../../executor/dsh.ts'
 import type { Store } from '../store.ts'
@@ -59,7 +59,7 @@ export function ticketDetail(host: ViewHost, id: string) {
   const ticket = store.tickets.get(id)
   if (!ticket) return undefined
   const view = snapshot(host)
-  const { stage } = ticketStage(ticket)
+  const { stage } = ticketStage(ticket, store.tickets.list())
   const decision = store.decisions.get(ticket.decisionId)
   const input = (value: Ticket['inputs'][number]) => {
     const trigger = value.kind === 'trigger' ? store.triggers.get(value.triggerId) : undefined
@@ -72,7 +72,10 @@ export function ticketDetail(host: ViewHost, id: string) {
   }
   // Pass `human = false` for bot-originated mandates so the Source kind still labels the actor as a bot if removed from the policy list.
   const human = ticket.mandate.basis.via !== 'bot'
-  return { ...ticketLine(view, ticket), mandate: { ...ticket.mandate, actor: view.actor(ticket.mandate.actor, human) },
+  return { ...ticketLine(view, ticket),
+    dependencies: depsOf(ticket).map(id => { const dependency = store.tickets.get(id)
+      return { id, title: dependency?.title ?? id, outcome: dependency?.ended?.outcome ?? null } }),
+    mandate: { ...ticket.mandate, actor: view.actor(ticket.mandate.actor, human) },
     basis: basisFacts(ticket.mandate.basis, view.rule), paused: store.settings().paused,
     channels: ticket.channels.map(channel => channelLink(view, channel)),
     decision: decision ? decisionView(view, decision) : undefined,

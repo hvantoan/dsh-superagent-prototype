@@ -1,7 +1,7 @@
 /** Tickets: their lifecycle from an accept to their end, their Subscriptions and their Inputs. */
 import { key } from './ids.ts'
 import { UserError } from './errors.ts'
-import { latestAssignment, latestReport, liveTicket, readUntil, runningAssignment, settled, threadKey, waitsForPerson } from './model.ts'
+import { depsOf, latestAssignment, latestReport, liveTicket, readUntil, runningAssignment, settled, threadKey, waitsForPerson } from './model.ts'
 import type { Assignment, ChannelRef, Evaluation, Follow, Mandate, PolicyEffect, ThreadRef, Ticket, TicketEndBy, TicketInput, TicketOutcome,
   Trigger, TriggerDisposition } from './model.ts'
 import type { AssessmentOutcome } from './ports.ts'
@@ -40,8 +40,10 @@ export class Tickets extends EnginePart {
     // Fall back to the last trigger for Evals recorded before `primary` existed.
     const primary = this.repo.triggers.get(evaluation.primary ?? triggerIds.at(-1)!)
     const origin = { triggerId: primary?.id ?? triggerIds[0]!, triggerIds }
+    const deps = [...new Set(outcome.deps ?? [])]
+    this.checkDeps(id, deps)
     let ticket: Ticket = { id, title: outcome.title, decisionId, project: outcome.project ?? 'default', mandate, channels: [], assignments: [], inputs: [], undelivered: [],
-      createdAt: at, updatedAt: at, origin }
+      createdAt: at, updatedAt: at, origin, ...deps.length ? { deps } : {} }
     for (const triggerId of triggerIds) {
       const channel = this.repo.triggers.get(triggerId)?.channel
       if (channel && !ticket.channels.some(item => sameChannel(item, channel))) ticket.channels.push(channel)
@@ -53,6 +55,41 @@ export class Tickets extends EnginePart {
     if (outcome.acknowledgement && primary) this.replies.acknowledgeAccepted(id, primary, outcome.acknowledgement)
     this.options.executor.start(this.require(id), assignment)
     this.emit('ticket.created', { ticketId: id, decisionId, strength: mandate.strength })
+  }
+  /**
+   * Validates dependencies: each must be an open Ticket and none may reach `ticketId` through other dependencies.
+   * @throws UserError for an unknown dependency, an ended dependency, a dependency on the ticket itself, or a cycle.
+   */
+  private checkDeps(ticketId: string, deps: readonly string[]): void {
+    for (const id of deps) {
+      const dependency = this.repo.tickets.get(id)
+      if (!dependency) throw new UserError('unknownDependency', { ticket: id })
+      if (!liveTicket(dependency)) throw new UserError('dependencyEnded', { ticket: id })
+    }
+    const seen = new Set<string>(), pending = [...deps]
+    while (pending.length) {
+      const id = pending.pop()!
+      if (id === ticketId) throw new UserError('dependencyCycle', { ticket: ticketId })
+      if (seen.has(id)) continue
+      seen.add(id)
+      const dependency = this.repo.tickets.get(id)
+      if (dependency) pending.push(...depsOf(dependency))
+    }
+  }
+  /**
+   * Replaces an open ticket's dependencies, so a person can release one that will never finish.
+   * @throws UserError when the ticket is unknown or ended, or the new dependencies are invalid.
+   */
+  setDeps(ticketId: string, deps: readonly string[]): Ticket {
+    const ticket = this.require(ticketId)
+    if (!liveTicket(ticket)) throw new UserError('ticketEnded')
+    const unique = [...new Set(deps)]
+    this.checkDeps(ticketId, unique)
+    if (unique.length) ticket.deps = unique
+    else delete ticket.deps
+    ticket.updatedAt = this.now()
+    this.repo.tickets.save(ticket)
+    return ticket
   }
   /**
    * Subscribes an open ticket to `thread` and records it in `ticket.follows` (`own` when opened by the ticket).

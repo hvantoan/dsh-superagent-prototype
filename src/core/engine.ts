@@ -168,11 +168,16 @@ export class Engine {
    */
   retryTicket(ticketId: string): Ticket { return this.repo.atomic(() => this.tickets.retry(ticketId)) }
   /**
+   * A person replaces an open ticket's dependencies, so one that will never finish can be released.
+   * @throws UserError for an unknown or ended ticket, or an invalid dependency list.
+   */
+  setDeps(ticketId: string, deps: readonly string[]): Ticket { return this.repo.atomic(() => this.tickets.setDeps(ticketId, deps)) }
+  /**
    * Create a Ticket from the management panel. The operator already decided, so no Eval or assessor runs: one transaction
    * writes the panel Trigger, its accept Decision and the Ticket, and the normal accept path queues the launch.
    * @throws when `name` is not a worktree name the Executor accepts, or `project` is unknown or incomplete.
    */
-  createFromPanel(input: { title: string; brief: string; name: string; project: string }): Ticket {
+  createFromPanel(input: { title: string; brief: string; name: string; project: string; deps?: string[] }): Ticket {
     return this.repo.atomic(() => {
       const at = this.options.now?.() ?? new Date().toISOString()
       const id = key('ticket', randomUUID())
@@ -191,7 +196,8 @@ export class Engine {
         policyVersion, at, kind: 'accept', reason: [reason], strength: 'explicit', ticketId: id, mandate })
       this.repo.triggers.saveDisposition(triggerId, { fanout: [id], decisionId, at })
       this.tickets.create(id, decisionId, mandate, { triggerIds: [triggerId], primary: triggerId },
-        { kind: 'accept', title: input.title, scope, reason, name: input.name, project: input.project }, at)
+        { kind: 'accept', title: input.title, scope, reason, name: input.name, project: input.project,
+          ...input.deps?.length ? { deps: input.deps } : {} }, at)
       return this.repo.tickets.get(id)!
     })
   }
@@ -293,7 +299,7 @@ export type EngineForSources = Pick<Engine, 'receive' | 'bindThread' | 'threadCl
 /** What the main Session asks of the Engine. */
 export type EngineForMainSession = Pick<Engine, 'candidate' | 'candidateDelivered' | 'decide' | 'attach' | 'reply' | 'requestStatus' | 'note'>
 /** What people ask of the Engine, through the panel or the main Session. */
-export type EngineForPeople = Pick<Engine, 'stopTicket' | 'retryTicket' | 'reevaluate' | 'unsubscribe' | 'dismiss' | 'createFromPanel'>
+export type EngineForPeople = Pick<Engine, 'stopTicket' | 'retryTicket' | 'reevaluate' | 'unsubscribe' | 'dismiss' | 'createFromPanel' | 'setDeps'>
 /** What Settings tells the Engine. */
 export type EngineForSettings = Pick<Engine, 'policyChanged'>
 /** What the Executor tells the Engine, and what its workers ask of it. */

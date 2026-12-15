@@ -24,6 +24,9 @@ export function TicketLine({ ticket, question, onChanged, context }: {
         {ticket.threads.map(thread => <ThreadChip key={thread.key} thread={thread} />)}
         {context && <ContextTag />}
         {ticket.undelivered > 0 && <LabelValue label={t('ticketUndeliveredLabel')} value={ticket.undelivered} />}
+        {'waitingFor' in ticket && ticket.waitingFor?.length ? <span className="dt-hint"
+          title={ticket.waitingFor.join(t('listSeparator'))}>
+          {t('ticketWaitingFor', { tickets: ticket.waitingFor.join(t('listSeparator')) })}</span> : null}
         {note ? <span className={note.error ? 'dt-ticket-note dt-ticket-note-error' : 'dt-ticket-note'} title={note.text}>{note.text}</span>
           : <When at={ticket.updatedAt} />}
       </div>

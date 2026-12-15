@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { TICKET_FILTERS, type TicketFilter } from '../app/api.ts'
 import { LIMITS } from '../limits.ts'
-import { usePoll, type SettingsView, type SourceView, type StateView } from './api.ts'
+import { usePoll, type SettingsView, type SourceView, type StateView, type TicketRow } from './api.ts'
 import { Button, DisclosureRow, Icon, InfoTip, Input, Pill, Switch } from './controls.tsx'
 import { SaveBar } from './draft.tsx'
 import { useAction, usePanel } from './provider.tsx'
@@ -15,18 +15,25 @@ import { ConfirmButton, Hint, LabelValue, LoadMore, LoadState, Section, StatusHe
 function NewTask({ reload }: { reload: () => Promise<void> }) {
   const { t, call, navigate } = usePanel()
   const [projects, setProjects] = useState<SettingsView['blocks']['projects']['value']>([])
+  const [candidates, setCandidates] = useState<TicketRow[]>([])
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
   const [name, setName] = useState('')
   const [project, setProject] = useState('')
-  useEffect(() => { call('GET settings').then(view => setProjects(view.blocks.projects.value), () => {}) }, [call])
+  const [deps, setDeps] = useState<string[]>([])
+  // Reload the lists when the form opens, so Tickets created meanwhile appear as dependency choices.
+  useEffect(() => {
+    if (!open) return
+    call('GET settings').then(view => setProjects(view.blocks.projects.value), () => {})
+    call('GET tickets', { query: { state: 'open', limit: 200 } }).then(view => setCandidates(view.items), () => {})
+  }, [call, open])
   const selected = projects.some(item => item.id === project) ? project : projects[0]?.id ?? ''
   const chosen = projects.find(item => item.id === selected)
   const create = useAction(async () => {
     const { id } = await call('POST tickets', { body: { title: title.trim(), brief: brief.trim(), project: selected,
-      ...(name.trim() ? { name: name.trim() } : {}) } })
-    setTitle(''); setBrief(''); setName(''); setOpen(false)
+      ...(name.trim() ? { name: name.trim() } : {}), ...(deps.length ? { deps } : {}) } })
+    setTitle(''); setBrief(''); setName(''); setDeps([]); setOpen(false)
     navigate({ page: 'execution', id })
   }, { reload })
   return <>
@@ -52,6 +59,13 @@ function NewTask({ reload }: { reload: () => Promise<void> }) {
           {projects.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
         </select>
       </Field>
+      {candidates.length > 0 && <Field label={t('taskDeps')} hint={t('taskDepsHint')}>
+        <div className="dt-check-list">{candidates.map(item => <label key={item.id} className="dt-check">
+          <input type="checkbox" checked={deps.includes(item.id)}
+            onChange={event => setDeps(event.target.checked ? [...deps, item.id] : deps.filter(id => id !== item.id))} />
+          <span>{item.title}</span><span className="dt-hint">{item.id}</span>
+        </label>)}</div>
+      </Field>}
       <div className="dt-row-meta">
         <Button type="submit" variant="primary" size="sm" disabled={create.busy || !chosen?.enabled || !chosen.testCommand.trim()}>
           {t('createTask')}

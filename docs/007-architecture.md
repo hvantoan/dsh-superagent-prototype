@@ -419,6 +419,7 @@ Some generic modules still refer directly to GitHub:
 | `tests/runtime.spec.ts` | The whole application on a simulated DeepSeek Harness host, through tools and HTTP |
 | `tests/panel-intake.spec.ts` | A Ticket created from the panel on a running Runtime: its Trigger, Decision, Mandate, worktree name, launch and the brief its worker receives |
 | `tests/projects.spec.ts` | Projects: separate roots and prepare commands, model fallback, refusals for disabled, untested and unknown projects, the panel-only guard, deletion with open Tickets, and the defaults of empty settings |
+| `tests/dependencies.spec.ts` | Dependencies: a gated launch that keeps retrying, release only on a successful dependency end, a failed dependency that keeps the Ticket queued with its reason, refusals for unknown dependencies and cycles, and the gate holding through a resume, a retry and a new input |
 | `tests/tools.spec.ts` | The Sessions' tools: what `orchestrator_read` reads for each role, and the shapes and checks of the other main Session tools |
 | `tests/runtime-concurrency.spec.ts` | Work that overlaps: Triggers during a pass, Tickets that change during deliveries and launches |
 | `tests/http.spec.ts` | The same-origin and loopback checks, the status of each kind of failure, the body limit, path parameters and queries |

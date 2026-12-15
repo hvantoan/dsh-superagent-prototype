@@ -1,6 +1,6 @@
 ---
 title: "Phase 4: Dependencies"
-status: todo
+status: done
 ---
 
 # Phase 4: Dependencies
@@ -13,12 +13,12 @@ waiting ticket through the same durable row that was blocked.
 
 ## Requirements
 
-- [ ] `Ticket.deps` lists ticket ids; creation validates that they exist, are live, and form no cycle.
-- [ ] No start path launches a ticket with an unfinished dependency: create, retry, input, wake,
+- [x] `Ticket.deps` lists ticket ids; creation validates that they exist, are live, and form no cycle.
+- [x] No start path launches a ticket with an unfinished dependency: create, retry, input, wake,
       restart and host resume all funnel through the launch effect.
-- [ ] When a dependency ends successfully the waiting ticket launches within one retry (about 5 s).
-- [ ] When a dependency fails, the waiting ticket stays queued and the stage names the dependency.
-- [ ] `deps` is an optional JSON field read as `?? []`; no schema bump.
+- [x] When a dependency ends successfully the waiting ticket launches within one retry (about 5 s).
+- [x] When a dependency fails, the waiting ticket stays queued and the stage names the dependency.
+- [x] `deps` is an optional JSON field read as `?? []`; no schema bump.
 
 ## Files
 

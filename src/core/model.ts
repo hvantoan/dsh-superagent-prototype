@@ -282,6 +282,8 @@ export interface Ticket {
   decisionId: string
   /** The project whose root, prepare and test commands, and model this ticket uses. */
   project: string
+  /** Tickets that must finish successfully before this ticket launches. */
+  deps?: string[]
   mandate: Mandate
   /** The Channels of the messages it was accepted from, which its replies go to. */
   channels: ChannelRef[]
@@ -322,6 +324,17 @@ export interface Execution { name: string; directory: string; assignment: string
 export const liveTicket = (ticket: Pick<Ticket, 'ended'>): boolean => !ticket.ended
 /** How a ticket ended. */
 export const ticketOutcome = (ticket: Pick<Ticket, 'ended'>): TicketOutcome | undefined => ticket.ended?.outcome
+/** A ticket's dependency ids; the field is read with a default so databases written before it existed stay readable. */
+export const depsOf = (ticket: Pick<Ticket, 'deps'>): readonly string[] => ticket.deps ?? []
+/** Outcomes that satisfy a dependent ticket. Anything else leaves it waiting, including a stopped or failed dependency. */
+const DEPENDENCY_DONE: readonly TicketOutcome[] = ['completed', 'merged']
+/** `ticket`'s dependency ids that have not finished successfully; a dependency that cannot be found counts as unfinished. */
+export function unmetDeps(ticket: Pick<Ticket, 'deps'>, get: (id: string) => Ticket | undefined): string[] {
+  return depsOf(ticket).filter(id => {
+    const dependency = get(id)
+    return !dependency?.ended || !DEPENDENCY_DONE.includes(dependency.ended.outcome)
+  })
+}
 export const runningAssignment = (ticket: Ticket): Assignment | undefined => ticket.assignments.find(assignment => assignment.state === 'running')
 /**
  * Whether a Trigger reached a ticket: it started the ticket, came to it as an Input, or is on a Thread the ticket subscribes

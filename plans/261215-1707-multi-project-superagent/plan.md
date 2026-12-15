@@ -44,7 +44,7 @@ One green commit per phase, in this order:
 | 1 | [Remove Feishu](./phase-01-remove-feishu.md) | Done |
 | 2 | [Panel intake](./phase-02-panel-intake.md) | Done |
 | 3 | [Projects](./phase-03-projects.md) | Done |
-| 4 | [Dependencies](./phase-04-dependencies.md) | Pending |
+| 4 | [Dependencies](./phase-04-dependencies.md) | Done |
 | 5 | [Verify gate](./phase-05-verify-gate.md) | Pending |
 | 6 | [RAM admission](./phase-06-ram-admission.md) | Pending |
 | 7 | [Tiered answering](./phase-07-tiered-answering.md) | Pending |

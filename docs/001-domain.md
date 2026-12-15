@@ -91,8 +91,9 @@ A reference list of the terms this and the later documents use, with their Chine
 | Assessment | 研判 | The model's judgement during Eval |
 | Decision | 决定 | The result of Eval |
 | Mandate | 授权 | What an accept grants: strength, scope and the Policy version it relied on |
-| Ticket | 工单 | A unit of authorized work, belonging to one Project |
+| Ticket | 工单 | A unit of authorized work, belonging to one Project and optionally depending on other Tickets |
 | Project | 项目 | A settings row a Ticket works in: a repository root, a ticket directory root, prepare and test commands, and an optional worker model; the Executor model is the fallback |
+| Dependency | 依赖 | Another Ticket that must end `completed` or `merged` before this one's launch starts; any other end leaves it queued |
 | Assignment | 派工 | The binding of a Ticket to one Executor instance |
 | Subscription | 订阅 | The relation between a Ticket and a Thread |
 | Fan-out | 扇出 | Delivering Triggers of a subscribed Thread to a Ticket as context |

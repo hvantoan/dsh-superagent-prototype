@@ -148,7 +148,7 @@ const SettingsBlockSchema = z.union([z.enum(['policy', 'eval', 'executor', 'proj
 const SaveRequest = z.object({ value: z.unknown(), revision: z.number().int().nonnegative() })
 const TaskRequest = z.object({ title: z.string().trim().min(1).max(LIMITS.taskTitle),
   brief: z.string().trim().min(1).max(LIMITS.taskBrief), name: z.string().trim().max(LIMITS.taskName).optional(),
-  project: z.string().trim().max(64).optional() }).strict()
+  project: z.string().trim().max(64).optional(), deps: z.array(z.string().trim().min(1).max(200)).max(50).optional() }).strict()
 /** Derive a worktree name from a panel title: lowercase ASCII words, dropping trailing words until it fits. */
 function derivedWorktreeName(title: string): string | undefined {
   const words = title.toLowerCase().replaceAll(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 4)
@@ -207,7 +207,12 @@ function routes(runtime: HttpHost): Routes {
       if (!name) throw new RouteError(400, 'A task name is required: the title has no short English name to derive, so give one as 1–4 lowercase kebab-case words')
       const project = projectOf(store.settings(), request.project ?? '')
       if (!completeProject(project)) throw new UserError('projectIncomplete', { project: project.id })
-      return { id: runtime.engine.createFromPanel({ title: request.title, brief: request.brief, name, project: project.id }).id }
+      return { id: runtime.engine.createFromPanel({ title: request.title, brief: request.brief, name, project: project.id,
+        ...request.deps?.length ? { deps: request.deps } : {} }).id }
+    },
+    'POST tickets/:id/deps': async ({ params, body }) => {
+      const { deps } = z.object({ deps: z.array(z.string().trim().min(1).max(200)).max(50) }).strict().parse(await body())
+      return { deps: runtime.engine.setDeps(ticket(params.id), deps).deps ?? [] }
     },
     'POST tickets/:id/retry': ({ params }) => { const id = ticket(params.id); runtime.engine.retryTicket(id); return { retried: true } },
     'POST tickets/:id/stop': ({ params }) => { const id = ticket(params.id); runtime.engine.stopTicket(id); return { stopped: true } },

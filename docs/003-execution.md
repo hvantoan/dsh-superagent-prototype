@@ -64,6 +64,10 @@ The configured concurrency limit applies to these slots, with one extra slot for
 
 Other Inputs, such as CI results, wait for a normal slot. A launch waits in `working / queued` until a slot is free. Launches run concurrently, so a slow prepare command delays only its own Ticket.
 
+### Dependencies
+
+A Ticket may list other Tickets it depends on. Its launch starts only after every dependency ended `completed` or `merged`; any other outcome, including a failure or a stop, leaves the Ticket queued and the stage names the unfinished dependencies. Creation and a person's later edit validate the list: an unknown or ended Ticket and a cycle are refused. When a dependency is not finished, the queued launch defers itself and retries every five seconds through the same durable effect, so creation, retry, an input, a host restart and resuming pending assignments all stay behind the gate. A person can remove a dependency that will never finish.
+
 ### Execution variables
 
 The prepare command and Executor instructions receive the same execution variables. The command reads environment variables; the Executor reads their values and descriptions in its prompt. None contains credentials.

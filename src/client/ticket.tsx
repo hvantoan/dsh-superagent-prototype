@@ -1,7 +1,7 @@
 /** Ticket detail page: stage and actions, Mandate details, undelivered/delivered Inputs, subscribed Threads, and Assignments. */
 import { useState, type ReactNode } from 'react'
 import { ApiError, usePoll, type TicketPageView } from './api.ts'
-import { DisclosureRow, Dot, Icon, Tag, type IconName } from './controls.tsx'
+import { Button, DisclosureRow, Dot, Icon, Tag, type IconName } from './controls.tsx'
 import { decisionMark, reportDot, ticketMark } from './marks.ts'
 import { usePanel } from './provider.tsx'
 import { settingsRoute } from './route.ts'
@@ -105,6 +105,28 @@ function MandateDetails({ ticket, actor }: { ticket: TicketPageView; actor: stri
   </Section>
 }
 
+function Dependencies({ ticket, id, onChanged }: { ticket: TicketPageView; id: string; onChanged: () => Promise<void> }) {
+  const { t, call, navigate } = usePanel()
+  const waiting = 'waitingFor' in ticket ? ticket.waitingFor ?? [] : []
+  const remove = async (dependency: string) => {
+    await call('POST tickets/:id/deps', { id, body: { deps: ticket.deps.filter(item => item !== dependency) } })
+    await onChanged()
+  }
+  return <Section title={t('ticketDependencies')} count={ticket.dependencies.length}>
+    {waiting.length > 0 && <Hint>{t('ticketWaitingFor', { tickets: waiting.join(t('listSeparator')) })}</Hint>}
+    <ul className="dt-list">{ticket.dependencies.map(dependency => <li key={dependency.id} className="dt-row">
+      <div className="dt-row-main">
+        <div className="dt-row-title"><button type="button" className="dt-open"
+          onClick={() => navigate({ page: 'execution', id: dependency.id })}>{dependency.title}</button></div>
+        <div className="dt-row-meta"><span className="dt-mono">{dependency.id}</span>
+          {dependency.outcome && <span>{valueLabel(t, 'outcome', dependency.outcome)}</span>}</div>
+      </div>
+      {ticket.state === 'open' && <div className="dt-row-actions"><Button variant="ghost" size="sm" icon={<Icon name="trash" />}
+        onClick={() => void remove(dependency.id)}>{t('removeDependency')}</Button></div>}
+    </li>)}</ul>
+  </Section>
+}
+
 export function TicketPage({ id }: { id: string }) {
   const { t, call } = usePanel()
   const { data, error, reload } = usePoll(() => call('GET tickets/:id', { id }), [id])
@@ -140,6 +162,7 @@ export function TicketPage({ id }: { id: string }) {
       <LabelValue label={t('ticketActorLabel')} value={`${valueLabel(t, 'source', data.mandate.actor.source)} · ${actor}`} />
       <LabelValue label={t('ticketUpdatedLabel')} value={when(data.updatedAt, t('lang'))} />
     </div>
+    {data.dependencies.length > 0 && <Dependencies ticket={data} id={id} onChanged={reload} />}
     {ended && <Hint>{ended}</Hint>}
     {data.attention && <div className="dt-banner"><span className="dt-banner-label">{t('attentionPrefix')}</span><MarkdownLite
       text={data.attention.question} />
