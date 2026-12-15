@@ -72,9 +72,11 @@ export function ticketDetail(host: ViewHost, id: string) {
   }
   // Pass `human = false` for bot-originated mandates so the Source kind still labels the actor as a bot if removed from the policy list.
   const human = ticket.mandate.basis.via !== 'bot'
+  const latest = ticket.assignments.at(-1)
   return { ...ticketLine(view, ticket),
     dependencies: depsOf(ticket).map(id => { const dependency = store.tickets.get(id)
       return { id, title: dependency?.title ?? id, outcome: dependency?.ended?.outcome ?? null } }),
+    verify: latest?.report?.verify ?? null, verifying: !!latest?.verifyingAt,
     mandate: { ...ticket.mandate, actor: view.actor(ticket.mandate.actor, human) },
     basis: basisFacts(ticket.mandate.basis, view.rule), paused: store.settings().paused,
     channels: ticket.channels.map(channel => channelLink(view, channel)),

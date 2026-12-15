@@ -216,6 +216,21 @@ export type AssignmentState = 'pending' | 'running' | 'ended'
  * ready (`ready`), a person must act to unblock or recover it (`blocked` or `failed`), or nothing is left to do (`dropped`).
  */
 export type ReportState = 'progress' | 'waiting' | 'ready' | 'blocked' | 'failed' | 'dropped'
+/** The result of running a Project's test command for a ready claim; `problem` names why it did not finish, such as a timeout. */
+export interface VerifyResult {
+  command: string
+  /** The exit code, or `null` when the command did not finish: it timed out, was stopped, or never ran. */
+  exit: number | null
+  durationMs: number
+  /** The redacted tail of its output, capped at 4000 characters. */
+  tail: string
+  at: string
+  problem?: string
+  /** The command could not prove the claim at all, such as an incomplete Project, so the report fails rather than blocks. */
+  failed?: true
+}
+/** A ready claim held until the Project's test command proves it. */
+export interface VerifyClaim { summary: string; answers?: string }
 /** Binding between a ticket and one executor instance. */
 export interface Assignment {
   id: string
@@ -224,7 +239,10 @@ export interface Assignment {
   startedAt?: string
   endedAt?: string
   endedReason?: string
-  report?: { state: ReportState; summary: string; at: string }
+  report?: { state: ReportState; summary: string; at: string; verify?: VerifyResult }
+  /** When its worker claimed ready, which the Project's test command is checking; a report clears it. */
+  verifyingAt?: string
+  verifyClaim?: VerifyClaim
   /** When Inputs last reached the worker; one at or after `report.at` means the worker has been busy with Inputs since that report. */
   deliveredAt?: string
   /**

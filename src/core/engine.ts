@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { UserError } from './errors.ts'
 import { key } from './ids.ts'
 import { isoTime, liveTicket, threadKey } from './model.ts'
-import type { ChannelRef, Decision, Mandate, PolicyEffect, ThreadRef, Ticket, Trigger } from './model.ts'
+import type { ChannelRef, Decision, Mandate, PolicyEffect, ThreadRef, Ticket, Trigger, VerifyResult } from './model.ts'
 import { said } from './reasons.ts'
 import type { Candidate, Repositories } from './ports.ts'
 import type { EngineOptions } from './part.ts'
@@ -275,6 +275,17 @@ export class Engine {
    */
   report(ticketId: string, report: WorkerReport): Ticket { return this.repo.atomic(() => this.assignments.report(ticketId, report)) }
   /**
+   * Holds a worker's ready report until the Project's test command proves it; the Executor runs that command and reports the
+   * result through `verifyFinished`.
+   * @throws UserError as `report` does, since the claim carries the same question and answer references.
+   */
+  claimReady(ticketId: string, report: WorkerReport): Ticket { return this.repo.atomic(() => this.assignments.claim(ticketId, report)) }
+  /** Records the test result of a ready claim; `undefined` once the claim was already finished, so a crash never reports twice. */
+  verifyFinished(ticketId: string, assignmentId: string,
+    result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
+    return this.repo.atomic(() => this.assignments.verifyFinished(ticketId, assignmentId, result))
+  }
+  /**
    * Handles an assignment that was running when the host stopped: restarts it with a recovery note unless its latest report is
    * `waiting`, `ready`, `blocked`, or `failed` and no Input reached its worker after that report, in which case it keeps its
    * Session and state and gets the Inputs that wait for it.
@@ -304,4 +315,4 @@ export type EngineForPeople = Pick<Engine, 'stopTicket' | 'retryTicket' | 'reeva
 export type EngineForSettings = Pick<Engine, 'policyChanged'>
 /** What the Executor tells the Engine, and what its workers ask of it. */
 export type EngineForExecutor = Pick<Engine, 'assignmentStarted' | 'inputsDelivered' | 'inputsRead' | 'turnEnded' | 'deliveryFailed'
-  | 'assignmentInterrupted' | 'report' | 'markUnrelated' | 'handback' | 'followForContext' | 'reply'>
+  | 'assignmentInterrupted' | 'report' | 'claimReady' | 'verifyFinished' | 'markUnrelated' | 'handback' | 'followForContext' | 'reply'>

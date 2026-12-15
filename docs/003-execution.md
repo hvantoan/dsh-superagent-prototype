@@ -97,9 +97,15 @@ The default instructions allow auto-merge only for a pull request opened for the
 
 Reviews without a body, such as approvals, also arrive as Triggers and can wake an Executor waiting for review. These instructions govern the agent, not GitHub's merge rules. To enforce approvals, require them in branch protection and dismiss stale approvals. Omit the merge CLI or remove the auto-merge paragraph to require manual merging.
 
+## Verification
+
+A `ready` report is a claim. The report tool does not record it: it stores the claim on the Assignment and queues a durable `verify` effect. The Executor runs the Ticket's Project test command in the Ticket's directory, with the execution environment plus `PATH` and nothing else, under a ten-minute limit, writing a pid file under the state directory. Exit 0 records the claimed `ready` report; any other exit records `blocked`; a command that cannot run at all, such as for a Project disabled after the claim, records `failed`. The report summary names the command, and the report keeps the exit code, duration and the last 4000 characters of output with credential-shaped values and URL userinfo redacted.
+
+The claim and its effect survive a restart: an interrupted Assignment with a claim is not restarted, and a rerun stops any command the crashed host left running first. Verification runs one command at a time. This gate runs the Project's own command in the worker's directory, so a worker that edits that command can still pass it; it is a guardrail, not a security boundary.
+
 ## How a Ticket ends
 
-- **Ready without a pull request:** a `ready` Report ends the Ticket as completed.
+- **Ready without a pull request:** a `ready` Report that passed verification ends the Ticket as completed.
 - **Nothing to do:** an Executor that finds no work for a person to act on, such as a request that does not reproduce or is superseded, reports `dropped`. The Ticket ends without a message, unless a matched rule asks for one, and a person's later message on its Threads resumes it.
 ### Pull requests
 

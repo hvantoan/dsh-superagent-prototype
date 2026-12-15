@@ -1,0 +1,165 @@
+/** The verify gate: a ready report is held until the Project's test command exits 0 in the ticket's directory. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { spawn as nodeSpawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { startRuntime, type Host, type Spawn } from './fixtures/host.ts'
+
+/** Runs `sh -c` commands for real, so a test command's output, exit code and timeout are the operating system's. */
+const realShell: Spawn = (spec, fallback) => {
+  if (spec.argv[0] !== 'sh') return fallback(spec)
+  const child = nodeSpawn(spec.argv[0]!, spec.argv.slice(1), { cwd: spec.cwd, env: spec.env, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+  let stdout = '', stderr = ''
+  child.stdout.on('data', chunk => { stdout += String(chunk) })
+  child.stderr.on('data', chunk => { stderr += String(chunk) })
+  const done = new Promise(resolve => {
+    child.on('error', () => { resolve({ exitCode: 127, signal: null }) })
+    child.on('close', (exitCode, signal) => { resolve({ exitCode, signal }) })
+    spec.signal?.addEventListener('abort', () => {
+      if (!child.pid) return
+      try { process.kill(-child.pid, 'SIGKILL') } catch { child.kill('SIGKILL') }
+    }, { once: true })
+  })
+  const reader = (text: () => string) => ({ readFrom: () => ({ text: text(), nextOffset: 0, lossy: false }) })
+  return { done, collected: { stdout: reader(() => stdout), stderr: reader(() => stderr) } }
+}
+
+let h: Host
+beforeEach(async () => { h = await startRuntime(undefined, realShell) })
+afterEach(async () => { await h.stop() })
+
+const ticketOf = (id: string) => h.runtime.store.tickets.get(id)!
+const latest = (id: string) => ticketOf(id).assignments.at(-1)!
+const setTest = (command: string) => {
+  const settings = h.runtime.store.settings()
+  h.runtime.store.saveSettings({ ...settings, projects: settings.projects.map(project => ({ ...project, testCommand: command })) })
+}
+async function createTicket(command: string): Promise<string> {
+  setTest(command)
+  const { status, body } = await h.api('POST', 'tickets', { title: 'Verify the gate', brief: 'Prove it with the project test command' })
+  expect(status).toBe(200)
+  const id = body.id as string
+  await h.runtime.idle()
+  return id
+}
+const ready = (id: string) => h.runTool(`worker-${id}`, 'orchestrator_report', { state: 'ready', summary: 'The work is done' })
+async function ticket(command: string): Promise<string> {
+  const id = await createTicket(command)
+  await ready(id)
+  return id
+}
+const pause = () => h.runtime.settings.pause(true, 'panel')
+const resume = () => h.runtime.settings.pause(false, 'panel')
+
+describe('verify gate', () => {
+  it('holds a ready report until the test command passes, then records exactly one ready report', async () => {
+    const id = await ticket('exit 0')
+    expect(latest(id).report?.state).not.toBe('ready')
+    expect(latest(id).verifyClaim).toMatchObject({ summary: 'The work is done' })
+    expect(h.runtime.effects.pending('verify')).toBe(true)
+    await h.runtime.idle()
+    expect(ticketOf(id).assignments.at(-1)!.report).toMatchObject({ state: 'ready', verify: { exit: 0 } })
+    expect(ticketOf(id).assignments).toHaveLength(1)
+    expect(ticketOf(id).ended?.outcome).toBe('completed')
+    expect(h.runtime.effects.pending('verify')).toBe(false)
+  })
+
+  it('blocks the claim when the command exits non-zero, naming it and keeping its output', async () => {
+    const id = await ticket('echo boom >&2; exit 1')
+    await h.runtime.idle()
+    const report = latest(id).report!
+    expect(report.state).toBe('blocked')
+    expect(report.summary).toContain('echo boom >&2; exit 1')
+    expect(report.verify).toMatchObject({ exit: 1 })
+    expect(report.verify!.tail).toContain('boom')
+    expect(ticketOf(id).ended).toBeUndefined()
+  })
+
+  it('blocks a command that runs past the ten-minute limit', async () => {
+    const id = await createTicket('sleep 30')
+    await pause()
+    await ready(id)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    try {
+      const resumed = resume()
+      // The wrapper writes its pid file before exec, so its presence means the command started and its timeout is scheduled.
+      const pidFile = join(h.directory, 'verify', `${latest(id).id}.pid`)
+      for (let tries = 0; tries < 1000 && !existsSync(pidFile); tries++) await new Promise(done => setImmediate(done))
+      await vi.advanceTimersByTimeAsync(601_000)
+      await resumed
+      await h.runtime.idle()
+    } finally { vi.useRealTimers() }
+    const report = latest(id).report!
+    expect(report.state).toBe('blocked')
+    expect(report.verify).toMatchObject({ exit: null, problem: 'timed out after 10 minutes' })
+    expect(report.summary).toContain('timed out after 10 minutes')
+  })
+
+  it('finishes verification after a restart interruption without restarting the worker', async () => {
+    const id = await createTicket('exit 0')
+    await pause()
+    await ready(id)
+    const assignment = latest(id).id
+    h.runtime.engine.assignmentInterrupted(id, assignment)
+    await resume()
+    await h.runtime.idle()
+    expect(ticketOf(id).assignments).toHaveLength(1)
+    expect(latest(id).endedReason).toBeUndefined()
+    expect(latest(id).report).toMatchObject({ state: 'ready', verify: { exit: 0 } })
+  })
+
+  it('stops a verification orphaned by a crashed host before it reruns', async () => {
+    const id = await createTicket('exit 0')
+    await pause()
+    await ready(id)
+    const pidFile = join(h.directory, 'verify', `${latest(id).id}.pid`)
+    mkdirSync(join(h.directory, 'verify'), { recursive: true })
+    const orphan = nodeSpawn('sleep', ['30'], { detached: true, stdio: 'ignore' })
+    writeFileSync(pidFile, String(orphan.pid))
+    try {
+      const exited = new Promise<[number | null, string | null]>(resolve => orphan.on('close', (code, signal) => resolve([code, signal])))
+      await resume()
+      await h.runtime.idle()
+      expect(await exited).toEqual([null, 'SIGKILL'])
+    } finally { orphan.kill('SIGKILL') }
+    expect(latest(id).report?.state).toBe('ready')
+  })
+
+  it('runs the command with the ticket environment and PATH only', async () => {
+    const saved = { SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK, MY_TOKEN: process.env.MY_TOKEN }
+    let id = ''
+    process.env.SSH_AUTH_SOCK = '/tmp/agent.sock'; process.env.MY_TOKEN = 'sk-should-not-leak'
+    try {
+      id = await ticket('printf "%s|%s" "$SSH_AUTH_SOCK" "$MY_TOKEN" > env.txt')
+      await h.runtime.idle()
+    } finally {
+      for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value
+    }
+    const directory = ticketOf(id).execution!.directory
+    expect(readFileSync(join(directory, 'env.txt'), 'utf8')).toBe('|')
+    expect(latest(id).report?.state).toBe('ready')
+  })
+
+  it('redacts credential-shaped output before storing the tail', async () => {
+    const id = await ticket('printf "token=abc123\\nAuthorization: Bearer xyz789\\nhttps://user:pass@host/x\\n" >&2; exit 1')
+    await h.runtime.idle()
+    const tail = latest(id).report!.verify!.tail
+    expect(tail).toContain('[redacted]')
+    expect(tail).not.toContain('abc123')
+    expect(tail).not.toContain('xyz789')
+    expect(tail).not.toContain('user:pass')
+  })
+
+  it('fails rather than passing a claim when the project has no test command by then', async () => {
+    const id = await createTicket('exit 0')
+    await pause()
+    await ready(id)
+    setTest('')
+    await resume()
+    await h.runtime.idle()
+    const report = latest(id).report!
+    expect(report.state).toBe('failed')
+    expect(report.verify).toMatchObject({ failed: true, exit: null })
+    expect(ticketOf(id).ended).toBeUndefined()
+  })
+})

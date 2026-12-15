@@ -22,6 +22,8 @@ export function ticketStage(ticket: Ticket, tickets: readonly Ticket[] = []): Ti
     const waitingFor = unmetDeps(ticket, id => tickets.find(item => item.id === id))
     return { stage: 'working', action: 'queued', ...waitingFor.length ? { waitingFor } : {} }
   }
+  // A ready claim whose test command still runs is work in progress, not an idle worker that a new Trigger resumes.
+  if (assignment.verifyClaim) return { stage: 'working' }
   if (report === 'waiting' || assignment.state === 'ended') return { stage: 'idle' }
   return { stage: 'working' }
 }

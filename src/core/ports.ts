@@ -69,6 +69,8 @@ export interface Executor {
   deliver(ticket: Ticket, assignment: Assignment): void
   /** End an assignment's work, such as cancelling its Session's turn; called after the ticket or assignment has already ended in the domain. */
   stop(ticket: Ticket, assignment: Assignment, reason: string): void
+  /** Queue the Project's test command for a ready claim, which reports back through `Engine.verifyFinished`. */
+  requestVerify(ticket: Ticket, assignment: Assignment): void
 }
 
 /** A message for a Channel; `ticketId` names the Ticket it is for, when there is one. */

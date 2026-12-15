@@ -23,7 +23,7 @@ function harness(policyOverrides: Partial<Policy> = {}, { emit, prepareTicket }:
   /** Inputs the Executor handed to a running assignment, as [ticket id, input id]. */
   const delivered: [string, string][] = []
   const executor: Executor = {
-    start: vi.fn((ticket, assignment) => { launches.push([ticket, assignment]) }), deliver: vi.fn(ticket => { deliveries.add(ticket.id) }), stop: vi.fn(),
+    start: vi.fn((ticket, assignment) => { launches.push([ticket, assignment]) }), deliver: vi.fn(ticket => { deliveries.add(ticket.id) }), stop: vi.fn(), requestVerify: vi.fn(),
   }
   let version = 'v1', paused = false
   const policy: Policy = {

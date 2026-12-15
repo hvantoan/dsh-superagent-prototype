@@ -156,6 +156,7 @@ beforeEach(async () => {
     [HELPERS]: `file:${workerGitConfig(directory)}\0${credentialHelper(AGENT())}\0`,
     [SCOPED]: `global\0credential.helper\n\0global\0credential.https://github.com.helper\n${credentialHelper(AGENT())}\0`,
   }
+  subprocess.spawn.mockClear()
   const ctx = new Context()
   agents = new Map()
   tools = new Map()

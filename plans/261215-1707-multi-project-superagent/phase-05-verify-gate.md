@@ -1,6 +1,6 @@
 ---
 title: "Phase 5: Verify gate"
-status: todo
+status: done
 ---
 
 # Phase 5: Verify gate
@@ -15,18 +15,18 @@ restart a worker that is only waiting for verification.
 
 ## Requirements
 
-- [ ] `orchestrator_report` with `state: 'ready'` records `assignment.verifyingAt` and the claim in
+- [x] `orchestrator_report` with `state: 'ready'` records `assignment.verifyingAt` and the claim in
       one transaction and enqueues a `verify` effect; it never records `ready` itself.
-- [ ] The `verify` handler runs `project.testCommand` in `ticket.execution.directory` with the
+- [x] The `verify` handler runs `project.testCommand` in `ticket.execution.directory` with the
       ticket environment plus `PATH` only, a 10-minute limit and a pid file under the state
       directory; exit 0 → `ready`, otherwise → `blocked` with the tail.
-- [ ] `Assignments.interrupted` treats an assignment with `verifyingAt` and no later report as
+- [x] `Assignments.interrupted` treats an assignment with `verifyingAt` and no later report as
       settled, so a restart resumes verification through the durable effect instead of restarting
       the worker.
-- [ ] Before rerunning, the handler kills a live pid left by the crashed run.
-- [ ] The tail is capped at 4000 characters and redacted (credential-shaped values, URL userinfo)
+- [x] Before rerunning, the handler kills a live pid left by the crashed run.
+- [x] The tail is capped at 4000 characters and redacted (credential-shaped values, URL userinfo)
       before it is stored, shown or relayed.
-- [ ] The panel shows the command, exit code, duration and tail.
+- [x] The panel shows the command, exit code, duration and tail.
 
 ## Files
 

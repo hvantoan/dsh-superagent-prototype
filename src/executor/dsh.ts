@@ -2,13 +2,15 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { mkdir, rmdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import type { SubprocessOutputReader, SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
+import { mkdir, readFile, rmdir, stat, unlink } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { UserError, key, latestAssignment, latestReport, liveTicket, runningAssignment, threadKey, unmetDeps, waitsForPerson } from '../core/index.ts'
-import type { AssessmentOutcome, Assignment, EngineForExecutor, Execution, Executor, Mandate, PolicyEffect, Ticket, TicketInput, Trigger }
-  from '../core/index.ts'
+import type { AssessmentOutcome, Assignment, EngineForExecutor, Execution, Executor, Mandate, PolicyEffect, Ticket, TicketInput, Trigger,
+  VerifyResult } from '../core/index.ts'
 import type { Machine } from '../deployment.ts'
 import { runAsWorker, verifyDirectory } from '../infra/environment.ts'
+import { redactSecrets } from '../infra/text.ts'
 import type { Settings, Project, RoleModel } from '../policy.ts'
 import { completeProject, projectModel, projectOf } from '../policy.ts'
 import type { Store } from '../app/store.ts'
@@ -16,7 +18,7 @@ import { Later, type Effects } from '../app/effects.ts'
 import { executionRoot, repoRoot, type Variable } from '../app/execution-environment.ts'
 import type { Sessions } from '../app/sessions.ts'
 import { WorktreeNameSchema } from '../app/assessment.ts'
-import { resultRelay } from '../app/notices.ts'
+import { reportRelay, resultRelay } from '../app/notices.ts'
 import type { HealthEntry } from '../infra/health.ts'
 import { cancelled, collectJob, killJobs, runningJobs, stopBackground, stopSubagents, until, untilQuiet } from './background.ts'
 
@@ -27,6 +29,9 @@ export const workerSessionId = (ticketId: string): string => `worker-${ticketId}
 export const ticketOfSession = (sessionId: string): string | undefined => sessionId.startsWith('worker-') ? sessionId.slice('worker-'.length) : undefined
 /** Maximum runtime for a workspace prepare command. */
 const PREPARE_TIMEOUT_MS = 10 * 60_000
+/** Maximum runtime for a Project's test command proving a ready claim, and the tail of its output kept in the report. */
+const VERIFY_TIMEOUT_MS = 10 * 60_000
+const VERIFY_TAIL = 4000
 /** Maximum transient retry attempts for a launch or worker turn, and the initial backoff before resuming a turn. */
 const TRANSIENT_TRIES = 3, TRANSIENT_BACKOFF_MS = 15_000
 /** How long a worker's background work may run on after its turn ended before it is stopped and the worker reported waiting. */
@@ -42,6 +47,37 @@ const fromPerson = (input?: TicketInput): boolean => input?.kind === 'trigger' ?
  * DshExecutor catches it to mark the ticket failed immediately rather than retrying automatically, because an existing directory counts as prepared and an automatic retry would treat whatever a failed prepare command left behind in the directory as a prepared workspace.
  */
 class PrepareFailed extends Error {}
+/** The pid file a verification writes before it starts its command, so a rerun after a crash can stop the orphan. */
+const verifyPidFile = (stateDir: string, assignmentId: string): string => join(stateDir, 'verify', `${assignmentId}.pid`)
+const shellQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`
+/** Stops a verification left running by a crashed host, then removes its pid file. */
+async function stopLeftover(file: string): Promise<void> {
+  const pid = Number((await readFile(file, 'utf8').catch(() => '')).trim())
+  if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) { try { process.kill(pid, 'SIGKILL') } catch { /* Already gone. */ } }
+  await unlink(file).catch(() => { /* Nothing to remove. */ })
+}
+/** Runs a Project's test command in `cwd`, with a pid file and a timeout, and returns its exit code and combined output. */
+async function runVerification(subprocess: SubprocessRuntime, input: { command: string; cwd: string; env: Record<string, string>
+  stateDir: string; assignmentId: string; signal: AbortSignal; timeoutMs: number }): Promise<{ exit: number | null; output: string; timedOut: boolean }> {
+  const file = verifyPidFile(input.stateDir, input.assignmentId)
+  await mkdir(dirname(file), { recursive: true })
+  // The shell writes its pid before replacing itself with the command, so the pid file names the process that runs the tests.
+  const script = `echo $$ > ${shellQuote(file)}\nexec sh -c ${shellQuote(input.command)}`
+  const timeout = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => { timedOut = true; timeout.abort() }, input.timeoutMs)
+  const signal = AbortSignal.any([input.signal, timeout.signal])
+  try {
+    const handle = subprocess.spawn({ argv: ['sh', '-c', script], cwd: input.cwd, graceMs: 2000, signal, env: input.env,
+      stdio: { stdin: 'ignore', stdout: { maxBytes: 1 << 20 }, stderr: { maxBytes: 1 << 20 } } })
+    const { exitCode } = await handle.done
+    const read = (reader: SubprocessOutputReader | undefined): string => reader?.readFrom(0).text ?? ''
+    return { exit: exitCode, output: `${read(handle.collected.stdout)}${read(handle.collected.stderr)}`, timedOut }
+  } finally {
+    clearTimeout(timer)
+    await unlink(file).catch(() => { /* The command removed it, or never started. */ })
+  }
+}
 const PASSING = new RegExp(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'ENOTFOUND', 'EPIPE', 'UND_ERR', 'socket hang up', 'fetch failed',
   'network error', 'overloaded', 'rate limit', '\\b(?:408|429|50[0-4])\\b'].join('|'), 'i')
 /**
@@ -62,7 +98,7 @@ export interface ExecutorHost {
   readonly context: Context
   /** Where the Executor reports what happened to Assignments and Inputs. */
   readonly engine: Pick<EngineForExecutor, 'assignmentStarted' | 'inputsDelivered' | 'inputsRead' | 'turnEnded' | 'deliveryFailed' | 'report'
-    | 'assignmentInterrupted'>
+    | 'verifyFinished' | 'assignmentInterrupted'>
   readonly store: Pick<Store, 'tickets' | 'triggers' | 'set' | 'settings' | 'atomic' | 'afterCommit'>
   /** Durable effect queue through which launches and input deliveries run. */
   readonly effects: Pick<Effects, 'enqueue' | 'handle'>
@@ -234,6 +270,8 @@ export class DshExecutor implements Executor {
       retry: [5000, 300_000] })
     // Failed input deliveries are recorded on the ticket itself rather than reported through the `delivery` effect health entry (`quiet: true`).
     host.effects.handle('delivery', payload => this.deliverQueued(payload.ticketId), { limit: () => host.paused() ? 0 : 4, quiet: true })
+    // Verification runs one test command at a time so a suite of claims does not oversubscribe the machine.
+    host.effects.handle('verify', payload => this.verifyQueued(payload), { limit: () => host.paused() ? 0 : 1 })
   }
   /** Populates a newly accepted ticket's `execution` attributes (worktree name, workspace directory, and assignment text). */
   prepare(ticket: Ticket, outcome: Extract<AssessmentOutcome, { kind: 'accept' }>): Ticket {
@@ -272,6 +310,10 @@ export class DshExecutor implements Executor {
   }
   /** Enqueues a `delivery` effect to steer pending inputs into `ticket`'s running worker session. */
   deliver(ticket: Ticket, _assignment: Assignment): void { this.host.effects.enqueue('delivery', ticket.id, { ticketId: ticket.id }) }
+  /** Enqueues a `verify` effect to run the Project's test command for `ticket`'s ready claim. */
+  requestVerify(ticket: Ticket, assignment: Assignment): void {
+    this.host.effects.enqueue('verify', assignment.id, { ticketId: ticket.id, assignmentId: assignment.id })
+  }
   /** Launches a queued assignment unless its ticket ended or a newer assignment replaced it meanwhile. */
   private async launchQueued({ ticketId, assignmentId }: { ticketId: string; assignmentId: string }): Promise<void> {
     const ticket = this.host.store.tickets.get(ticketId)
@@ -297,6 +339,44 @@ export class DshExecutor implements Executor {
       if (!(error instanceof PrepareFailed) && this.retries(`launch:${assignmentId}`, error)) throw error
       this.launchFailed(ticketId, assignmentId, error)
     } finally { this.slots.free(ticketId) }
+  }
+  /**
+   * Runs the Project's test command in the ticket's directory to prove a ready claim. Exit 0 records the claimed `ready`
+   * report; anything else records `blocked` with the command and the redacted tail of its output. The claim and its queued
+   * effect survive a restart, and a rerun stops any command a crashed host left behind first.
+   */
+  private async verifyQueued({ ticketId, assignmentId }: { ticketId: string; assignmentId: string }): Promise<void> {
+    const ticket = this.host.store.tickets.get(ticketId)
+    const assignment = ticket?.assignments.find(item => item.id === assignmentId)
+    if (!ticket || !liveTicket(ticket) || !assignment?.verifyClaim) return
+    const project = this.host.store.settings().projects.find(item => item.id === ticket.project)
+    const directory = ticket.execution?.directory
+    if (!project || !completeProject(project) || !directory) {
+      this.recordVerify(ticketId, assignmentId, { command: project?.testCommand.trim() ?? '', exit: null, durationMs: 0, tail: '', at: now(),
+        failed: true, problem: 'could not run: the project is disabled or has no test command' })
+      return
+    }
+    const stateDir = this.host.machine.stateDir
+    await stopLeftover(verifyPidFile(stateDir, assignmentId))
+    const command = project.testCommand.trim()
+    const env = { ...Object.fromEntries(this.host.environment(ticket).map(variable => [variable.key, variable.value])), PATH: process.env.PATH ?? '' }
+    const started = Date.now()
+    const run = await runVerification(this.host.context.subprocess, { command, cwd: directory, env, stateDir, assignmentId,
+      signal: this.host.lifetime, timeoutMs: VERIFY_TIMEOUT_MS })
+    // A shutdown aborts the command; leaving the row means the next start reruns it.
+    if (this.host.closing()) throw new Error('dsh-superagent stopped during verification')
+    this.recordVerify(ticketId, assignmentId, { command, exit: run.timedOut ? null : run.exit, durationMs: Date.now() - started,
+      tail: redactSecrets(run.output.slice(-VERIFY_TAIL)), at: now(),
+      ...run.timedOut ? { problem: `timed out after ${VERIFY_TIMEOUT_MS / 60_000} minutes` } : {} })
+  }
+  /** Records a verification result and relays the report it produced to the main Session, atomically with its ticket write. */
+  private recordVerify(ticketId: string, assignmentId: string, result: VerifyResult): void {
+    this.host.store.atomic(() => {
+      const finished = this.host.engine.verifyFinished(ticketId, assignmentId, result)
+      if (!finished) return
+      const relay = reportRelay(finished.ticket, finished.report)
+      if (relay) this.host.sessions.relay(relay.id, relay.text)
+    })
   }
   /**
    * Delivers queued inputs to a running assignment one by one, re-reading ticket state before each delivery so delivery

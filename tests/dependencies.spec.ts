@@ -43,6 +43,7 @@ describe('dependencies', () => {
     const b = await create('Fix the renderer', [a])
     await h.runtime.idle()
     await report(a, 'ready', 'done')
+    await h.runtime.idle()
     expect(ticketOf(a).ended?.outcome).toBe('completed')
     await later()
     expect(ticketOf(b).assignments.at(-1)).toMatchObject({ state: 'running' })

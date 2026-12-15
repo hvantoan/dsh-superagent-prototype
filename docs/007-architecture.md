@@ -86,6 +86,8 @@ Callers receive only their role's `Pick` of the Engine: `EngineForSources`, `Eng
 | Executor | `turnEnded(ticketId, assignmentId)` | A turn of the Executor Session ended, also after a Report, once nothing runs for it in the background or as it hands off to a person. What a step took before, it read (`inputsRead`) |
 | Executor | `deliveryFailed(ticketId, assignmentId, error)` | Delivering Inputs failed; the Ticket shows it until a delivery succeeds, a new Assignment starts or the Ticket ends |
 | Executor | `report(ticketId, report)` | Records a Report and its question for a person; `dropped` ends the Ticket, and `ready` completes one that follows no Thread, and ends one done with the Threads it follows as they ended |
+| Executor | `claimReady(ticketId, report)` | Holds a worker's `ready` report on its Assignment and queues the `verify` effect; the claim is recorded as `ready` only when the Project's test command passes |
+| Executor | `verifyFinished(ticketId, assignmentId, result)` | Records the test result of a claim: exit 0 as the claimed `ready` Report, anything else as `blocked` with the command in its summary and the result on the Report; a disabled or untested Project records `failed`. Returns nothing once the claim was already finished |
 | Executor | `markUnrelated(ticketId, thread, reason)` | Drops only that Ticket's Subscription to an attached Thread it found unrelated, and hands back, with the reason, the follow-ups there that the Ticket decides |
 | Executor | `followForContext(ticketId, thread)` | Subscribes an open Ticket to a related Thread for context: its messages reach the Ticket but lend it no follow-up strength and do not resume it |
 | Executor | `handback(ticketId, triggerId, reason)` | Records that the Ticket hands back a Trigger that reached it, with the reason its candidate carries, and queues it for a fresh Eval once no other Ticket decides it, if this Ticket did; it answers whether it queued it. A Ticket hands back each Trigger once and keeps its Subscription |
@@ -174,6 +176,7 @@ Failures retry with exponential backoff. Throwing `Later` defers work without co
 | `assessment` | MasterAssessor | Steers an Eval's candidate card into the main Session's turn, then tells the Engine it was delivered, which starts the Eval's deadline | 4, none while paused | 2 s doubling to 60 s |
 | `launch` | DshExecutor | Launches a pending Assignment: prepare command, Executor Session, assignment message | The free worker slots, none while paused | A passing failure of the model provider or the network runs again after 5 s doubling to 300 s, three times; any other failure, and a failed prepare command, fails its Ticket. One held by a pause or by full worker slots tries again after 5 s |
 | `delivery` | DshExecutor | Hands a Ticket's waiting Inputs to its running Assignment, in order | 4, none while paused | 2 s doubling to 60 s; one that waits for a worker slot tries again after 2 s |
+| `verify` | DshExecutor | Runs the Project's test command in the Ticket's directory to prove a ready claim, then records `ready` or `blocked`; stops a command a crashed run left behind first | 1, none while paused | 2 s doubling to 60 s; a command stopped by a host shutdown leaves its row for the next start |
 | `relay` | Sessions | Steers a worker's report or question, or a person's follow-up, into the main Session's turn | 1, in queue order | 2 s doubling to 60 s |
 | `notice` | Sessions | Injects a notice into the main Session without waking it | 1, in queue order | 2 s doubling to 60 s |
 | `reply` | Outbox | Sends a message for a Channel through its Source, after the earlier messages of its Ticket to its conversation that have not failed three times; withdrawing the message cancels it | 1, none while paused | 5 s doubling to 300 s; one whose Source is off, or behind an earlier message, tries again after 5 s |
@@ -355,7 +358,7 @@ Some generic modules still refer directly to GitHub:
 | `src/infra/commands.ts` | `Commands`, the CLI transport: `run`; `gh`; `api` and `pages`, limited to the configured repository and validated; `git`; and `withSignal`. `CliError` carries the code a command's output reports, such as a GitHub HTTP status, and a command that prints nothing fails with how it ended, never with its arguments; `validItems` skips and counts the malformed items of a list |
 | `src/infra/environment.ts` | The agent's process environment: command shims, the git configuration and credential helper, `runAsWorker`, and the checks of the environment and of a Ticket's directory |
 | `src/infra/paths.ts` | The package's root, where packaged files are |
-| `src/infra/text.ts` | Word counts and the chat message limit, `fill` and `sameName` |
+| `src/infra/text.ts` | Word counts and the chat message limit, `fill` and `sameName`, and `redactSecrets` for untrusted command output |
 | `src/infra/health.ts` | The `HealthBoard`, every part's health entry, each claimed by its one writer |
 | `src/sources/kind.ts` | The `SourceKind` protocol |
 | `src/sources/registry.ts` | `SourceRegistry` |
@@ -420,6 +423,7 @@ Some generic modules still refer directly to GitHub:
 | `tests/panel-intake.spec.ts` | A Ticket created from the panel on a running Runtime: its Trigger, Decision, Mandate, worktree name, launch and the brief its worker receives |
 | `tests/projects.spec.ts` | Projects: separate roots and prepare commands, model fallback, refusals for disabled, untested and unknown projects, the panel-only guard, deletion with open Tickets, and the defaults of empty settings |
 | `tests/dependencies.spec.ts` | Dependencies: a gated launch that keeps retrying, release only on a successful dependency end, a failed dependency that keeps the Ticket queued with its reason, refusals for unknown dependencies and cycles, and the gate holding through a resume, a retry and a new input |
+| `tests/verify-gate.spec.ts` | Verification with real `sh` commands: a held `ready` claim that passes, a non-zero command that blocks with its output, the ten-minute timeout, a restart interruption that does not restart the worker, a killed orphan, the environment allowlist, redaction of credentials, and an untested Project that fails the claim |
 | `tests/tools.spec.ts` | The Sessions' tools: what `orchestrator_read` reads for each role, and the shapes and checks of the other main Session tools |
 | `tests/runtime-concurrency.spec.ts` | Work that overlaps: Triggers during a pass, Tickets that change during deliveries and launches |
 | `tests/http.spec.ts` | The same-origin and loopback checks, the status of each kind of failure, the body limit, path parameters and queries |

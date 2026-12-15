@@ -163,6 +163,15 @@ export function TicketPage({ id }: { id: string }) {
       <LabelValue label={t('ticketUpdatedLabel')} value={when(data.updatedAt, t('lang'))} />
     </div>
     {data.dependencies.length > 0 && <Dependencies ticket={data} id={id} onChanged={reload} />}
+    {(data.verifying || data.verify) && <Section title={t('verifyResult')}>
+      {data.verifying && !data.verify && <Hint>{t('verifyRunning')}</Hint>}
+      {data.verify && <>
+        <KeyValues rows={[[t('verifyCommand'), <span className="dt-mono">{data.verify.command}</span>],
+          [t('verifyExit'), data.verify.exit === null ? data.verify.problem ?? t('verifyStopped') : String(data.verify.exit)],
+          [t('verifyDuration'), `${(data.verify.durationMs / 1000).toFixed(1)}s`]]} />
+        {data.verify.tail && <pre className="dt-pre">{data.verify.tail}</pre>}
+      </>}
+    </Section>}
     {ended && <Hint>{ended}</Hint>}
     {data.attention && <div className="dt-banner"><span className="dt-banner-label">{t('attentionPrefix')}</span><MarkdownLite
       text={data.attention.question} />

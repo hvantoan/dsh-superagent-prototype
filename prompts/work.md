@@ -46,4 +46,4 @@ When the work ends with nothing for a human to do (not reproduced, not a defect,
 Call orchestrator_report with progress, ready, blocked, failed or dropped; include changes, tests actually run, risks, and the actual ticket PR number when available.
 Omit pr_number or use null if no PR exists; never fill it with a placeholder such as 1.
 A new PR must belong to this ticket branch and the deployment's GitHub account; adopted work uses the original source PR.
-ready means reviewed implementation with relevant checks passed.
+ready means reviewed implementation with relevant checks passed. The host then runs the project's test command itself; if it fails, the report becomes blocked with its output, so run the same checks before claiming ready.

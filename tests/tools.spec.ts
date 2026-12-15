@@ -266,6 +266,7 @@ it('returns where a reply stands: sent, or dropped when its conversation can no 
   const pages = vi.spyOn(Commands.prototype, 'pages').mockResolvedValue([])
   const { ticket, sessionId } = await h.acceptedTicket(event('1', '修一下回归'))
   await h.runTool(sessionId, 'orchestrator_report', { state: 'ready', summary: 'Done.' })
+  await h.runtime.idle()
   const reply = (text: string) => h.runTool(h.runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'result', text })
   expect(await reply('修好了。')).toEqual({ status: 'sent' })
   pages.mockRejectedValue(new CliError('the message was withdrawn', 410))

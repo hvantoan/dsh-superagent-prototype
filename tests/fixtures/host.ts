@@ -120,8 +120,15 @@ export function subagentRuntime(agents: Map<string, FakeAgent>) {
   return { service, settle, spawn, live: (id: string) => !!children.get(id)?.live }
 }
 
-/** @param seed - writes to the database before the Runtime opens it, such as records an earlier version stored. */
-export async function startRuntime(seed?: (store: Store) => void) {
+/** A subprocess spawn request; the rest (stdio, grace) is ignored by the scripted mock. */
+export interface SpawnSpec { argv: readonly string[]; cwd: string; env?: Record<string, string>; signal?: AbortSignal }
+/** Subprocess spawn the mock starts from; `fallback` is the scripted mock, so an override can run some commands for real. */
+export type Spawn = (spec: SpawnSpec, fallback: (spec: SpawnSpec) => unknown) => unknown
+/**
+ * @param seed - writes to the database before the Runtime opens it, such as records an earlier version stored.
+ * @param spawn - replaces the scripted subprocess spawn, such as to run `sh` commands for real.
+ */
+export async function startRuntime(seed?: (store: Store) => void, spawn?: Spawn) {
   const directory = mkdtempSync(join(tmpdir(), 'orchestrator-host-'))
   const AGENT = join(directory, 'agent-gh')
   const repository = { default_branch: 'master', permissions: { push: true } }
@@ -137,14 +144,15 @@ export async function startRuntime(seed?: (store: Store) => void) {
   }
   /** A prepare command (`sh -c`) waits for this while it is set. */
   const hooks: { prepare?: Promise<void> } = {}
-  const subprocess = { spawn: vi.fn((spec: { argv: readonly string[] }) => {
+  const scripted = (spec: SpawnSpec) => {
     const argv = [...spec.argv]
     while (argv[0] === 'env' || /^[A-Z_]+=/.test(argv[0] ?? '')) argv.shift()
     const reader = (text: string) => ({ readFrom: () => ({ text, nextOffset: text.length, lossy: false }) })
     const exited = { exitCode: 0, signal: null }
     const done = argv[0] === 'sh' && hooks.prepare ? hooks.prepare.then(() => exited) : Promise.resolve(exited)
     return { done, collected: { stdout: reader(answers[argv.join(' ')] ?? ''), stderr: reader('') } }
-  }) }
+  }
+  const subprocess = { spawn: vi.fn((spec: SpawnSpec) => spawn ? spawn(spec, scripted) : scripted(spec)) }
   const agents = new Map<string, FakeAgent>()
   /** Each Session's next step, which takes the messages that wait for one. */
   const steps = new Map<string, () => void>(), claims = new Map<string, () => void>()

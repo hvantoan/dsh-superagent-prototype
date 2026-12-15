@@ -207,6 +207,7 @@ async function drive(host: Host) {
   await runtime.pump()
   await runtime.idle()
   await run(workerA, 'orchestrator_report', { state: 'ready', summary: 'Done.' })
+  await runtime.idle()
   await runtime.receive(github('2', '再加一个按钮', { thread: '1' }))
   await vi.waitFor(async () => {
     await runtime.pump()
