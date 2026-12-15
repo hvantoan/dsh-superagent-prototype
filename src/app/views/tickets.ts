@@ -77,6 +77,7 @@ export function ticketDetail(host: ViewHost, id: string) {
     dependencies: depsOf(ticket).map(id => { const dependency = store.tickets.get(id)
       return { id, title: dependency?.title ?? id, outcome: dependency?.ended?.outcome ?? null } }),
     verify: latest?.report?.verify ?? null, verifying: !!latest?.verifyingAt,
+    questions: ticket.questions ?? [], orchestratorAnswers: ticket.orchestratorAnswers ?? [],
     mandate: { ...ticket.mandate, actor: view.actor(ticket.mandate.actor, human) },
     basis: basisFacts(ticket.mandate.basis, view.rule), paused: store.settings().paused,
     channels: ticket.channels.map(channel => channelLink(view, channel)),

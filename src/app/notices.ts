@@ -73,6 +73,13 @@ export const threadFollowedNotice = (ticketId: string, thread: string, reason: s
     note: 'For context only: its messages reach this ticket and grant nothing.' },
     `Ticket ${ticketId} follows thread ${thread} for context: ${reason}`)
 
+/** Builds a background notice for a question a worker asked the main Session, with the tool that answers or escalates it. */
+export const questionNotice = (ticket: Ticket, question: string): Notice => receiptNotice({
+  ticket_asked: { ticket_id: ticket.id, title: ticket.title, state: ticketCard(ticket).state, question, read: `ticket/${ticket.id}` },
+  note: 'Answer an in-brief question with orchestrator_ticket_answer and its reason. Escalate it to a person with '
+    + 'orchestrator_ticket_escalate only for a change of scope, schema or API, or a push.' },
+`Ticket ${ticket.id} asks: ${question}`)
+
 /** Steering relay payload for the main Session: `id` is the request ID that makes delivery idempotent, and `text` is the message body. */
 export interface Relay { id: string; text: string }
 /** What a follow-up asks of the main Session: nothing but a stop the person asks for, since its ticket's worker decides it. */

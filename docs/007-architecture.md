@@ -426,6 +426,7 @@ Some generic modules still refer directly to GitHub:
 | `tests/dependencies.spec.ts` | Dependencies: a gated launch that keeps retrying, release only on a successful dependency end, a failed dependency that keeps the Ticket queued with its reason, refusals for unknown dependencies and cycles, and the gate holding through a resume, a retry and a new input |
 | `tests/verify-gate.spec.ts` | Verification with real `sh` commands: a held `ready` claim that passes, a non-zero command that blocks with its output, the ten-minute timeout, a restart interruption that does not restart the worker, a killed orphan, the environment allowlist, redaction of credentials, and an untested Project that fails the claim |
 | `tests/ram-admission.spec.ts` | RAM admission: the budget and p90 estimate, the floor of one, the live free-memory guard, the sampler's attribution, trimming and stop on dispose, a person's message held while the budget is taken, and an estimate beyond the budget that runs alone and reports it |
+| `tests/tiered-answering.spec.ts` | Tiered answering: a worker's question recorded and relayed without an Attention, an answer delivered once as a text Input with its reason, an escalation that sets the Attention through the report path, refusals for an empty reason and an ended Ticket, and the prompt contract in all four handoff and role parts |
 | `tests/tools.spec.ts` | The Sessions' tools: what `orchestrator_read` reads for each role, and the shapes and checks of the other main Session tools |
 | `tests/runtime-concurrency.spec.ts` | Work that overlaps: Triggers during a pass, Tickets that change during deliveries and launches |
 | `tests/http.spec.ts` | The same-origin and loopback checks, the status of each kind of failure, the body limit, path parameters and queries |
@@ -492,18 +493,18 @@ Nothing deletes old records yet, so these grow without bound: the `trigger`, `di
 
 ### Main Session tools
 
-The main Session has 14 application tools:
+The main Session has 16 application tools:
 
 | Purpose | Tools |
 | --- | --- |
 | Read and route | `orchestrator_read`, `orchestrator_route` |
-| Manage Tickets | `orchestrator_ticket_retry`, `orchestrator_ticket_request_status`, `orchestrator_ticket_note` |
+| Manage Tickets | `orchestrator_ticket_retry`, `orchestrator_ticket_request_status`, `orchestrator_ticket_note`, `orchestrator_ticket_answer`, `orchestrator_ticket_escalate` |
 | Re-evaluate | `orchestrator_trigger_requeue` |
 | Assess proactive work | `orchestrator_eval`, `orchestrator_eval_read`, `orchestrator_eval_decide` |
 | Communicate and unsubscribe | `orchestrator_reply`, `orchestrator_thread_unsubscribe` |
 | Configure | `orchestrator_settings_save`, `orchestrator_policy_sync`, `orchestrator_prompts_save` |
 
-`orchestrator_route` accepts 1–20 decisions in order. Each accept, attach, stop or ignore runs as a separate Engine command. It also permits ignoring an inferred candidate directly from its card. `orchestrator_ticket_note` sends a fact as context, not authority.
+`orchestrator_route` accepts 1–20 decisions in order. Each accept, attach, stop or ignore runs as a separate Engine command. It also permits ignoring an inferred candidate directly from its card. `orchestrator_ticket_note` sends a fact as context, not authority. `orchestrator_ticket_answer` records an in-brief answer and its reason and queues it as an Input; `orchestrator_ticket_escalate` turns an out-of-brief question into the Ticket's Attention, without relaying it back.
 
 Settings saves select `policy`, `eval`, `executor`, `pause`, or `source`; the last also names its Source id. A prompt save with `preview: true` composes text without saving.
 
@@ -519,12 +520,13 @@ Existing main Sessions on `standard` also need explicit timeouts for foreground 
 
 ### Executor tools
 
-Each Executor has six application tools:
+Each Executor has seven application tools:
 
 | Tool | Purpose |
 | --- | --- |
 | `orchestrator_read` | Read resources available to its own Ticket |
 | `orchestrator_ack` | Acknowledge a request |
+| `orchestrator_ask` | Ask the main Session an in-brief technical question; it is recorded on the Ticket and relayed as a `ticket_asked` notice, never as an Attention |
 | `orchestrator_report` | Report progress or an outcome, binding a pull request under the pull-request rules |
 | `orchestrator_thread_unrelated` | Drop an unrelated attached Thread, hand back its owned follow-ups and tell the main Session why |
 | `orchestrator_thread_follow` | Subscribe to a related Thread for context and tell the main Session |

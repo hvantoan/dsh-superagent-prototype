@@ -109,6 +109,12 @@ A `ready` report is a claim. The report tool does not record it: it stores the c
 
 The claim and its effect survive a restart: an interrupted Assignment with a claim is not restarted, and a rerun stops any command the crashed host left running first. Verification runs one command at a time. This gate runs the Project's own command in the worker's directory, so a worker that edits that command can still pass it; it is a guardrail, not a security boundary.
 
+### Questions for the main Session
+
+An Executor can ask the main Session a technical question the brief leaves open, such as which existing pattern to follow, with `orchestrator_ask`. The question is recorded on the Ticket and reaches the main Session as a `ticket_asked` notice; it never creates an Attention by itself.
+
+The main Session answers with `orchestrator_ticket_answer`, which records the answer and its reason on the Ticket and queues the answer as a `text` Input, so it reaches the worker like any other Input. A question that is out of the brief, a change of scope, schema or API, or a push, is escalated with `orchestrator_ticket_escalate`, which sets the Ticket's Attention through the same path as a worker's own question. The tier is decided by the prompt parts (`runtime/handoff/worker` and `runtime/handoff/orchestrator`), not by code: code only enforces that an answer needs a reason and a live Ticket.
+
 ## How a Ticket ends
 
 - **Ready without a pull request:** a `ready` Report that passed verification ends the Ticket as completed.

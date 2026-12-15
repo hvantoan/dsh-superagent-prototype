@@ -13,7 +13,7 @@ A team can edit three team sections, add skills, and override every built-in sys
 | Delivery requirements | Evidence in pull requests, the auto-merge condition with its line threshold, and the commit author; without one, the Executor commits as the agent account's no-reply address |
 | Team skills | Knowledge the agents load when they need it, such as team conventions that apply to only some Tickets |
 
-The built-in text covers the roles, tool usage, host mechanics, authorization rules, and the GitHub skill. It refers to the team sections by their headings instead of repeating them.
+The built-in text covers the roles, tool usage, host mechanics, authorization rules, and the GitHub skill. It refers to the team sections by their headings instead of repeating them. The handoff parts also carry the tiered-answering rule: a worker asks the main Session first for a technical question inside the brief, and the main Session answers it or escalates a scope, schema, API or push change to a person.
 
 ### Built-in parts and templates
 

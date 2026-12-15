@@ -321,6 +321,10 @@ export interface Ticket {
   follows?: Follow[]
   /** People's questions the worker answered, whose answers the main Session may send. */
   answers?: string[]
+  /** Questions a worker asked the main Session, oldest first, each with the Assignment that asked it. */
+  questions?: { text: string; at: string; assignmentId: string }[]
+  /** Answers the main Session gave a worker, oldest first, each with the reason it recorded. */
+  orchestratorAnswers?: { text: string; reason: string; at: string }[]
   createdAt: string
   updatedAt: string
   /** The Triggers it was accepted from: the one that started it, and the batch its Eval held. */

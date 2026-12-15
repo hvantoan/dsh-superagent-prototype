@@ -6,12 +6,12 @@ import { claimPull, readPull } from '../../sources/github-pull.ts'
 import type { SourceContext } from '../../sources/host.ts'
 import { readResource, type ResourceHost } from '../resources.ts'
 import type { Store } from '../store.ts'
-import { reportRelay, threadFollowedNotice } from '../notices.ts'
+import { reportRelay, questionNotice, threadFollowedNotice } from '../notices.ts'
 import type { Sessions } from '../sessions.ts'
 import { AcknowledgementSchema, readTool, tool, type Tool } from './tool.ts'
 
 export interface ExecutorToolsHost {
-  readonly engine: Pick<EngineForExecutor, 'report' | 'claimReady' | 'reply' | 'markUnrelated' | 'handback' | 'followForContext'>
+  readonly engine: Pick<EngineForExecutor, 'report' | 'claimReady' | 'reply' | 'markUnrelated' | 'handback' | 'followForContext' | 'ask'>
   readonly store: Pick<Store, 'tickets' | 'replyStatus' | 'atomic'>
   readonly sessions: Pick<Sessions, 'relay' | 'notify'>
   readonly resources: ResourceHost
@@ -37,6 +37,20 @@ export function executorTools(host: ExecutorToolsHost, ticket: Ticket): Tool[] {
         if (reply.status !== 'sent') await host.sendReplies()
         return { trigger_id: args.trigger_id, acknowledgement: host.store.replyStatus(reply.id)!, reused: reply.reused }
       },
+    }),
+    tool({
+      name: 'orchestrator_ask',
+      description: 'Ask the main Session a technical question the brief leaves open, such as which existing pattern to follow '
+        + 'or where a helper belongs; the answer arrives as an input and the question is recorded on the ticket. It never asks a '
+        + 'person. A change of scope, schema or API, or a push, is out of the brief: report it as blocked with human_action.',
+      schema: z.object({
+        question: z.string().trim().min(1).max(2000).describe('One self-contained question with the context needed to answer it.'),
+      }).strict(),
+      execute: async args => host.store.atomic(() => {
+        const updated = host.engine.ask(ticketId, args.question)
+        host.sessions.notify(...questionNotice(updated, args.question))
+        return { asked: true, question: args.question }
+      }),
     }),
     tool({
       name: 'orchestrator_thread_unrelated',

@@ -437,6 +437,35 @@ export class Tickets extends EnginePart {
     return this.require(ticketId)
   }
   /**
+   * Record an Executor's question for the main Session on an open ticket. It is not a question for a person, so it creates
+   * no Attention; the main Session answers it with `answer` or escalates it.
+   * @throws UserError when the ticket is unknown or has ended.
+   */
+  ask(ticketId: string, text: string): Ticket {
+    const ticket = this.require(ticketId)
+    if (!liveTicket(ticket)) throw new UserError('ticketEnded')
+    const at = this.now()
+    ticket.questions = [...ticket.questions ?? [], { text, at, assignmentId: runningAssignment(ticket)?.id ?? '' }]
+    ticket.updatedAt = at
+    this.repo.tickets.save(ticket)
+    return this.require(ticketId)
+  }
+  /**
+   * Record the main Session's answer to a worker's in-brief question and queue it as a text Input for the worker's
+   * Assignment, so delivery follows the same path as any other Input.
+   * @throws UserError when the ticket is unknown or has ended, or the reason is empty.
+   */
+  answer(ticketId: string, text: string, reason: string): Ticket {
+    const ticket = this.require(ticketId)
+    if (!liveTicket(ticket)) throw new UserError('ticketEnded')
+    if (!reason.trim()) throw new Error('An answer needs its reason')
+    const at = this.now()
+    ticket.orchestratorAnswers = [...ticket.orchestratorAnswers ?? [], { text, reason, at }]
+    this.repo.tickets.save(ticket)
+    this.addInput(ticket, { id: key('input', ticketId, 'answer', at, text), kind: 'text', text, at })
+    return this.require(ticketId)
+  }
+  /**
    * Subscribe an open ticket to a Thread its Executor found related, for context: see `Thread.context`.
    * @returns false when the ticket follows the Thread already.
    * @throws UserError when the ticket is unknown or has ended.

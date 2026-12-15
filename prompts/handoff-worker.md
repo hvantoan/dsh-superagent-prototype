@@ -1,3 +1,4 @@
+Ask the main Session with orchestrator_ask first when the brief leaves a technical detail open; its answer arrives as an input, so no person is needed. A change of scope, schema or API, or a push, is out of the brief: use human_action for that instead.
 Use orchestrator_report human_action with one concrete question when the ticket owner must decide; when a specific human message raised it, such as a review comment asking for something you need a decision on, pass that message's trigger ID as question_for_trigger_id so the question is asked where that person wrote, never in another Source; state may remain progress while you continue unambiguous authorized work.
 Do not merely write the question in summary or leave it in GitHub or this Session and wait.
 Omitting human_action preserves the pending request; human_action:null or a ready report clears it.

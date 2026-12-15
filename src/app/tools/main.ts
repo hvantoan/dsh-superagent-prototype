@@ -19,7 +19,7 @@ const RoutingNoteSchema = z.string().trim()
   .describe(`Optional routing background or explicit human constraint, at most ${NOTE_WORDS} words. Never add implementation instructions or replace the original source.`)
 export interface MainToolsHost {
   readonly context: Context
-  readonly engine: Pick<EngineForMainSession, 'decide' | 'attach' | 'reply' | 'requestStatus' | 'note'> & EngineForPeople
+  readonly engine: Pick<EngineForMainSession, 'decide' | 'attach' | 'reply' | 'requestStatus' | 'note' | 'answer' | 'escalate'> & EngineForPeople
   readonly store: Pick<Store, 'tickets' | 'triggers' | 'threads' | 'atomic' | 'replyStatus' | 'settings'>
   readonly prompts: Pick<Prompts, 'preview' | 'save'>
   readonly sessions: Pick<Sessions, 'status' | 'notify' | 'delivery' | 'modelRetry'>
@@ -183,6 +183,34 @@ export function mainTools(host: MainToolsHost, agent: Agent): Tool[] {
       execute: async args => {
         host.engine.note(args.ticket_id, args.text)
         return routed(host, { reason: 'Noted for the worker', ticketId: args.ticket_id })
+      },
+    }),
+    tool({
+      name: 'orchestrator_ticket_answer',
+      description: 'Answer a ticket worker\'s in-brief technical question, as the handoff policy says; the answer reaches the worker '
+        + 'as an input and is recorded on the ticket with this reason. Escalate instead for a change of scope, schema or API, or a push.',
+      schema: z.object({
+        ticket_id: z.string(),
+        answer: z.string().trim().min(1).max(2000).describe('The answer the worker can act on, self-contained.'),
+        reason: z.string().trim().min(1).max(500).describe('One sentence on why this is within the ticket\'s brief.'),
+      }).strict(),
+      execute: async args => {
+        host.engine.answer(args.ticket_id, args.answer, args.reason)
+        return routed(host, { reason: 'Answered the worker', ticketId: args.ticket_id })
+      },
+    }),
+    tool({
+      name: 'orchestrator_ticket_escalate',
+      description: 'Ask a person, through the ticket\'s attention, a question that is out of the brief: a change of scope, schema '
+        + 'or API, or an unrequested push. This is not an answer to the worker; answer in-brief questions with orchestrator_ticket_answer.',
+      schema: z.object({
+        ticket_id: z.string(),
+        question: z.string().trim().min(1).max(1000).describe('One concrete question for a person.'),
+        reason: z.string().trim().min(1).max(500).describe('One sentence on why it is out of the brief.'),
+      }).strict(),
+      execute: async args => {
+        host.engine.escalate(args.ticket_id, args.question, args.reason)
+        return routed(host, { reason: 'Asked a person', ticketId: args.ticket_id })
       },
     }),
     tool({

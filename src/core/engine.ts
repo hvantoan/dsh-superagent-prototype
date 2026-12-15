@@ -257,6 +257,21 @@ export class Engine {
    */
   note(ticketId: string, text: string): Ticket { return this.repo.atomic(() => this.tickets.note(ticketId, text)) }
   /**
+   * An Executor's in-brief question for the main Session: see `Tickets.ask`.
+   * @throws UserError when the ticket is unknown or has ended.
+   */
+  ask(ticketId: string, text: string): Ticket { return this.repo.atomic(() => this.tickets.ask(ticketId, text)) }
+  /**
+   * The main Session's answer to a worker's in-brief question: see `Tickets.answer`.
+   * @throws UserError when the ticket is unknown or has ended, or the reason is empty.
+   */
+  answer(ticketId: string, text: string, reason: string): Ticket { return this.repo.atomic(() => this.tickets.answer(ticketId, text, reason)) }
+  /**
+   * The main Session's escalation of an out-of-brief question to a person: see `Assignments.escalate`.
+   * @throws UserError as `report` does.
+   */
+  escalate(ticketId: string, question: string, reason: string): Ticket { return this.repo.atomic(() => this.assignments.escalate(ticketId, question, reason)) }
+  /**
    * An Executor's hand-back of a message that reached its ticket but asks for more than it: see `Evals.handback`.
    * @returns whether it was queued for Eval: false while another ticket still decides it, and for one this ticket did not decide (see `Evals.handback`).
    * @throws UserError when the ticket or trigger is unknown, the trigger did not reach the ticket, or the ticket already handed it back.
@@ -308,11 +323,12 @@ export class Engine {
 /** What Sources ask and tell the Engine. */
 export type EngineForSources = Pick<Engine, 'receive' | 'bindThread' | 'threadClosed'>
 /** What the main Session asks of the Engine. */
-export type EngineForMainSession = Pick<Engine, 'candidate' | 'candidateDelivered' | 'decide' | 'attach' | 'reply' | 'requestStatus' | 'note'>
+export type EngineForMainSession = Pick<Engine, 'candidate' | 'candidateDelivered' | 'decide' | 'attach' | 'reply' | 'requestStatus' | 'note'
+  | 'answer' | 'escalate'>
 /** What people ask of the Engine, through the panel or the main Session. */
 export type EngineForPeople = Pick<Engine, 'stopTicket' | 'retryTicket' | 'reevaluate' | 'unsubscribe' | 'dismiss' | 'createFromPanel' | 'setDeps'>
 /** What Settings tells the Engine. */
 export type EngineForSettings = Pick<Engine, 'policyChanged'>
 /** What the Executor tells the Engine, and what its workers ask of it. */
 export type EngineForExecutor = Pick<Engine, 'assignmentStarted' | 'inputsDelivered' | 'inputsRead' | 'turnEnded' | 'deliveryFailed'
-  | 'assignmentInterrupted' | 'report' | 'claimReady' | 'verifyFinished' | 'markUnrelated' | 'handback' | 'followForContext' | 'reply'>
+  | 'assignmentInterrupted' | 'report' | 'claimReady' | 'verifyFinished' | 'markUnrelated' | 'handback' | 'followForContext' | 'reply' | 'ask'>

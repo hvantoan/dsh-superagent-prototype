@@ -172,6 +172,20 @@ export function TicketPage({ id }: { id: string }) {
         {data.verify.tail && <pre className="dt-pre">{data.verify.tail}</pre>}
       </>}
     </Section>}
+    {(data.questions.length > 0 || data.orchestratorAnswers.length > 0) && <Section title={t('ticketQuestions')}
+      count={data.questions.length}>
+      <ul className="dt-list">{data.questions.map((question, index) => <li key={`q${index}`} className="dt-row">
+        <div className="dt-row-main"><div className="dt-row-quote"><MarkdownLite text={question.text} /></div>
+          <div className="dt-row-meta"><When at={question.at} /></div></div>
+      </li>)}</ul>
+      {data.orchestratorAnswers.length > 0 && <>
+        <Hint>{t('ticketAnswers')}</Hint>
+        <ul className="dt-list">{data.orchestratorAnswers.map((answer, index) => <li key={`a${index}`} className="dt-row">
+          <div className="dt-row-main"><div className="dt-row-quote"><MarkdownLite text={answer.text} /></div>
+            <div className="dt-row-meta"><span>{t('answeredWithReason', { reason: answer.reason })}</span><When at={answer.at} /></div></div>
+        </li>)}</ul>
+      </>}
+    </Section>}
     {ended && <Hint>{ended}</Hint>}
     {data.attention && <div className="dt-banner"><span className="dt-banner-label">{t('attentionPrefix')}</span><MarkdownLite
       text={data.attention.question} />

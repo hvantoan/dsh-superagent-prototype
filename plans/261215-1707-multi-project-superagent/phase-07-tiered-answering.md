@@ -1,6 +1,6 @@
 ---
 title: "Phase 7: Tiered answering"
-status: todo
+status: done
 ---
 
 # Phase 7: Tiered answering
@@ -14,16 +14,16 @@ versioned prompts, not by code.
 
 ## Requirements
 
-- [ ] `orchestrator_ask` exists on the worker Session and records the question on the ticket and
+- [x] `orchestrator_ask` exists on the worker Session and records the question on the ticket and
       relays it to the Main Session; it never creates an Attention by itself.
-- [ ] `orchestrator_ticket_answer(ticketId, answer, reason)` records `{text, reason, at}` on the
+- [x] `orchestrator_ticket_answer(ticketId, answer, reason)` records `{text, reason, at}` on the
       ticket and delivers the answer as a `text` Input; `reason` is required.
-- [ ] `orchestrator_ticket_escalate(ticketId, question, reason)` sets the ticket's Attention through
+- [x] `orchestrator_ticket_escalate(ticketId, question, reason)` sets the ticket's Attention through
       the existing report path.
-- [ ] `prompts/worker.md` and `prompts/handoff-worker.md` say to ask the Main Session for in-brief
+- [x] `prompts/worker.md` and `prompts/handoff-worker.md` say to ask the Main Session for in-brief
       technical questions; `prompts/orchestrator.md` and `prompts/handoff-orchestrator.md` say to
       answer in-brief questions and escalate only scope/schema/API/push changes.
-- [ ] The panel shows the pending question, the answers and their reasons.
+- [x] The panel shows the pending question, the answers and their reasons.
 
 ## Files
 
@@ -59,7 +59,8 @@ versioned prompts, not by code.
 2. Implement `Engine.ask` (records + relays), `Engine.answer` (records + delivers a `text` Input)
    and `Engine.escalate` (delegates to the existing report/attention path).
 3. Register the worker and Main Session tools with descriptions that state the rule.
-4. Rewrite the four prompt files; bump the prompt version so sessions pick them up.
+4. Rewrite the four prompt files; the built-in parts apply to the next model request without a
+   version bump, since revisions only track team saves.
 5. Panel: pending question, answers with reasons.
 
 ## Verification

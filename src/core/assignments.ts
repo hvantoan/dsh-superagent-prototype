@@ -174,6 +174,14 @@ export class Assignments extends EnginePart {
     if (outcome) this.tickets.end(ticketId, 'executor', outcome, at)
     return this.require(ticketId)
   }
+  /**
+   * Ask a person the question the main Session cannot answer within the brief, through the same attention path a worker's
+   * own question uses; the reason is recorded as the Assignment's progress summary. No relay is sent back to the main Session.
+   * @throws UserError as `report` does.
+   */
+  escalate(ticketId: string, question: string, reason: string): Ticket {
+    return this.report(ticketId, { state: 'progress', summary: reason, question })
+  }
   /** Refuses a report whose question and answer references do not hold for this ticket. */
   private checked(ticket: Ticket, report: WorkerReport): void {
     if (report.question && (report.state === 'ready' || report.answers)) throw new UserError('questionWithResult')
