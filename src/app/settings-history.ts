@@ -8,7 +8,8 @@ type SourceSettings = SettingsVersion['settings']['sources'][string]
 /** Change codes localized by the web panel as `change.<code>`. */
 export type SettingsChangeCode = 'ruleAdded' | 'ruleRenamed' | 'ruleInstruction' | 'ruleEnabled' | 'ruleDisabled' | 'ruleRemoved'
   | 'sourceEnabled' | 'sourceDisabled' | 'sourceField' | 'sourceRowsAdded' | 'sourceRowsRemoved' | 'sourceRowsChanged' | 'sourceAdmission'
-  | 'mode' | 'timeout' | 'evalModel' | 'executorModel' | 'maxWorkers' | 'paused' | 'resumed' | 'executionDirectory' | 'prepareCommand'
+  | 'mode' | 'timeout' | 'evalModel' | 'executorModel' | 'maxWorkers' | 'paused' | 'resumed'
+  | 'projectAdded' | 'projectRemoved' | 'projectEnabled' | 'projectDisabled' | 'projectRepoRoot' | 'projectExecutionRoot' | 'projectPrepare' | 'projectTestCommand' | 'projectModel'
   | 'blockedCommands'
 /** A single settings diff entry rendered by the panel using `change.<code>` and field labels from the Source listing. */
 export interface SettingsChange {
@@ -68,8 +69,17 @@ function settingsChanges(before: SettingsVersion['settings'], after: SettingsVer
   if (!same(before.executor.model, after.executor.model)) changes.push({ code: 'executorModel' })
   if (before.executor.maxWorkers !== after.executor.maxWorkers) changes.push({ code: 'maxWorkers', from: before.executor.maxWorkers, to: after.executor.maxWorkers })
   if (before.paused !== after.paused) changes.push({ code: after.paused ? 'paused' : 'resumed' })
-  if (before.executor.directory !== after.executor.directory) changes.push({ code: 'executionDirectory', from: before.executor.directory, to: after.executor.directory })
-  if (before.executor.prepare !== after.executor.prepare) changes.push({ code: 'prepareCommand' })
+  for (const project of after.projects) {
+    const old = before.projects.find(item => item.id === project.id)
+    if (!old) { changes.push({ code: 'projectAdded', name: project.id }); continue }
+    if (old.enabled !== project.enabled) changes.push({ code: project.enabled ? 'projectEnabled' : 'projectDisabled', name: project.id })
+    if (old.repoRoot !== project.repoRoot) changes.push({ code: 'projectRepoRoot', name: project.id })
+    if (old.executionRoot !== project.executionRoot) changes.push({ code: 'projectExecutionRoot', name: project.id })
+    if (old.prepare !== project.prepare) changes.push({ code: 'projectPrepare', name: project.id })
+    if (old.testCommand !== project.testCommand) changes.push({ code: 'projectTestCommand', name: project.id })
+    if (!same(old.model, project.model)) changes.push({ code: 'projectModel', name: project.id })
+  }
+  for (const project of before.projects) if (!after.projects.some(item => item.id === project.id)) changes.push({ code: 'projectRemoved', name: project.id })
   if (!same(before.executor.blockedCommands, after.executor.blockedCommands)) changes.push({ code: 'blockedCommands', from: before.executor.blockedCommands.join(' '), to: after.executor.blockedCommands.join(' ') })
   for (const id of new Set([...Object.keys(before.sources), ...Object.keys(after.sources)])) changes.push(...sourceChanges(id, before.sources[id], after.sources[id], sources))
   return changes

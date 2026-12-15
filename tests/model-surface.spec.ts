@@ -141,7 +141,8 @@ async function start() {
   for (const [name, service] of Object.entries(services)) ctx.reflect.provide(name, service)
   const seed = new Store(join(directory, 'orchestrator.sqlite'))
   const githubSource = { enabled: true, config: { repository: REPOSITORY, cli: AGENT, observeComments: true } }
-  seed.saveSettings(SettingsSchema.parse({ ...seed.settings(), sources: { github: githubSource } }))
+  seed.saveSettings(SettingsSchema.parse({ ...seed.settings(), sources: { github: githubSource },
+    projects: [{ id: 'default', testCommand: 'true' }] }))
   seed.close()
   const runtime = new Runtime(ctx, testMachine({ stateDir: directory }), () => {})
   await runtime.ready

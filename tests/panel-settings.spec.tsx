@@ -35,9 +35,9 @@ it('saves the Eval block on the Policy settings and the Executor with its execut
   expect(server.settings.eval).toEqual({ mode: 'auto', timeoutSeconds: 180, model: { provider: 'worker-provider', model: 'worker-model' } })
   await click(find(zh['promptPart.runtime/work'], '.dt-settings-link'))
   await type(field<HTMLInputElement>(zh.maxWorkers), '5')
-  // An empty root uses the default directory, which the field names instead of looking set.
-  expect(field<HTMLInputElement>(zh.executionDirectory).closest('.dt-field')!.querySelector('small')?.textContent).toBe('留空时用 /srv/dsh-superagent/work')
-  await type(field<HTMLInputElement>(zh.executionDirectory), '/srv/work')
+  // An empty root uses the default directory, which the project's hint names instead of looking set.
+  expect(field<HTMLInputElement>(zh.projectExecutionRoot).closest('.dt-field')!.querySelector('small')?.textContent).toBe('留空时用 /srv/dsh-superagent/work')
+  await type(field<HTMLInputElement>(zh.projectExecutionRoot), '/srv/work')
   // A variable picked from the list goes where the caret is in the prepare command.
   const prepare = field<HTMLTextAreaElement>(zh.prepareCommand)
   await type(prepare, 'git worktree add ')
@@ -53,11 +53,13 @@ it('saves the Eval block on the Policy settings and the Executor with its execut
     'worker-model'); await type(effort as HTMLInputElement, 'high')
   expect([...document.querySelectorAll('#dt-worker-model-efforts option')].map(option => option.getAttribute('value'))).toEqual(['high'])
   await click(zh.save)
-  expect(server.settings.executor).toEqual({ maxWorkers: 5, directory: '/srv/work',
-    prepare: 'git worktree add "$DSH_SUPERAGENT_DIR"', blockedCommands: ['gh-personal', 'gh.other'], model: { provider: 'worker-provider',
-      model: 'worker-model', reasoningEffort: 'high' } })
+  await click(zh.save)
+  expect(server.settings.executor).toEqual({ maxWorkers: 5, blockedCommands: ['gh-personal', 'gh.other'], model: { provider: 'worker-provider',
+    model: 'worker-model', reasoningEffort: 'high' } })
+  expect(server.settings.projects).toEqual([{ id: 'widgets', enabled: true, repoRoot: '', executionRoot: '/srv/work',
+    prepare: 'git worktree add "$DSH_SUPERAGENT_DIR"', testCommand: 'pnpm test', model: null }])
   expect(server.requests.filter(request => request.method === 'PUT').map(request => request.path)).toEqual(['settings/eval',
-    'settings/executor'])
+    'settings/executor', 'settings/projects'])
 })
 
 it('loads configuration history on demand with localized changes, Source field labels and notified Tickets', async () => {

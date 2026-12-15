@@ -280,6 +280,8 @@ export interface Ticket {
   id: string
   title: string
   decisionId: string
+  /** The project whose root, prepare and test commands, and model this ticket uses. */
+  project: string
   mandate: Mandate
   /** The Channels of the messages it was accepted from, which its replies go to. */
   channels: ChannelRef[]

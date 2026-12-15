@@ -31,7 +31,7 @@ export interface Api {
   'GET decisions': { query?: Paged & { kind?: string; window?: '24h' }; response: DecisionListView }
   'POST decisions/:id/dismiss': { response: { dismissed: true } }
   'GET tickets': { query?: Paged & { state?: TicketFilter }; response: TicketListView }
-  'POST tickets': { body: { title: string; brief: string; name?: string }; response: { id: string } }
+  'POST tickets': { body: { title: string; brief: string; name?: string; project?: string }; response: { id: string } }
   'GET tickets/:id': { response: TicketPageView }
   'POST tickets/:id/retry': { response: { retried: true } }
   'POST tickets/:id/stop': { response: { stopped: true } }

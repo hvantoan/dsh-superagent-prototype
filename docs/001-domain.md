@@ -67,7 +67,7 @@ The concepts above and their rules are reusable. The Source implementations, the
 | --- | --- |
 | Source | GitHub: notifications, subscribed Issues and pull requests, CI changes, pull requests merged or closed, and, where switched on, every new Issue, pull request and comment in the repository and the default branch's CI |
 | Policy | Assessment rules, and each Source's allowed list, its bot list and its admission table |
-| Executor | A DSH Executor Session and a directory per Ticket, in an execution environment whose variables the Executor and the Sources register |
+| Executor | A DSH Executor Session and a directory per Ticket, under its Project's roots, in an execution environment whose variables the Executor and the Sources register |
 | Channel | GitHub comments and review thread replies |
 
 ## Glossary
@@ -91,7 +91,8 @@ A reference list of the terms this and the later documents use, with their Chine
 | Assessment | 研判 | The model's judgement during Eval |
 | Decision | 决定 | The result of Eval |
 | Mandate | 授权 | What an accept grants: strength, scope and the Policy version it relied on |
-| Ticket | 工单 | A unit of authorized work |
+| Ticket | 工单 | A unit of authorized work, belonging to one Project |
+| Project | 项目 | A settings row a Ticket works in: a repository root, a ticket directory root, prepare and test commands, and an optional worker model; the Executor model is the fallback |
 | Assignment | 派工 | The binding of a Ticket to one Executor instance |
 | Subscription | 订阅 | The relation between a Ticket and a Thread |
 | Fan-out | 扇出 | Delivering Triggers of a subscribed Thread to a Ticket as context |

@@ -1,6 +1,6 @@
 ---
 title: "Phase 3: Projects"
-status: todo
+status: done
 ---
 
 # Phase 3: Projects

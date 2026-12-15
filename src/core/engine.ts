@@ -170,9 +170,9 @@ export class Engine {
   /**
    * Create a Ticket from the management panel. The operator already decided, so no Eval or assessor runs: one transaction
    * writes the panel Trigger, its accept Decision and the Ticket, and the normal accept path queues the launch.
-   * @throws when `name` is not a worktree name the Executor accepts.
+   * @throws when `name` is not a worktree name the Executor accepts, or `project` is unknown or incomplete.
    */
-  createFromPanel(input: { title: string; brief: string; name: string }): Ticket {
+  createFromPanel(input: { title: string; brief: string; name: string; project: string }): Ticket {
     return this.repo.atomic(() => {
       const at = this.options.now?.() ?? new Date().toISOString()
       const id = key('ticket', randomUUID())
@@ -191,7 +191,7 @@ export class Engine {
         policyVersion, at, kind: 'accept', reason: [reason], strength: 'explicit', ticketId: id, mandate })
       this.repo.triggers.saveDisposition(triggerId, { fanout: [id], decisionId, at })
       this.tickets.create(id, decisionId, mandate, { triggerIds: [triggerId], primary: triggerId },
-        { kind: 'accept', title: input.title, scope, reason, name: input.name }, at)
+        { kind: 'accept', title: input.title, scope, reason, name: input.name, project: input.project }, at)
       return this.repo.tickets.get(id)!
     })
   }

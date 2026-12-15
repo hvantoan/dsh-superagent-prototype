@@ -134,7 +134,7 @@ it('keeps what a person types in the Execution settings, converting it once on s
   await mount()
   await click(zh['tab.execution'])
   await click(find(zh['tab.settings'], '.dt-status-head button'))
-  const blocked = () => field<HTMLInputElement>(zh.blockedCommands), root = () => field<HTMLInputElement>(zh.executionDirectory),
+  const blocked = () => field<HTMLInputElement>(zh.blockedCommands), root = () => field<HTMLInputElement>(zh.projectExecutionRoot),
     workers = () => field<HTMLInputElement>(zh.maxWorkers)
   // A separator typed before the next command, a space inside a path and a cleared number stay as typed.
   await type(blocked(), 'gh-personal ')
@@ -146,8 +146,13 @@ it('keeps what a person types in the Execution settings, converting it once on s
   expect(workers().value).toBe('')
   await type(workers(), '2')
   await click(zh.save)
-  expect(server.requests.find(request => request.path === 'settings/executor')?.body).toMatchObject({ value: { blockedCommands: ['gh-personal', 'gh-other'], directory: '/srv/my work ', maxWorkers: 2 } })
-  expect(server.settings.executor).toMatchObject({ blockedCommands: ['gh-personal', 'gh-other'], directory: '/srv/my work', maxWorkers: 2 })
+  await click(zh.save)
+  expect(server.requests.find(request => request.path === 'settings/executor')?.body)
+    .toMatchObject({ value: { blockedCommands: ['gh-personal', 'gh-other'], maxWorkers: 2 } })
+  expect(server.requests.find(request => request.path === 'settings/projects')?.body)
+    .toMatchObject({ value: [{ executionRoot: '/srv/my work' }] })
+  expect(server.settings.executor).toMatchObject({ blockedCommands: ['gh-personal', 'gh-other'], maxWorkers: 2 })
+  expect(server.settings.projects[0]!.executionRoot).toBe('/srv/my work')
 })
 
 it('says why an Input was not delivered on its Ticket\'s page, in either language', async () => {

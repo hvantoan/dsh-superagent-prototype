@@ -1,5 +1,5 @@
 /**
- * Migrates a schema 10 database to schema 12 in a single transaction so runtime readers never convert legacy shapes.
+ * Migrates a schema 10 database to schema 13 in a single transaction so runtime readers never convert legacy shapes.
  * Databases older than schema 10 are rejected: this version cannot migrate them.
  */
 import { basename } from 'node:path'
@@ -16,7 +16,7 @@ import type { SettingsVersion, Store } from './store.ts'
 import { Versions } from './versions.ts'
 import { KV, type Key } from '../kv.ts'
 
-export const SCHEMA_VERSION = 12
+export const SCHEMA_VERSION = 13
 /** The oldest database schema version this build can open and migrate directly. */
 export const OLDEST_SCHEMA = 10
 /** Returns an error message explaining why `version` cannot be opened: older schemas need a new state directory. */
@@ -25,12 +25,13 @@ export const tooOld = (version: number): string =>
 
 /**
  * Run every migration step from `version` (exclusive) up to `SCHEMA_VERSION`, in order. Each step upgrades its input by
- * exactly one version, so a schema 10 database runs 11 then 12 and a schema 11 database runs only 12.
+ * exactly one version, so a schema 10 database runs 11, 12 then 13 and a schema 12 database runs only 13.
  */
 export function migrate(store: Store, version: number): void {
   for (let to = version + 1; to <= SCHEMA_VERSION; to++) {
     if (to === 11) migrateTo11(store)
     else if (to === 12) migrateTo12(store)
+    else if (to === 13) migrateTo13(store)
     else throw new Error(`No migration to schema ${to}`)
   }
 }
@@ -134,6 +135,28 @@ export function migrateTo12(store: Store): void {
     }
   })
 }
+/**
+ * A schema 12 database has one execution directory and one prepare command for every Ticket. Schema 13 keeps them on a
+ * default Project, and gives every existing Ticket that Project, so each Ticket keeps resolving its roots and commands.
+ */
+export function migrateTo13(store: Store): void {
+  step('the settings', () => {
+    const current = store.get<unknown>('settings')
+    if (current !== undefined) store.set('settings', withProjects(current))
+    for (const name of store.keys('settings-version:')) {
+      const version = store.get<{ settings: unknown }>(name)!
+      store.set(name, { ...version, settings: withProjects(version.settings) })
+    }
+  })
+  step('the tickets', () => {
+    for (const row of store.db.prepare('SELECT id, value FROM ticket').all()) {
+      const ticket = JSON.parse(String(row.value)) as Ticket
+      if (ticket.project !== undefined) continue
+      store.tickets.save({ ...ticket, project: 'default' })
+    }
+  })
+}
+
 /**
  * Normalize trigger and thread timestamps to fixed-width millisecond ISO strings so lexicographical text order matches
  * chronological order (GitHub wrote whole seconds like `…:00Z`, which sorted after `…:00.001Z`).
@@ -249,16 +272,28 @@ interface Member { name?: string; feishuId?: string; github?: string }
  */
 export function migrateSettings(value: unknown): unknown {
   if (!isObject(value)) return value
-  if (!('members' in value || 'allowedChats' in value || 'admission' in value)) return withoutRemovedFields(value)
+  if (!('members' in value || 'allowedChats' in value || 'admission' in value)) return withProjects(withoutRemovedFields(value))
   const old = value as { models?: { orchestrator?: unknown; worker?: unknown }; paused?: boolean; allowedChats?: string[]; members?: unknown[];
     allowDirectMessages?: boolean; pollSeconds?: number; maxWorkers?: number; admission?: { mode?: string; chats?: string[]; timeoutSeconds?: number; rules?: unknown[] } }
-  return withoutRemovedFields({
+  return withProjects(withoutRemovedFields({
     sources: { github: { enabled: true, config: { pollSeconds: old.pollSeconds ?? 60 } } },
     policy: { ...(old.members ? { members: old.members } : {}), ...(old.admission?.rules ? { rules: old.admission.rules } : {}) },
     eval: { ...(old.admission?.mode ? { mode: old.admission.mode } : {}), ...(old.admission?.timeoutSeconds ? { timeoutSeconds: old.admission.timeoutSeconds } : {}),
       model: old.models?.orchestrator ?? null },
     executor: { model: old.models?.worker ?? null, ...(old.maxWorkers ? { maxWorkers: old.maxWorkers } : {}), paused: old.paused ?? false },
-  })
+  }))
+}
+/**
+ * Move the Executor's execution directory and prepare command onto a default Project. The old directory was both where
+ * the prepare command ran and where Ticket directories were created, so it becomes the Project's two roots.
+ */
+function withProjects(value: unknown): unknown {
+  if (!isObject(value) || Array.isArray(value.projects)) return value
+  const executor = isObject(value.executor) ? value.executor : undefined
+  const { directory, prepare, ...kept } = executor ?? {}
+  const moved = { ...(typeof directory === 'string' && directory ? { repoRoot: directory, executionRoot: directory } : {}),
+    ...(typeof prepare === 'string' && prepare ? { prepare } : {}) }
+  return { ...value, ...(executor ? { executor: kept } : {}), projects: [{ id: 'default', ...moved }] }
 }
 function withoutRemovedFields(value: Stored): Stored {
   const { executor, policy, sources, ...rest } = value as { executor?: Stored; policy?: Stored; sources?: Record<string, Stored> }

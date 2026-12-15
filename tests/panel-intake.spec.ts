@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { join } from 'node:path'
 import { threadKey } from '../src/core/index.ts'
 import { executionRoot } from '../src/app/execution-environment.ts'
-import { settingsPolicy } from '../src/policy.ts'
+import { projectOf, settingsPolicy } from '../src/policy.ts'
 import { LIMITS } from '../src/limits.ts'
 import { startRuntime, type Host } from './fixtures/host.ts'
 
@@ -19,7 +19,7 @@ describe('panel intake', () => {
     expect(status).toBe(200)
     const id = body.id as string
     const ticket = ticketOf(id)
-    const root = executionRoot(h.runtime.store.settings(), h.directory)
+    const root = executionRoot(projectOf(h.runtime.store.settings(), ticket.project), h.directory)
     expect(ticket).toMatchObject({ title: 'Fix login button',
       mandate: { strength: 'explicit', basis: { via: 'panel', source: 'panel' }, actor: { source: 'panel', id: 'panel' },
         scope: 'Make the login button work' } })
