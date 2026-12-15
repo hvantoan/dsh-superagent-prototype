@@ -1,7 +1,10 @@
 /** The domain Engine: the single entry point of the core, and the role interfaces its callers receive. */
+import { randomUUID } from 'node:crypto'
 import { UserError } from './errors.ts'
-import { isoTime, liveTicket } from './model.ts'
-import type { ChannelRef, Decision, PolicyEffect, ThreadRef, Ticket, Trigger } from './model.ts'
+import { key } from './ids.ts'
+import { isoTime, liveTicket, threadKey } from './model.ts'
+import type { ChannelRef, Decision, Mandate, PolicyEffect, ThreadRef, Ticket, Trigger } from './model.ts'
+import { said } from './reasons.ts'
 import type { Candidate, Repositories } from './ports.ts'
 import type { EngineOptions } from './part.ts'
 import { Assignments, type WorkerReport } from './assignments.ts'
@@ -164,6 +167,34 @@ export class Engine {
    * @throws UserError when the ticket is unknown, has ended, or is not retryable.
    */
   retryTicket(ticketId: string): Ticket { return this.repo.atomic(() => this.tickets.retry(ticketId)) }
+  /**
+   * Create a Ticket from the management panel. The operator already decided, so no Eval or assessor runs: one transaction
+   * writes the panel Trigger, its accept Decision and the Ticket, and the normal accept path queues the launch.
+   * @throws when `name` is not a worktree name the Executor accepts.
+   */
+  createFromPanel(input: { title: string; brief: string; name: string }): Ticket {
+    return this.repo.atomic(() => {
+      const at = this.options.now?.() ?? new Date().toISOString()
+      const id = key('ticket', randomUUID())
+      const triggerId = key('trigger', randomUUID())
+      const thread: ThreadRef = { source: 'panel', id }
+      const actor = { source: 'panel', id: 'panel' }
+      const trigger: Trigger = { id: triggerId, source: 'panel', threads: [thread], actor, human: true, addressed: 'direct', at,
+        text: input.brief, meta: {} }
+      this.repo.triggers.save(trigger)
+      const policyVersion = this.options.policy().version
+      const scope = input.brief
+      const mandate: Mandate = { strength: 'explicit', policyVersion, basis: { source: 'panel', via: 'panel' }, actor, scope }
+      const decisionId = key('decision', id)
+      const reason = said('Created in the panel')
+      this.repo.decisions.save({ id: decisionId, evalId: key('eval', id), threadKey: threadKey(thread), triggerIds: [triggerId],
+        policyVersion, at, kind: 'accept', reason: [reason], strength: 'explicit', ticketId: id, mandate })
+      this.repo.triggers.saveDisposition(triggerId, { fanout: [id], decisionId, at })
+      this.tickets.create(id, decisionId, mandate, { triggerIds: [triggerId], primary: triggerId },
+        { kind: 'accept', title: input.title, scope, reason, name: input.name }, at)
+      return this.repo.tickets.get(id)!
+    })
+  }
 
   // The Executor
 
@@ -262,7 +293,7 @@ export type EngineForSources = Pick<Engine, 'receive' | 'bindThread' | 'threadCl
 /** What the main Session asks of the Engine. */
 export type EngineForMainSession = Pick<Engine, 'candidate' | 'candidateDelivered' | 'decide' | 'attach' | 'reply' | 'requestStatus' | 'note'>
 /** What people ask of the Engine, through the panel or the main Session. */
-export type EngineForPeople = Pick<Engine, 'stopTicket' | 'retryTicket' | 'reevaluate' | 'unsubscribe' | 'dismiss'>
+export type EngineForPeople = Pick<Engine, 'stopTicket' | 'retryTicket' | 'reevaluate' | 'unsubscribe' | 'dismiss' | 'createFromPanel'>
 /** What Settings tells the Engine. */
 export type EngineForSettings = Pick<Engine, 'policyChanged'>
 /** What the Executor tells the Engine, and what its workers ask of it. */

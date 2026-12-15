@@ -127,10 +127,13 @@ An ended Ticket keeps its Mandate. A person's message on one of its own Threads 
 
 Only three operations change a Mandate: accept creates it, a person's stop withdraws it, and failed revalidation revokes it. A Ticket stopped by a person stays ended and receives nothing more. Work requested there needs a new accept.
 
+A task created in the panel carries an explicit Mandate with the `panel` basis. The operator is the authority, so the Source's list, admission table and accept mode do not apply to it, and no later settings change revokes it; only a stop or the Ticket's end does.
+
 ### Revalidation before resume
 
 The Source must still listen to the original Thread. The remaining checks depend on the Mandate's basis:
 
+- A panel Mandate passes; the operator created it, and Source policy cannot revoke it.
 - An explicit follow-up Mandate passes.
 - An inferred Mandate needs `auto` mode and its matched rules still enabled.
 - A Mandate admitted by a table cell must still receive at least its original strength under today's table and sender membership. Removing a sender from the list can therefore revoke a Mandate accepted through the listed-sender cell.

@@ -40,6 +40,18 @@ it('lists Tickets under Execution by who they wait on, with the Executor state a
   expect(server.settings).toMatchObject({ paused: true, executor: { maxWorkers: 4 } })
 })
 
+it('creates a task from the Execution page and shows its Ticket', async () => {
+  await mount()
+  await click(zh['tab.execution'])
+  await click(zh.newTask)
+  await type(field<HTMLInputElement>(zh.taskTitle), 'Fix login')
+  await type(field<HTMLTextAreaElement>(zh.taskBrief), 'Make the login button work')
+  await click(zh.createTask)
+  expect(server.requests.find(request => request.path === 'tickets' && request.method === 'POST'))
+    .toMatchObject({ body: { title: 'Fix login', brief: 'Make the login button work' } })
+  expect(document.querySelector('.dt-page-title h2')?.textContent).toBe('修复回归')
+})
+
 it('stops an open Ticket from its page after confirmation', async () => {
   await mount()
   await click('修复回归')

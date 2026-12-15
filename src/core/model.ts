@@ -120,6 +120,8 @@ export type MandateBasis = Received & { sender?: string; rules?: string[] } & (
   | { via: 'listed'; addressed?: 'mention' | 'direct'; observation?: { mode?: AcceptMode }; authority?: string }
   /** A message of a bot on its Source's bot list: an inferred candidate at most, never an explicit request or a stop. */
   | { via: 'bot'; addressed?: 'mention' | 'direct'; observation: { mode: AcceptMode } }
+  /** A task the operator created in the panel: operator authority, which source policy cannot revoke. */
+  | { via: 'panel' }
 )
 
 /** Immutable authorization produced by an accept decision; execution is bounded by it and it never changes. */

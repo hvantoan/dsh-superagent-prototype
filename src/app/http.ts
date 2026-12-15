@@ -9,6 +9,8 @@ import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types
 import { PromptConflict, SKILL_NAME, SKILL_PREFIX, TEAM_SECTIONS, builtInBase, builtInParts, defaultPrompts, savePrompts, type Prompts }
   from './prompts.ts'
 import { policyVersion } from '../policy.ts'
+import { LIMITS } from '../limits.ts'
+import { WorktreeNameSchema } from './assessment.ts'
 import { SettingsConflict, type Settings } from './settings.ts'
 import { SetupError, type SetupProblem } from '../setup.ts'
 import { UserError, type EngineForPeople, type Ticket } from '../core/index.ts'
@@ -144,6 +146,17 @@ const PromptsQuery = z.object({ revision: count.optional(), offset: count.defaul
 const SourceBlock = z.templateLiteral(['source:', z.string().regex(/^[a-z][a-z0-9-]*$/)])
 const SettingsBlockSchema = z.union([z.enum(['policy', 'eval', 'executor']), SourceBlock])
 const SaveRequest = z.object({ value: z.unknown(), revision: z.number().int().nonnegative() })
+const TaskRequest = z.object({ title: z.string().trim().min(1).max(LIMITS.taskTitle),
+  brief: z.string().trim().min(1).max(LIMITS.taskBrief), name: z.string().trim().max(LIMITS.taskName).optional() }).strict()
+/** Derive a worktree name from a panel title: lowercase ASCII words, dropping trailing words until it fits. */
+function derivedWorktreeName(title: string): string | undefined {
+  const words = title.toLowerCase().replaceAll(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 4)
+  for (let count = words.length; count > 0; count--) {
+    const name = words.slice(0, count).join('-')
+    if (WorktreeNameSchema.safeParse(name).success) return name
+  }
+  return undefined
+}
 
 function routes(runtime: HttpHost): Routes {
   const { store } = runtime
@@ -187,6 +200,12 @@ function routes(runtime: HttpHost): Routes {
       return ticketList(views(runtime), state, offset, limit)
     },
     'GET tickets/:id': ({ params }) => ticketPage(runtime, params.id),
+    'POST tickets': async ({ body }) => {
+      const request = TaskRequest.parse(await body())
+      const name = request.name ? WorktreeNameSchema.parse(request.name) : derivedWorktreeName(request.title)
+      if (!name) throw new RouteError(400, 'A task name is required: the title has no short English name to derive, so give one as 1–4 lowercase kebab-case words')
+      return { id: runtime.engine.createFromPanel({ title: request.title, brief: request.brief, name }).id }
+    },
     'POST tickets/:id/retry': ({ params }) => { const id = ticket(params.id); runtime.engine.retryTicket(id); return { retried: true } },
     'POST tickets/:id/stop': ({ params }) => { const id = ticket(params.id); runtime.engine.stopTicket(id); return { stopped: true } },
     'POST executor/pause': async ({ body }) => runtime.settings.pause(z.object({ paused: z.boolean() }).parse(await body()).paused, 'panel'),

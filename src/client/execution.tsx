@@ -3,13 +3,48 @@ import { useRef, useState } from 'react'
 import { TICKET_FILTERS, type TicketFilter } from '../app/api.ts'
 import { LIMITS } from '../limits.ts'
 import { usePoll, type SettingsView, type SourceView, type StateView } from './api.ts'
-import { DisclosureRow, Icon, InfoTip, Input, Pill } from './controls.tsx'
+import { Button, DisclosureRow, Icon, InfoTip, Input, Pill } from './controls.tsx'
 import { SaveBar } from './draft.tsx'
-import { usePanel } from './provider.tsx'
+import { useAction, usePanel } from './provider.tsx'
 import { TicketLine } from './rows.tsx'
 import { ConfigHistory, Field, Fields, ModelField, numberOf, useBlockDraft, useSettings } from './settings-kit.tsx'
 import { localized } from './text.ts'
 import { ConfirmButton, Hint, LabelValue, LoadMore, LoadState, Section, StatusHead } from './widgets.tsx'
+
+/** A task form: the operator's title, brief and optional worktree name create an accepted Ticket directly. */
+function NewTask({ reload }: { reload: () => Promise<void> }) {
+  const { t, call, navigate } = usePanel()
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState('')
+  const [brief, setBrief] = useState('')
+  const [name, setName] = useState('')
+  const create = useAction(async () => {
+    const { id } = await call('POST tickets', { body: { title: title.trim(), brief: brief.trim(), ...(name.trim() ? { name: name.trim() } : {}) } })
+    setTitle(''); setBrief(''); setName(''); setOpen(false)
+    navigate({ page: 'execution', id })
+  }, { reload })
+  return <>
+    <div className="dt-row-meta">
+      <Button variant="outline" size="sm" icon={<Icon name="plus" />} onClick={() => setOpen(!open)}>{t('newTask')}</Button>
+    </div>
+    {open && <form className="dt-form dt-block" onSubmit={event => { event.preventDefault(); void create.run() }}>
+      <Field label={t('taskTitle')}>
+        <Input required maxLength={LIMITS.taskTitle} value={title} onChange={event => setTitle(event.target.value)} />
+      </Field>
+      <Field label={t('taskBrief')} hint={t('taskBriefHint')}>
+        <textarea required className="dt-textarea" rows={4} maxLength={LIMITS.taskBrief} value={brief}
+          onChange={event => setBrief(event.target.value)} />
+      </Field>
+      <Field label={t('taskName')} hint={t('taskNameHint')}>
+        <Input className="dt-mono" maxLength={LIMITS.taskName} placeholder={t('taskNamePlaceholder')} value={name}
+          onChange={event => setName(event.target.value)} />
+      </Field>
+      <div className="dt-row-meta">
+        <Button type="submit" variant="primary" size="sm" disabled={create.busy}>{t('createTask')}</Button>
+      </div>
+    </form>}
+  </>
+}
 
 export function ExecutionStatus({ filter: current, state, reload }: {
   filter: TicketFilter; state: StateView; reload: () => Promise<void>
@@ -26,6 +61,7 @@ export function ExecutionStatus({ filter: current, state, reload }: {
   const action = paused ? 'resumeProcessing' : 'pauseProcessing'
   return <>
     <StatusHead hint={t('executionStatusIntro')} settings="execution" />
+    <NewTask reload={async () => { await reload(); await reloadTickets() }} />
     <div className="dt-row-meta dt-status-line">
       <span className="dt-status-text" data-state={status.tone}>{status.label}</span>
       {!state.setup.problem && <>

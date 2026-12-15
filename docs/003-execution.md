@@ -18,6 +18,8 @@ Each open Ticket has one stage, determined by what it is waiting for. Read the t
 
 A `person` stage means the Ticket cannot continue without human input. A new human message releases a `blocked` or `failed` Ticket to its Executor, so it moves to the next matching stage, usually `working`.
 
+A Ticket starts from an accept Decision. Eval reaches one from a Source Trigger, or a person creates one in the panel: that task's brief is its request, its Mandate is explicit with the `panel` basis, and it enters the same accept path, so the Executor prepares its directory and the launch effect queues its first Assignment. No Eval or assessor runs.
+
 An `idle` Ticket has finished its turn without an outstanding question. A Trigger on a subscribed Thread can continue it.
 
 ## The Executor
