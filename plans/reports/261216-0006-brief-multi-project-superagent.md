@@ -1,15 +1,22 @@
-# Brief — Chat-only multi-project superagent
+# Brief — GitHub-only multi-project superagent
 
 Accepted brief for the `feat/multi-project-superagent` branch. Source: user decision after
 `ak-advise`; every item below is confirmed unless marked **unverified**.
 
+> **Direction change — 2026-12-16.** Mid-implementation the user reversed the source direction:
+> remove Feishu, keep GitHub. The objective now reads: keep GitHub as the only external source,
+> remove the Feishu surface, and still make the panel the way tickets are created and managed.
+> Everything else — projects per ticket, dependencies, the verify gate, RAM admission and tiered
+> answering — is unchanged. Where this file says "without GitHub intake" or "chat-first", read
+> "without Feishu intake" and "GitHub/panel".
+
 ## Objective
 
-Turn the dsh-superagent prototype into a chat-first superagent without GitHub intake: the panel
-creates and manages tickets, every ticket belongs to a project with its own workspace root,
-prepare command, test command and model, tickets carry dependencies, `ready` requires the
-project's test command to exit 0 in the ticket worktree, and parallel worker count is bounded by
-RAM as well as by slots.
+Turn the dsh-superagent prototype into a GitHub-only superagent: GitHub remains the external
+source, the Feishu surface is removed, the panel creates and manages tickets, every ticket belongs
+to a project with its own workspace root, prepare command, test command and model, tickets carry
+dependencies, `ready` requires the project's test command to exit 0 in the ticket worktree, and
+parallel worker count is bounded by RAM as well as by slots.
 
 ## Done means
 
@@ -34,8 +41,8 @@ RAM as well as by slots.
 
 ## Out of scope
 
-- Every GitHub read/interaction: `src/sources/github*.ts`, PR/issue/comment/CI reading,
-  `pullEndNotices`, `claimPull`/`readPull`, `readRepositoryPath` in the assessor.
+- Every Feishu read/interaction: `src/sources/feishu*.ts`, Feishu links, attachments, chat
+  history, bot setup probing and the `lark-cli` shim.
 - The Docker preview stack and the intec-kit QA stack; verification is only the project's test
   command.
 - Multi-user/RBAC, multi-tenancy, auto-merging the main branch.
@@ -45,15 +52,15 @@ RAM as well as by slots.
 ## Constraints
 
 - One state store: the prototype's SQLite. No second queue file.
-- Keep the `SourceKind`/`SourceRegistry` seam and the `Executor` port; removing GitHub deletes a
+- Keep the `SourceKind`/`SourceRegistry` seam and the `Executor` port; removing Feishu deletes a
   kind, not the seam.
-- Keep `MasterAssessor` even without `readRepositoryPath`.
+- Keep `MasterAssessor` with its repository reads, because GitHub remains the external source.
 - The Main Session never edits code; only the worker edits files in its own worktree.
 - Prompts and Policy stay versioned; the answering-tier rule lives in the prompt files.
 - No secret, token or private value in briefs, prompts or reports.
 - Mandatory order, one green commit per step:
-  (0) green baseline on Linux → (1) remove GitHub and its refs, build/test green → (2) entry from
-  chat → (3) projects + `Ticket.project` + per-project root/prepare → (4) dependencies → (5) verify
+  (0) green baseline on Linux → (1) remove Feishu and its refs, build/test green → (2) entry from
+  the panel → (3) projects + `Ticket.project` + per-project root/prepare → (4) dependencies → (5) verify
   gate → (6) RAM p90 → (7) tiered answering prompts + panel.
 
 ## Verified environment facts

@@ -1,6 +1,6 @@
 ---
-title: "Chat-only multi-project superagent"
-description: "Remove GitHub intake and turn dsh-superagent into a panel-driven, multi-project superagent with dependencies, a test verify gate and RAM-aware concurrency."
+title: "GitHub-only multi-project superagent"
+description: "Remove the Feishu intake and turn dsh-superagent into a panel-driven, multi-project superagent with dependencies, a test verify gate and RAM-aware concurrency."
 status: pending
 priority: P1
 effort: "L"
@@ -8,17 +8,18 @@ tags: [dsh-superagent, multi-project, verify-gate, dependencies]
 created: 2026-12-15
 ---
 
-# Chat-only multi-project superagent
+# GitHub-only multi-project superagent
 
 ## Overview
 
-The prototype is a proactive agent for one GitHub repository: intake comes from GitHub and
-Feishu, every ticket shares one execution root, prepare command and model, and a worker's own
-`ready` report is the only proof of completion. This plan removes the GitHub surface, makes the
-management panel the way tickets are created and managed, gives every ticket a project with its
-own root, prepare command, test command and model, adds ticket dependencies, turns `ready` into a
-gate the host must pass by running the project's test command, bounds parallel workers by a RAM
-estimate, and moves the question-triage rule into versioned prompts.
+The prototype is a proactive agent for one GitHub repository with an optional Feishu source: intake
+comes from GitHub and Feishu, every ticket shares one execution root, prepare command and model, and
+a worker's own `ready` report is the only proof of completion. This plan removes the Feishu surface,
+keeps GitHub as the only external source, makes the management panel the way tickets are created and
+managed, gives every ticket a project with its own root, prepare command, test command and model,
+adds ticket dependencies, turns `ready` into a gate the host must pass by running the project's test
+command, bounds parallel workers by a RAM estimate, and moves the question-triage rule into
+versioned prompts.
 
 Source brief: [brief](../reports/261216-0006-brief-multi-project-superagent.md).
 
@@ -26,7 +27,7 @@ Source brief: [brief](../reports/261216-0006-brief-multi-project-superagent.md).
 
 | # | Goal | Priority |
 |---|------|----------|
-| 1 | Tickets are created and managed from the panel without any GitHub dependency | P1 |
+| 1 | Feishu intake is gone, GitHub remains the external source, and a ticket can always be created from the panel | P1 |
 | 2 | Each ticket resolves root, prepare, test and model from its project | P1 |
 | 3 | `ready` requires the project's test command to exit 0 in the ticket worktree | P1 |
 | 4 | Unfinished dependencies block a launch; failures surface a reason | P1 |
@@ -40,7 +41,7 @@ One green commit per phase, in this order:
 | # | Phase | Status |
 |---|-------|--------|
 | 0 | [Baseline on Linux](./phase-00-baseline.md) | Done |
-| 1 | [Remove GitHub](./phase-01-remove-github.md) | Pending |
+| 1 | [Remove Feishu](./phase-01-remove-feishu.md) | Done |
 | 2 | [Panel intake](./phase-02-panel-intake.md) | Pending |
 | 3 | [Projects](./phase-03-projects.md) | Pending |
 | 4 | [Dependencies](./phase-04-dependencies.md) | Pending |
@@ -48,12 +49,13 @@ One green commit per phase, in this order:
 | 6 | [RAM admission](./phase-06-ram-admission.md) | Pending |
 | 7 | [Tiered answering](./phase-07-tiered-answering.md) | Pending |
 
-Phase 1 lands before phase 2 because startup currently refuses to run without a GitHub account and
-existing schema-11 databases keep a phantom GitHub source. Phase 3 lands before 4–6 because
-dependencies, verify commands and RAM estimates are per project.
+Phase 1 lands before phase 2 because the optional Feishu source, its KV keys, prompt parts, skill,
+locales and setup probe sit on the startup and settings paths; removing it first keeps the panel
+intake from inheriting a dead source. Phase 3 lands before 4–6 because dependencies, verify commands
+and RAM estimates are per project.
 
 Schema versions move forward once per phase that changes stored shape: **12** in phase 1 (strip
-GitHub), **13** in phase 3 (projects). Phase 4 and 7 add optional JSON fields and read them with a
+Feishu), **13** in phase 3 (projects). Phase 4 and 7 add optional JSON fields and read them with a
 default instead of bumping. `src/app/store.ts` dispatches the migration chain in order; every step
 is idempotent for a database already at a later version.
 
@@ -62,7 +64,7 @@ is idempotent for a database already at a later version.
 ```mermaid
 flowchart LR
   P[Panel POST tickets] --> ENG[Engine.createFromPanel]
-  F[Feishu source] --> EVAL[Eval]
+  F[GitHub source] --> EVAL[Eval]
   EVAL --> ENG
   ENG --> ST[(SQLite)]
   ST --> LAUNCH{Launch effect:<br/>deps done, slot, RAM}
@@ -109,6 +111,7 @@ with a two-project test that runs two different roots in one store.
 | Worker `ready` reports bypass the Executor | Verify runs from a durable `verify` effect enqueued by the report tool; `Assignments.interrupted` treats a verifying assignment as settled |
 | Dependency gates are one-shot | The check lives in the `launch` effect handler and throws `Later`, so the durable row retries every 5 s through every start path |
 | Migration chain 10→11→12→13 is hard-coded | `store.ts` dispatches step by step; every step normalizes settings structurally, never with the current strict schema |
+| Feishu state and channel references linger in existing databases | `migrateTo12` strips `sources.feishu`, `policy.sources.feishu`, Feishu KV keys and Feishu channel references without deleting trigger, thread or ticket history |
 | Project shell commands become a prompt-injection path | `projects` is its own guarded settings block; non-panel origins cannot change roots, prepare or test commands |
 | The gate runs a worker-editable test script | Documented as a guardrail, not a security boundary; the project command is host-owned, the script is not |
 | Verify output can carry secrets or injected text | Tail capped and redacted before storing, showing and relaying |
@@ -161,6 +164,23 @@ to the user.
 | 23 | Panel HTTP has no caller identity | High | Accept (documented boundary) | Phase 2, docs |
 | 24 | `gh` loses its shim and stays unblockable | High | Accept | Phase 1 |
 | 25 | Prompt behavior has no test (phantom criterion) | Medium | Accept | Phase 7 |
+
+### Direction change — 2026-12-16
+
+Mid-implementation the user reversed the source direction: **remove Feishu, keep GitHub**. The
+first red-team pass reviewed the opposite plan, so its source-removal findings (7, 10, 11 and 24)
+are re-pointed at the Feishu surface and re-verified against source before phase 1:
+
+| # | Feishu variant of the finding | Verified against |
+|---|-------------------------------|------------------|
+| 7 | Schema 11 kept while its content changes leaves the phantom Feishu source | `src/app/migration.ts` source normalisation, `src/policy.ts` `sources` block |
+| 10 | `verifyEnvironment` and the worker git config only serve GitHub; the `lark-cli` shim writes a Feishu wrapper | `src/infra/environment.ts:100-143` |
+| 11 | The Feishu inventory spans 59 product files and 6 source modules, more than the GitHub inventory it replaces | `rg -l -i feishu` |
+| 24 | `lark-cli` must leave `WORKER_COMMANDS`; `gh` stays reserved because GitHub remains | `src/policy.ts:88-105` |
+
+The rest of the plan — panel intake, projects, dependencies, verify gate, RAM admission and tiered
+answering — is source-agnostic and unchanged. Acceptance for Done #1 still runs through the panel,
+so removing Feishu does not weaken it.
 
 ### Whole-plan consistency sweep
 

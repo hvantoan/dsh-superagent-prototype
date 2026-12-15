@@ -1,7 +1,8 @@
 /** Runtime health reporting: per-component error states and recovery on subsequent success. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Commands } from '../src/infra/commands.ts'
-import { feishu, startRuntime, type Host } from './fixtures/host.ts'
+import { githubChannel } from '../src/sources/github-trigger.ts'
+import { startRuntime, type Host } from './fixtures/host.ts'
 
 let h: Host
 beforeEach(async () => { h = await startRuntime() })
@@ -29,19 +30,19 @@ it('reports a relay in error once it failed three times, clears it once the rela
 
 it('keeps a failing relay\'s error while replies recover, and a failing reply\'s error while relays recover', async () => {
   const master = h.agents.get(h.runtime.masterId)!
-  const lark = vi.mocked(Commands.prototype.lark)
-  const reply = (id: string) => { h.runtime.outbox.send({ id, channel: feishu('9', 'x').channel!, text: '已合并。', kind: 'notice' }) }
+  const pages = vi.spyOn(Commands.prototype, 'pages').mockResolvedValue([] as never)
+  const reply = (id: string) => { h.runtime.outbox.send({ id, channel: githubChannel(42), text: '已合并。', kind: 'notice' }) }
   master.steer.mockImplementation(() => { throw new Error('master gone') })
   h.runtime.sessions.relay('r2', JSON.stringify({ kind: 'note' }))
-  lark.mockRejectedValue(new Error('internal error (2200)'))
+  pages.mockRejectedValue(new Error('HTTP 502 from GitHub'))
   reply('stuck')
   // Each fails three times in a row: the relay after 0, 2 and 6 seconds, the reply after 0, 5 and 15.
   await h.runtime.idle(); await at(5000); await at(15_000)
-  expect(h.runtime.health).toMatchObject({ relay: { state: 'error' }, reply: { state: 'error', detail: expect.stringContaining('2200') } })
-  lark.mockResolvedValue({})
+  expect(h.runtime.health).toMatchObject({ relay: { state: 'error' }, reply: { state: 'error', detail: expect.stringContaining('502') } })
+  pages.mockResolvedValue([])
   await at(35_000)
   expect(h.runtime.health).toMatchObject({ relay: { state: 'error' }, reply: { state: 'ready' } })
-  lark.mockRejectedValue(new Error('internal error (2200)'))
+  pages.mockRejectedValue(new Error('HTTP 502 from GitHub'))
   reply('stuck-2')
   master.steer.mockImplementation(() => {})
   await h.runtime.idle(); await at(50_000); await at(70_000)

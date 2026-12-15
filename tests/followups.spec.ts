@@ -1,27 +1,38 @@
 /** Follow-up routing: human messages on subscribed threads go directly to the ticket worker and notify the main session without starting an Eval. */
 import { afterEach, expect, it, vi } from 'vitest'
-import { CHAT, feishu, startRuntime, type Host } from './fixtures/host.ts'
+import type { Trigger } from '../src/core/index.ts'
+import { startRuntime, type Host } from './fixtures/host.ts'
 import { repliedTo } from '../src/app/links.ts'
 import { inputMessage } from '../src/executor/dsh.ts'
+import { githubChannel } from '../src/sources/github-trigger.ts'
 
 let h: Host | undefined
 afterEach(async () => { await h?.stop(); h = undefined })
-const THREAD = `feishu:${CHAT}:om_1`
-const followup = (id: string, text: string, overrides: Record<string, unknown> = {}) => feishu(id, text, { mentions: [], root_id: 'om_1',
-  ...overrides })
+/** An addressed GitHub message; `thread` keeps several messages on one Thread, as a repository's issue or PR does. */
+const issue = (id: string, text: string, overrides: Partial<Trigger> & { thread?: string } = {}): Trigger => {
+  const { thread = id, ...rest } = overrides
+  const number = Number(thread) || 1
+  return { id, source: 'github', threads: [{ source: 'github', id: thread }], actor: { source: 'github', id: 'alice' }, human: true,
+    at: new Date().toISOString(), text, addressed: 'mention', channel: githubChannel(number), meta: { number, isPr: false, kind: 'issue' }, ...rest }
+}
+/** An unaddressed message on a Thread, as a follow-up. */
+const followup = (id: string, text: string, overrides: Partial<Trigger> & { thread?: string } = {}): Trigger => {
+  const { addressed: _addressed, ...rest } = issue(id, text, overrides)
+  return rest
+}
+const THREAD = 'github:1'
 const notices = (host: Host) => host.relays(host.runtime.masterId).filter(item => item.kind === 'follow_up')
 
 it('delivers a follow-up to the worker and tells the main Session with a card, without an Eval', async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+  const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
   h.deliveries.mockClear()
-  const message = followup('2', '顺便把标题也改了', { parent_id: 'om_1' })
+  const message = followup('2', '顺便把标题也改了', { thread: '1' })
   h.runtime.receive(message)
   await h.runtime.idle()
   expect(h.relays(sessionId)).toEqual([expect.objectContaining({ trigger_id: message.id, text: '顺便把标题也改了' })])
-  expect(notices(h)).toEqual([{ kind: 'follow_up', trigger_id: message.id, from: 'ou_alice', thread: THREAD, at: message.at,
+  expect(notices(h)).toEqual([{ kind: 'follow_up', trigger_id: message.id, from: 'alice', thread: THREAD, at: message.at,
     text: '顺便把标题也改了',
-    replies_to: { trigger_id: ticket.origin.triggerId, preview: '@bot 修一下回归' },
     delivered_to: [{ ticket_id: ticket.id, title: ticket.title, state: 'working' }],
       note: expect.stringContaining('worker has it and decides') }])
   // No candidate, no Eval, no Decision: nothing waits on the main Session, and the Thread's queue stays free.
@@ -34,10 +45,10 @@ it('delivers a follow-up to the worker and tells the main Session with a card, w
 
 it('sends a person\'s message that reaches no ticket, such as only one a person stopped, to Eval as before', async () => {
   h = await startRuntime()
-  const { ticket } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+  const { ticket } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
   h.runtime.engine.stopTicket(ticket.id)
   h.deliveries.mockClear()
-  const message = followup('2', '@bot 换个方式修', { mentions: [{ id: 'ou_bot' }] })
+  const message = issue('2', '@bot 换个方式修', { thread: '1' })
   h.runtime.receive(message)
   await h.runtime.idle()
   expect(notices(h)).toEqual([])
@@ -47,17 +58,17 @@ it('sends a person\'s message that reaches no ticket, such as only one a person 
 it('leaves a delivered follow-up to its ticket\'s worker: the main Session may stop the ticket on it, and route it only once handed back',
   async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
-  const other = await h.acceptedTicket(feishu('3', '@bot 另一件事'))
+  const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
+  const other = await h.acceptedTicket(issue('3', '@bot 另一件事'))
   const settle = async (id: string, text: string, sender?: string) => {
-    const message = followup(id, text, sender ? { sender_id: sender } : {})
+    const message = followup(id, text, { thread: '1', ...sender ? { actor: { source: 'github', id: sender } } : {} })
     h!.runtime.receive(message); await h!.runtime.idle()
     return message.id
   }
   const master = (name: string, args: Record<string, unknown>) => h!.runTool(h!.runtime.masterId, name, args)
   const decides = /its worker decides whether it belongs there/
   // A guest's follow-up stays inferred, so its stop does not stop the work; the main Session cannot route or requeue it.
-  const guest = await settle('4', '别做了', 'ou_guest')
+  const guest = await settle('4', '别做了', 'guest')
   expect(await h!.route({ kind: 'stop', ticket_id: ticket.id, trigger_id: guest })).toMatchObject({ decision: 'ignore' })
   await expect(h!.route({ kind: 'accept', trigger_id: guest, title: 'More', worktree_name: 'more', acknowledgement: 'ok' }))
     .rejects.toThrow(decides)
@@ -103,12 +114,12 @@ function modelCalls(host: Host) {
 it('costs the main Session one model call for a burst of follow-ups while it works, and two while it idles', async () => {
   for (const busy of [true, false]) {
     h = await startRuntime()
-    await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+    await h.acceptedTicket(issue('1', '@bot 修一下回归'))
     const master = h.agents.get(h.runtime.masterId)!
     master.status = busy ? 'running' : 'idle'
     h.deliveries.mockClear()
     const calls = modelCalls(h)
-    for (const id of ['2', '3', '4', '5', '6']) h.runtime.receive(followup(id, `第 ${id} 条补充`, { sender_id: 'ou_guest' }))
+    for (const id of ['2', '3', '4', '5', '6']) h.runtime.receive(followup(id, `第 ${id} 条补充`, { thread: '1', actor: { source: 'github', id: 'guest' } }))
     await h.runtime.idle()
     expect([notices(h).length, h.candidates().length, calls()]).toEqual([5, 0, busy ? 1 : 2])
     await h.stop(); h = undefined
@@ -117,15 +128,15 @@ it('costs the main Session one model call for a burst of follow-ups while it wor
 
 it('keeps a follow-up\'s notice in the effect queue until the main Session takes it, and sends it once', async () => {
   h = await startRuntime()
-  await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+  await h.acceptedTicket(issue('1', '@bot 修一下回归'))
   h.deliveries.mockClear()
   h.agents.get(h.runtime.masterId)!.steer.mockImplementationOnce(() => { throw new Error('session gone') })
-  const message = followup('2', '补充一点')
+  const message = followup('2', '补充一点', { thread: '1' })
   h.runtime.receive(message)
   await h.runtime.idle()
   // The notice is stored with the intake's transaction, keyed by its Trigger, and a duplicate message adds nothing.
   expect(h.runtime.store.db.prepare("SELECT key FROM effect WHERE kind = 'relay'").all()).toEqual([{ key: `followup:${message.id}` }])
-  expect(h.runtime.receive(followup('2', '补充一点'))).toBe('duplicate')
+  expect(h.runtime.receive(followup('2', '补充一点', { thread: '1' }))).toBe('duplicate')
   vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 2000 })
   try { await h.runtime.pump(); await h.runtime.idle() } finally { vi.useRealTimers() }
   expect(notices(h).map(item => item.trigger_id)).toEqual([message.id])
@@ -134,8 +145,8 @@ it('keeps a follow-up\'s notice in the effect queue until the main Session takes
 
 it('relays a message a worker handed back as a candidate with the worker\'s reason', async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
-  const message = followup('2', '另外把导出按钮也加上')
+  const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
+  const message = followup('2', '另外把导出按钮也加上', { thread: '1' })
   h.runtime.receive(message)
   await h.runtime.idle()
   expect(await h.runTool(sessionId, 'orchestrator_trigger_handback', { trigger_id: message.id, reason: 'It asks for an export button.' }))
@@ -156,7 +167,7 @@ it('relays a message a worker handed back as a candidate with the worker\'s reas
 
 it('lets a worker follow a related thread for context, which the main Session hears of without waking, and notes a ticket', async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+  const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
   const master = h.agents.get(h.runtime.masterId)!
   master.inject.mockClear(); h.deliveries.mockClear()
   expect(await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:7',
@@ -176,26 +187,25 @@ it('lets a worker follow a related thread for context, which the main Session he
     .toEqual([expect.stringContaining('Note from the orchestrator, for context only: Ticket B renamed the setting.')])
 })
 
-it('takes the message a follow-up answers from its Source kind, whichever kind it is', async () => {
+it('takes the message a follow-up answers from its Source kind, when that kind reports one', async () => {
   h = await startRuntime()
-  const parent = feishu('1', 'the earlier message')
+  const parent = issue('1', 'the earlier message')
   h.runtime.store.triggers.save(parent)
-  const reply = { ...feishu('2', 'a reply'), source: 'other' }
+  const reply = { ...issue('2', 'a reply'), source: 'other' }
   expect(repliedTo({ store: h.runtime.store, sources: { repliesTo: trigger => trigger.id === reply.id ? parent.id : undefined } },
     reply)).toEqual(parent)
   expect(repliedTo({ store: h.runtime.store, sources: { repliesTo: () => undefined } }, reply)).toBeUndefined()
-  expect(repliedTo(h.runtime, followup('3', 'yes', { parent_id: 'om_1' }))).toEqual(parent)
 })
 
 it('tells the main Session of a follow-up to an ended ticket once the ticket resumes, and not when it cannot', async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+  const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
   await h.runTool(sessionId, 'orchestrator_report', { state: 'ready', summary: 'Done' })
   expect(h.runtime.store.tickets.get(ticket.id)!.ended).toBeDefined()
   // While processing is paused the message waits for the ticket, which has not resumed: the main Session hears nothing yet.
   await h.runtime.settings.pause(true, 'panel')
   h.deliveries.mockClear()
-  const message = followup('2', '再改一下标题')
+  const message = followup('2', '再改一下标题', { thread: '1' })
   h.runtime.receive(message); await h.runtime.idle()
   expect(notices(h)).toEqual([])
   await h.runtime.settings.pause(false, 'panel')
@@ -206,9 +216,9 @@ it('tells the main Session of a follow-up to an ended ticket once the ticket res
 
 it('tells the main Session nothing of a message it attached to an ended ticket, which resumes for it', async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+  const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
   await h.runTool(sessionId, 'orchestrator_report', { state: 'dropped', summary: 'nothing to do' })
-  const request = feishu('40', '@bot 上次那个改动还要改一下', { root_id: undefined })
+  const request = issue('40', '@bot 上次那个改动还要改一下', { thread: '7' })
   h.runtime.receive(request); await h.runtime.idle()
   await h.route({ kind: 'attach', ticket_id: ticket.id, trigger_id: request.id })
   await h.runtime.idle()
@@ -218,8 +228,8 @@ it('tells the main Session nothing of a message it attached to an ended ticket, 
 
 it('tells the main Session of a follow-up an earlier version queued for Eval, when the queue lets it go', async () => {
   h = await startRuntime()
-  const { ticket } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
-  const message = followup('2', '顺便看看日志')
+  const { ticket } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
+  const message = followup('2', '顺便看看日志', { thread: '1' })
   h.deliveries.mockClear()
   // An earlier version delivered the follow-up to the ticket, queued it for Eval as well, and told the main Session nothing.
   h.runtime.store.atomic(() => {
@@ -234,10 +244,10 @@ it('tells the main Session of a follow-up an earlier version queued for Eval, wh
 
 it('sends a request on a thread a worker follows only for context to Eval, and marks the worker\'s copy as context', async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
-  await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: `feishu:${CHAT}:om_9`, reason: 'The same page.' })
+  const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
+  await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:9', reason: 'The same page.' })
   h.deliveries.mockClear()
-  const request = feishu('10', '@bot 把这里的按钮也改了', { root_id: 'om_9' })
+  const request = issue('10', '@bot 把这里的按钮也改了', { thread: '9' })
   h.runtime.receive(request)
   await h.runtime.idle()
   // It is nobody's follow-up: the main Session assesses it, and the worker reads it as context.
@@ -247,26 +257,25 @@ it('sends a request on a thread a worker follows only for context to Eval, and m
   expect(h.relays(sessionId)).toEqual([expect.objectContaining({ trigger_id: request.id, context: true })])
 })
 
-it('shows a candidate\'s message as its workers would read it, with the message it answers', async () => {
+it('shows a candidate\'s message as its workers would read it', async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+  const { sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
   const long = `另外，${'导出按钮的文案也需要改。'.repeat(60)}`
-  const reply = followup('2', long, { parent_id: 'om_1' })
+  const reply = followup('2', long, { thread: '1' })
   h.runtime.receive(reply); await h.runtime.idle()
   await h.runTool(sessionId, 'orchestrator_trigger_handback', { trigger_id: reply.id, reason: 'Another change.' })
   await h.runtime.pump(); await h.runtime.idle()
   const card = h.relays(h.runtime.masterId).find(item => item.kind === 'candidate' && item.trigger_id === reply.id)!
-  expect(card).toMatchObject({ from: 'ou_alice', text: long.slice(0, 600) + '…', chars: long.length, read: `trigger/${reply.id}`,
-    replies_to: { trigger_id: ticket.origin.triggerId, preview: '@bot 修一下回归' } })
+  expect(card).toMatchObject({ from: 'alice', text: long.slice(0, 600) + '…', chars: long.length, read: `trigger/${reply.id}` })
   expect(card).not.toHaveProperty('triggers')
 })
 
 it('keeps a listed member\'s request on a ticket\'s thread to that ticket, so it is not done twice', async () => {
   h = await startRuntime()
-  const { ticket, sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下设置页保存按钮的文案'))
+  const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下设置页保存按钮的文案'))
   h.deliveries.mockClear()
   // The benchmark's case: an addressed request from a listed member on the ticket's own thread.
-  const request = followup('2', '@bot [W1-a] 概览页的保存按钮也按同样方式改一下', { mentions: [{ id: 'ou_bot' }] })
+  const request = issue('2', '@bot [W1-a] 概览页的保存按钮也按同样方式改一下', { thread: '1' })
   h.runtime.receive(request); await h.runtime.idle()
   // The worker has it and decides; the main Session hears of it and cannot open a second ticket for it.
   expect(h.relays(sessionId)).toEqual([expect.objectContaining({ trigger_id: request.id })])
@@ -283,8 +292,8 @@ it('keeps a listed member\'s request on a ticket\'s thread to that ticket, so it
 
 it('leaves a follow-up to its ticket\'s worker after the main Session drops the subscriptions of its thread', async () => {
   h = await startRuntime()
-  const { ticket } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
-  const request = followup('2', '@bot 另外把导出按钮也加上', { mentions: [{ id: 'ou_bot' }] })
+  const { ticket } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
+  const request = issue('2', '@bot 另外把导出按钮也加上', { thread: '1' })
   h.runtime.receive(request); await h.runtime.idle()
   const master = (name: string, args: Record<string, unknown>) => h!.runTool(h!.runtime.masterId, name, args)
   expect(await master('orchestrator_thread_unsubscribe', { thread: THREAD })).toEqual({ removed: true, thread: THREAD })
@@ -297,7 +306,7 @@ it('leaves a follow-up to its ticket\'s worker after the main Session drops the 
 it('tells a worker it may hand back a message beyond its ticket or for another one, also when the message resumed it', async () => {
   expect(inputMessage({ id: 'r', kind: 'resumed', triggerId: 't', at: '' })).toContain('hand it back with orchestrator_trigger_handback')
   h = await startRuntime()
-  const { sessionId } = await h.acceptedTicket(feishu('1', '@bot 修一下回归'))
+  const { sessionId } = await h.acceptedTicket(issue('1', '@bot 修一下回归'))
   expect((h.tools.get(sessionId)!.get('orchestrator_trigger_handback') as unknown as { description: string }).description)
     .toContain('beyond this ticket or for another one')
 })

@@ -109,7 +109,8 @@ it('writes a schema 10 database in its current shape once, so nothing reads an o
   const [current, , second, first] = store.settingsHistory()
   expect(current).toMatchObject({ revision: 4, source: 'internal', settings })
   expect(store.get('settings')).toBeUndefined()
-  expect(first).toMatchObject({ source: 'panel', settings: { sources: { feishu: { config: { chats: [{ chatId: 'oc_team', listen: 'mentions' }] } } } } })
+  expect(first).toMatchObject({ source: 'panel', settings: { sources: { github: { enabled: true, config: { pollSeconds: 60 } } } } })
+  expect(first!.settings.sources).not.toHaveProperty('feishu')
   expect(second).toMatchObject({ source: 'tool', settings: { sources: { 'github-issue': { enabled: true } } } })
   expect(store.get('prompt-version:1')).toMatchObject({ legacy: { config: { guides: { release: 'Use guide/github and dsh-tag-feishu.' } } },
     config: { skills: { release: 'Use the github section and dsh-superagent-feishu.' } } })
@@ -202,7 +203,7 @@ it('changes nothing when one step fails: the database stays at schema 10 as it w
     updatedAt: '2', mandate: mandate({ via: 'listed' }), meta: { sourceTriggerId: 'trig-1', workspace: '/w/fix-1' } }
   // The current settings must validate; an invalid value aborts the migration transaction.
   schema10(path, { settings: { executor: { maxWorkers: 'many' } } }, { ticket: [ticket] })
-  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 11 failed: the settings: /)
+  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 12 failed: the settings: /)
   const db = new DatabaseSync(path)
   expect(db.prepare("SELECT value FROM kv WHERE key='schema'").get()).toEqual({ value: '10' })
   expect(JSON.parse(String(db.prepare("SELECT value FROM ticket WHERE id='t1'").get()!.value))).toMatchObject({ meta: { workspace: '/w/fix-1' } })
@@ -242,7 +243,7 @@ const opened = (records: Record<string, unknown>) => {
 
 it('writes a prompt version saved before the team sections in them, keeping its skills and auto-merge threshold, and marks it', () => {
   const store = opened({ ...legacyPrompts(3, { notes: 'Call orchestrator_create_task with event_id, read event/<id>, follow guide/work and guide/release, load dsh-tag-github, cd "$DSH_TAG_DIR".' }) })
-  const prompts = new Prompts(store, () => 100000, () => undefined, () => true)
+  const prompts = new Prompts(store, () => 100000, () => undefined)
   const { config } = prompts.version(3)
   expect(config.communication).toBe(defaultPrompts().communication)
   expect(config.delivery).toContain('it changes fewer than 350 lines (additions plus deletions);')
@@ -264,7 +265,7 @@ it('writes saved team sections and skills under current names: earlier project n
     skills: { notes: 'Load dsh-freelancer-github; cd "$DSH_FREELANCER_DIR". List with orchestrator_tickets, then orchestrator_ticket_inspect.',
       routing: 'Accept with orchestrator_ticket_accept; stop with orchestrator_ticket_stop, never orchestrator_trigger_ignore.' } }
   const store = opened({ 'prompt-version:1': { revision: 1, previousRevision: 0, savedAt: '', source: 'web', config }, 'prompt-revision': 1, 'prompt-settings-text': 1 })
-  const { config: current } = new Prompts(store, () => 100000, () => undefined, () => true).current()
+  const { config: current } = new Prompts(store, () => 100000, () => undefined).current()
   expect(current.delivery).toBe('Merge with --repo $DSH_SUPERAGENT_GITHUB_REPOSITORY.')
   expect(current.skills.notes).toBe('Load dsh-superagent-github; cd "$DSH_SUPERAGENT_DIR". List with orchestrator_read tickets, then orchestrator_read ticket/<id>.')
   // The four routing tools are one.
@@ -275,7 +276,7 @@ it('writes saved team sections and skills under current names: earlier project n
 it('writes the removed auto-merge threshold and member identities into the prompts as one new version, unless an earlier version did', () => {
   const before = { policy: { autoMergeLineLimit: 350, members: [{ name: 'Alice', feishuId: 'ou_alice', github: 'alice' }, { name: 'Bob', feishuId: 'ou_bob', github: '' }] } }
   const store = opened({ 'settings-before-9': before })
-  const prompts = new Prompts(store, () => 100000, () => undefined, () => true)
+  const prompts = new Prompts(store, () => 100000, () => undefined)
   const migrated = prompts.current()
   expect(migrated).toMatchObject({ revision: 1, previousRevision: 0, source: 'settings-migration' })
   expect(migrated.config.delivery).toContain('it changes fewer than 350 lines (additions plus deletions);')
@@ -285,15 +286,15 @@ it('writes the removed auto-merge threshold and member identities into the promp
   store.close()
   // The default threshold and nobody with two identities change nothing; other delivery text gains the threshold as its own sentence.
   const unchanged = opened({ 'settings-before-9': { policy: { members: [{ name: 'Bob', feishuId: 'ou_bob', github: '' }] } } })
-  expect(new Prompts(unchanged, () => 100000, () => undefined, () => true).current().revision).toBe(0)
+  expect(new Prompts(unchanged, () => 100000, () => undefined).current().revision).toBe(0)
   unchanged.close()
   const own = opened({ 'settings-before-9': { policy: { autoMergeLineLimit: 80 } }, 'prompt-revision': 1,
     'prompt-version:1': { revision: 1, previousRevision: 0, savedAt: '', source: 'panel', config: { ...defaultPrompts(), delivery: 'Deliver PRs.' } } })
-  expect(new Prompts(own, () => 100000, () => undefined, () => true).current().config.delivery)
+  expect(new Prompts(own, () => 100000, () => undefined).current().config.delivery)
     .toBe('Deliver PRs.\nEnable auto-merge only on a PR that changes fewer than 80 lines (additions plus deletions).')
   own.close()
   const done = opened({ 'settings-before-9': before, 'prompt-settings-text': 1 })
-  expect(new Prompts(done, () => 100000, () => undefined, () => true).current().revision).toBe(0)
+  expect(new Prompts(done, () => 100000, () => undefined).current().revision).toBe(0)
   done.close()
 })
 
@@ -302,7 +303,7 @@ it('reads a current prompt version that does not read as the one before it, keep
   const store = opened({ 'prompt-revision': 2, 'prompt-settings-text': 1,
     'prompt-version:1': { revision: 1, previousRevision: 0, savedAt: '', source: 'web', config },
     'prompt-version:2': { revision: 2, previousRevision: 1, savedAt: '', source: 'web', config: { delivery: ['not text'] } } })
-  const prompts = new Prompts(store, () => 100000, () => undefined, () => true)
+  const prompts = new Prompts(store, () => 100000, () => undefined)
   expect(prompts.current()).toMatchObject({ revision: 2, config, legacy: { config: { delivery: ['not text'] } } })
   expect(prompts.history(0, 2).revisions.map(version => version.changed)).toEqual([['legacy'], []])
   store.close()
@@ -403,10 +404,12 @@ it('writes the Sources\' records in their current shape once, so no Source conve
   }
   db.close()
   const store = new Store(path)
-  expect(store.get(KV.feishu.topics('oc_team'))).toEqual({ omt_old: '2026-09-01T00:00:00.000Z' })
-  expect(store.triggers.get('dm')!.channel!.address).toEqual({ chatId: 'oc_dm', messageId: 'om_1', direct: 'true' })
-  expect(store.receipts.waiting()[0]!.channel.address).toEqual({ chatId: 'oc_dm', messageId: 'om_1', direct: 'true' })
-  expect(store.threads.get('feishu:oc_team:om_9')!.meta.url).toBe('https://applink.feishu.cn/client/chat/open?openChatId=oc_team')
+  // The Feishu Source is gone, so the records only it read are gone with it; its history stays as written.
+  expect(store.keys('feishu')).toEqual([])
+  expect(store.triggers.get('dm')!.channel!.address).toEqual({ chatId: 'oc_dm', messageId: 'om_1' })
+  expect(store.receipts.waiting()[0]!.channel.address).toEqual({ chatId: 'oc_dm', messageId: 'om_1' })
+  expect(store.threads.get('feishu:oc_team:om_9')).toMatchObject({ ref: { source: 'feishu' } })
+  expect(store.threads.get('feishu:oc_team:om_9')!.meta?.url).toBeUndefined()
   expect(store.triggers.get('issue')!.source).toBe('github')
   // The waiting mention within the polling horizon is read again; the older one is no fresh request.
   expect(store.get(KV.github.retries)).toEqual({ 12: { since: recent, pr: false } })
@@ -475,7 +478,7 @@ it('names the ticket it stopped at when a ticket does not read, and leaves the d
   const path = join(directory, 'db.sqlite')
   const { inputs: _inputs, ...broken } = ticket10('t9')
   schema10(path, {}, { ticket: [broken] })
-  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 11 failed: ticket t9: /)
+  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 12 failed: ticket t9: /)
   const db = new DatabaseSync(path)
   expect(db.prepare("SELECT value FROM kv WHERE key='schema'").get()).toEqual({ value: '10' })
   expect(JSON.parse(String(db.prepare("SELECT value FROM ticket WHERE id='t9'").get()!.value))).toEqual(broken)
@@ -511,19 +514,6 @@ it('reads the reasons a Trigger\'s filter and an Assignment\'s end stored in wor
   expect([ended.ended, ended.assignments[0]]).toEqual([{ at: '5', by: 'human', reason: 'Not needed', outcome: 'stopped' }, { id: 'a1', state: 'ended', createdAt: '1', endedAt: '5' }])
 })
 
-it('marks a ticket\'s Channel to a direct Feishu chat as direct, and links a Thread in the Lark brand when Lark links are stored', () => {
-  const path = join(directory, 'db.sqlite')
-  const dm = { source: 'feishu', thread: 'feishu:oc_dm', address: { chatId: 'oc_dm', messageId: 'om_1' } }
-  const lark = { id: 'lark', source: 'feishu', threads: [{ source: 'feishu', id: 'oc_team:om_2' }], actor, human: true, at: '2026-10-01T00:00:00.000Z',
-    text: 'hi', url: 'https://applink.larksuite.com/client/message/link/open?token=x', meta: {} }
-  schema10(path, { 'feishu-chats': { oc_dm: true } }, { ticket: [ticket10('t1', { channels: [dm] })], trigger: [lark],
-    thread: [{ key: 'feishu:oc_other:om_9', ref: { source: 'feishu', id: 'oc_other:om_9' }, createdAt: '', subscriptions: [], correlated: [], pending: [], meta: {} }] })
-  const store = new Store(path)
-  expect(store.tickets.get('t1')!.channels).toEqual([{ ...dm, address: { ...dm.address, direct: 'true' } }])
-  expect(store.threads.get('feishu:oc_other:om_9')!.meta.url).toBe('https://applink.larksuite.com/client/chat/open?openChatId=oc_other')
-  store.close()
-})
-
 it('delivers the candidate of an Eval in progress at the upgrade again, so its deadline starts and it can expire', () => {
   const path = join(directory, 'db.sqlite')
   const evaluating = { id: 'e9', threadKey: 'github:9', triggerIds: ['issue-9'], strength: 'explicit', actor, policyVersion: 'v1', startedAt: '1',
@@ -536,4 +526,47 @@ it('delivers the candidate of an Eval in progress at the upgrade again, so its d
   const effects = store.db.prepare("SELECT key, value FROM effect WHERE kind = 'assessment'").all().map(row => [row.key, JSON.parse(String(row.value))])
   expect(effects).toEqual([['e9', { triggerId: 'issue-9' }]])
   store.close()
+})
+
+it('removes the Feishu Source from a schema 11 database, keeping the history it explained', () => {
+  const path = join(directory, 'db.sqlite')
+  new Store(path).close()
+  const db = new DatabaseSync(path)
+  const set = (name: string, value: unknown) => db.prepare('INSERT INTO kv VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(name, JSON.stringify(value))
+  db.prepare("UPDATE kv SET value='11' WHERE key='schema'").run()
+  const settings = { sources: { feishu: { enabled: true, config: { chats: [{ chatId: 'oc_team', listen: 'mentions' }], directMessages: true } },
+    github: { enabled: true, config: { repository: 'acme/widgets', cli: '/bin/gh' } } },
+  policy: { sources: { feishu: { allowed: [{ id: 'ou_alice' }] }, github: { allowed: [{ id: 'alice' }] } } } }
+  set('settings', settings)
+  set('settings-revision', 1)
+  set('settings-version:1', { revision: 1, savedAt: '', source: 'panel', policyVersion: '', policyChanged: false, notified: [], settings })
+  set('feishu-chats', { oc_team: true })
+  set('feishu-history:oc_team', '2026-09-01T00:00:00.000Z')
+  set('feishu-source-link:oc_team:om_1', 'https://applink.feishu.cn/client/chat/open?openChatId=oc_team')
+  set('thread-seen:feishu:oc_team:om_1', '2026-09-01T00:00:00.000Z')
+  set('thread-initialized:feishu:oc_team:om_1', true)
+  const channel = { source: 'feishu', thread: 'feishu:oc_team:om_1', address: { chatId: 'oc_team', messageId: 'om_1' } }
+  const ticket = ticket10('t1', { channels: [channel, { source: 'github', thread: 'github:7', address: { number: '7' } }] })
+  db.prepare('INSERT INTO ticket VALUES (?,?)').run(ticket.id, JSON.stringify(ticket))
+  const trigger = { id: 'trig-1', source: 'feishu', threads: [{ source: 'feishu', id: 'oc_team:om_1' }], actor, human: true,
+    at: '2026-09-01T00:00:00.000Z', text: 'fix it', meta: {} }
+  db.prepare('INSERT INTO trigger VALUES (?,?,?)').run(trigger.id, JSON.stringify(trigger), trigger.at)
+  db.close()
+  const store = new Store(path)
+  expect(store.get(KV.store.schema)).toBe(SCHEMA_VERSION)
+  expect(store.settings().sources).not.toHaveProperty('feishu')
+  expect(store.settings().policy.sources).not.toHaveProperty('feishu')
+  expect(store.settings().sources.github).toMatchObject({ config: { repository: 'acme/widgets' } })
+  expect(store.settingsHistory()[0]!.settings.sources).not.toHaveProperty('feishu')
+  expect(store.keys('feishu')).toEqual([])
+  expect(store.keys('thread-seen:')).toEqual([])
+  expect(store.keys('thread-initialized:')).toEqual([])
+  expect(store.tickets.get('t1')!.channels).toEqual([{ source: 'github', thread: 'github:7', address: { number: '7' } }])
+  // A Trigger and Thread keep the Feishu history that explains a past decision.
+  expect(store.triggers.get('trig-1')).toMatchObject({ source: 'feishu', text: 'fix it' })
+  store.close()
+  // Migrating the result again changes nothing.
+  const again = new Store(path)
+  expect(again.get(KV.store.schema)).toBe(SCHEMA_VERSION)
+  again.close()
 })
