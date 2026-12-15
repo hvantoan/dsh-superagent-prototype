@@ -180,10 +180,10 @@ it('says no Source runs when every Source is off, and states a Source missing or
   expect(problems(host).map(item => item.kind)).not.toContain('no-source')
   const settings = store.settings()
   store.saveSettings({ ...settings, sources: { feishu: { enabled: false, config: {} }, github: { enabled: false, config: {} },
-    jira: { enabled: true, config: { site: 'acme' } } } })
+    gitlab: { enabled: true, config: { site: 'acme' } } } })
   expect(problems(host).map(item => item.kind)).toContain('no-source')
   expect(Object.fromEntries(sourcesStatus(host, {}, {}).map(source => [source.id, [source.state, source.installed]])))
-    .toEqual({ feishu: ['off', true], github: ['off', true], jira: ['missing', false] })
+    .toEqual({ feishu: ['off', true], github: ['off', true], gitlab: ['missing', false] })
 })
 
 it('sends text without HTML, entity-encoded tags included, and with images named', () => {
