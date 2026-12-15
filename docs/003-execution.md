@@ -64,6 +64,12 @@ The configured concurrency limit applies to these slots, with one extra slot for
 
 Other Inputs, such as CI results, wait for a normal slot. A launch waits in `working / queued` until a slot is free. Launches run concurrently, so a slow prepare command delays only its own Ticket.
 
+### Memory
+
+Worker slots alone can oversubscribe memory, so the Executor can also cap workers by RAM. `executor.ramBudgetMb` is the budget in MB, and 0 disables it; each Project declares an estimate in `ramP90Mb`. While workers run, the host samples the process tree's resident memory every five seconds and charges an equal share of it to each running Project. Once a Project has five samples, the p90 of its newest 200 samples replaces the declared estimate. Samples are kept in memory and persisted at most once a minute.
+
+A launch or a wake is admitted while the workers holding a slot stay under `max(1, ceil(budget / estimate) - 1)` at the starting Project's estimate; the estimate left over is headroom for the host itself. A Project whose estimate exceeds the whole budget still runs alone. Admission also requires the host's free memory to cover the estimate. A refused start keeps its durable row and retries, as a full slot queue does, and the `memory` health entry names the Project and its estimate. A person's extra slot is no exception, so the budget holds even then; the message waits instead of launching.
+
 ### Dependencies
 
 A Ticket may list other Tickets it depends on. Its launch starts only after every dependency ended `completed` or `merged`; any other outcome, including a failure or a stop, leaves the Ticket queued and the stage names the unfinished dependencies. Creation and a person's later edit validate the list: an unknown or ended Ticket and a cycle are refused. When a dependency is not finished, the queued launch defers itself and retries every five seconds through the same durable effect, so creation, retry, an input, a host restart and resuming pending assignments all stay behind the gate. A person can remove a dependency that will never finish.

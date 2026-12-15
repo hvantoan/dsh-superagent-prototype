@@ -21,6 +21,7 @@ import { WorktreeNameSchema } from '../app/assessment.ts'
 import { reportRelay, resultRelay } from '../app/notices.ts'
 import type { HealthEntry } from '../infra/health.ts'
 import { cancelled, collectJob, killJobs, runningJobs, stopBackground, stopSubagents, until, untilQuiet } from './background.ts'
+import { availableMb, estimateFor, MemorySampler, ramAdmission } from './memory.ts'
 
 const now = (): string => new Date().toISOString()
 /** Returns the worker session ID (`worker-<ticketId>`) for a ticket. */
@@ -99,11 +100,13 @@ export interface ExecutorHost {
   /** Where the Executor reports what happened to Assignments and Inputs. */
   readonly engine: Pick<EngineForExecutor, 'assignmentStarted' | 'inputsDelivered' | 'inputsRead' | 'turnEnded' | 'deliveryFailed' | 'report'
     | 'verifyFinished' | 'assignmentInterrupted'>
-  readonly store: Pick<Store, 'tickets' | 'triggers' | 'set' | 'settings' | 'atomic' | 'afterCommit'>
+  readonly store: Pick<Store, 'tickets' | 'triggers' | 'set' | 'get' | 'settings' | 'atomic' | 'afterCommit'>
   /** Durable effect queue through which launches and input deliveries run. */
   readonly effects: Pick<Effects, 'enqueue' | 'handle'>
   /** The `worker` health entry, which reports whether background worker event handling failed. */
   readonly health: HealthEntry
+  /** The `memory` health entry: whether the RAM budget admits the next worker, and why it does not. */
+  readonly memoryHealth?: HealthEntry
   readonly machine: Pick<Machine, 'stateDir'>
   readonly lifetime: AbortSignal
   /** Session manager for worker sessions and for relaying worker reports to the main Session. */
@@ -261,10 +264,14 @@ export class DshExecutor implements Executor {
   private readonly personal = new Map<string, string>()
   /** The timers of workers that go on after a passing failure, which dispose clears. */
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
+  /** Learns each Project's working set while its workers run, until `dispose`. */
+  private readonly sampler: MemorySampler
   /** Registers the `launch` and `delivery` effect handlers; both are held (concurrency limit 0) while processing is paused. */
   constructor(private readonly host: ExecutorHost) {
     this.slots = new WorkerSlots(() => host.store.tickets.open().filter(ticket => this.running(ticket)).map(ticket => ticket.id),
       () => host.store.settings().executor.maxWorkers)
+    this.sampler = new MemorySampler({ store: host.store, running: () => this.runningProjects(), lifetime: host.lifetime })
+    this.sampler.start()
     // Each launch reserves a worker slot so launches run concurrently while slots are free.
     host.effects.handle('launch', payload => this.launchQueued(payload), { limit: () => host.paused() ? 0 : this.slots.launches(),
       retry: [5000, 300_000] })
@@ -328,6 +335,8 @@ export class DshExecutor implements Executor {
     // A dependency gates every start path through this effect; Later retries the same durable row until it finishes.
     const waitingFor = unmetDeps(ticket, id => this.host.store.tickets.get(id))
     if (waitingFor.length) throw new Later(`Waiting for dependencies: ${waitingFor.join(', ')}`)
+    // One RAM budget covers launches and person wakes alike; a refused start keeps its durable row.
+    this.admit(ticket)
     this.slots.reserve(ticketId, 'launch')
     try { await this.launch(ticket, assignment); this.transient.delete(`launch:${assignmentId}`) }
     catch (error) {
@@ -398,8 +407,9 @@ export class DshExecutor implements Executor {
         // Waking an idle worker reserves a slot (including the extra slot reserved for human follow-ups).
         const sessionId = workerSessionId(ticketId)
         if (!woken && !this.running(ticket)) {
-          // A person's message wakes its worker ahead of new launches, in the slot kept for it.
+          // A person's message wakes its worker ahead of new launches, in the slot kept for it, under the same RAM check.
           const person = ticket.undelivered.some(id => fromPerson(ticket.inputs.find(item => item.id === id)))
+          this.admit(ticket)
           this.slots.reserve(ticketId, person ? 'person' : 'wake')
           woken = true
         }
@@ -502,6 +512,34 @@ export class DshExecutor implements Executor {
   private running(ticket: Ticket): boolean {
     if (!runningAssignment(ticket)) return false
     return this.host.context.agents.get(workerSessionId(ticket.id) as SessionId)?.status === 'running' || this.settling.has(ticket.id)
+  }
+  /** The Projects of the workers that hold a slot now, which the sampler learns from. */
+  private runningProjects(): string[] {
+    return this.host.store.tickets.open().filter(ticket => this.running(ticket)).map(ticket => ticket.project)
+  }
+  /** A Project's working-set estimate in MB: its samples' p90 once there are enough, else the declared value. */
+  private estimateOf(projectId: string): number {
+    const project = this.host.store.settings().projects.find(item => item.id === projectId)
+    return project ? estimateFor(project.ramP90Mb, this.sampler.samplesOf(project.id)) : 0
+  }
+  /**
+   * Holds a start the RAM budget cannot fit, as a `Later` so its durable row waits, and records the reason in the `memory`
+   * health entry. A Project whose estimate exceeds the whole budget still starts alone, which the entry warns about.
+   */
+  private admit(ticket: Ticket): void {
+    const budgetMb = this.host.store.settings().executor.ramBudgetMb
+    const estimateMb = this.estimateOf(ticket.project)
+    if (budgetMb <= 0 || estimateMb <= 0) {
+      // An estimate turned off clears the reason it was reporting, so the Overview does not keep a stale problem.
+      if (this.host.memoryHealth?.get()?.state === 'error') this.host.memoryHealth.set({ state: 'ready', detail: 'The RAM estimate is off', at: now() })
+      return
+    }
+    const verdict = ramAdmission({ budgetMb, availableMb: availableMb(), running: this.slots.used(), estimateMb })
+    const overBudget = estimateMb > budgetMb
+    this.host.memoryHealth?.set({ state: overBudget || !verdict.admitted ? 'error' : 'ready', at: now(), detail: overBudget
+      ? `Project ${ticket.project} estimates ${estimateMb} MB, more than the whole ${budgetMb} MB RAM budget, so it runs alone`
+      : verdict.admitted ? `The ${budgetMb} MB RAM budget admits the next worker` : verdict.reason })
+    if (!verdict.admitted) throw new Later(verdict.reason)
   }
   /** Marks a ticket failed after its launch fails; the ticket waits until new human input or an explicit retry arrives. */
   private launchFailed(ticketId: string, assignmentId: string, error: unknown): void {
@@ -609,6 +647,7 @@ export class DshExecutor implements Executor {
   }
   /** Unsubscribes from host agent events and clears any pending transient-retry timers. */
   dispose(): void {
+    this.sampler.stop()
     for (const dispose of this.disposers.splice(0)) dispose()
     for (const timer of this.timers) clearTimeout(timer)
     this.timers.clear()
@@ -661,7 +700,7 @@ export class DshExecutor implements Executor {
       if (this.host.paused()) { this.after(SLOT_WAIT_MS, go); return }
       const sessionId = workerSessionId(ticketId)
       const waking = !this.running(ticket)
-      try { if (waking) this.slots.reserve(ticketId, 'wake') } catch (failure) {
+      try { if (waking) { this.admit(ticket); this.slots.reserve(ticketId, 'wake') } } catch (failure) {
         if (!(failure instanceof Later)) throw failure
         this.after(SLOT_WAIT_MS, go); return
       }

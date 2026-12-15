@@ -92,6 +92,8 @@ const CommandNameSchema = z.string().regex(/^[A-Za-z0-9._-]+$/).refine(name => n
 export const ExecutorConfigSchema = z.object({
   model: RoleModelSchema.nullable().default(null),
   maxWorkers: z.number().int().min(LIMITS.maxWorkers.min).max(LIMITS.maxWorkers.max).default(3),
+  /** The RAM budget for workers in MB; 0 disables the estimate and leaves concurrency to `maxWorkers`. */
+  ramBudgetMb: z.number().int().min(LIMITS.ramBudgetMb.min).max(LIMITS.ramBudgetMb.max).default(0),
   blockedCommands: z.array(CommandNameSchema).default([]),
 }).strict()
 const AbsolutePathSchema = (empty: string) => z.string().trim()
@@ -104,6 +106,8 @@ export const ProjectSchema = z.object({
   executionRoot: AbsolutePathSchema('<stateDir>/work/<id>'),
   prepare: z.string().max(LIMITS.prepareCommand).default(''),
   testCommand: z.string().max(LIMITS.prepareCommand).default(''),
+  /** The declared working-set estimate in MB, used until the sampler has enough samples; 0 disables the estimate. */
+  ramP90Mb: z.number().int().min(LIMITS.ramBudgetMb.min).max(LIMITS.ramBudgetMb.max).default(0),
   model: RoleModelSchema.nullable().default(null),
 }).strict()
 export type Project = z.infer<typeof ProjectSchema>

@@ -203,7 +203,7 @@ That context supplies deployment and commands, setup readiness (`ready`, `config
 
 `prepare(ticket, outcome)` supplies the Engine's `prepareTicket` hook: short name, directory and `ticketExecution` assignment text. `workerSessionId(ticket.id)` derives the Session id.
 
-`WorkerSlots` reserves capacity before a launch or a delivery that wakes an idle worker. A human message can use one slot beyond `maxWorkers`, and wakes have priority over launches. `activeCount` supplies panel load.
+`WorkerSlots` reserves capacity before a launch or a delivery that wakes an idle worker. A human message can use one slot beyond `maxWorkers`, and wakes have priority over launches. `activeCount` supplies panel load. Launches and wakes are also admitted by RAM (`src/executor/memory.ts`): the configured `ramBudgetMb` and the starting Project's p90 estimate (its declared `ramP90Mb` until five samples exist) decide capacity, and the host's free memory must cover the estimate. A refused start is a `Later`, so its durable row retries; the `memory` health entry names the reason.
 
 Transient provider and network failures get three retries. Launches use effect backoff; failed turns receive continuation messages after 15, 30 and 60 seconds. `inputMessage` renders each Input from current Ticket state, and `mandateInstructions` adds the matched-rule limits for inferred work.
 
@@ -269,7 +269,7 @@ Each model request binds the Session to the current prompt revision. The revisio
   | Prompt versions | Prompts |
   | Effect rows | Effects |
   | Outbox receipts | The Outbox: the Engine's messages and Sources' `notify` go through its `send`, and its `reply` effects mark them |
-  | A health entry | The part that claimed it on the `HealthBoard` (`src/infra/health.ts`), which refuses a second claim: `runtime` the Runtime, which Passes report through, `evals` the Runtime after each pass, `models` Sessions, each effect kind Effects, `worker` the DshExecutor, a Source kind's entries the SourceRegistry for that kind's Source, `sync:<id>` Settings |
+  | A health entry | The part that claimed it on the `HealthBoard` (`src/infra/health.ts`), which refuses a second claim: `runtime` the Runtime, which Passes report through, `evals` the Runtime after each pass, `models` Sessions, each effect kind Effects, `worker` the DshExecutor, `memory` the DshExecutor for RAM admission, a Source kind's entries the SourceRegistry for that kind's Source, `sync:<id>` Settings |
 
   A Source changes a Ticket only through `SourceContext.tickets.bindThread` and `threadClosed`, which call the Engine.
 - **Requests and facts.** A method that asks for something is named by an imperative verb and its object, such as `stopTicket` or `bindThread`, and may be refused; a method that records what an adapter did is named in the past tense, such as `assignmentStarted` or `deliveryFailed`. Each host receives the Engine as the role type it needs.
@@ -354,6 +354,7 @@ Some generic modules still refer directly to GitHub:
 | `src/app/views/settings.ts` | The settings page's view: each block with its revision, each Source's settings with its kind's form, and the execution environment |
 | `src/app/views/overview.ts` | The overview: Tickets that need a person, problems, the last day's flow and the Executor's load |
 | `src/executor/dsh.ts` | The DshExecutor, `WorkerSlots`, `ticketExecution`, `inputMessage` and `mandateInstructions` |
+| `src/executor/memory.ts` | RAM admission: `ramAdmission`, `p90` and `estimateFor`, the live `availableMb` and process-tree RSS readers, and the `MemorySampler` that learns each Project's working set |
 | `src/executor/background.ts` | A worker's background work in DeepSeek Harness, the shell jobs its Session owns (`ctx.jobs`) and its subagents (`ctx.subagents`): `runningJobs`, `untilQuiet`, `killJobs`, `collectJobs`, `stopSubagents`, `stopBackground`, `until`, and `cancelled`, the workers whose turn a stop of their subagents cancelled |
 | `src/infra/commands.ts` | `Commands`, the CLI transport: `run`; `gh`; `api` and `pages`, limited to the configured repository and validated; `git`; and `withSignal`. `CliError` carries the code a command's output reports, such as a GitHub HTTP status, and a command that prints nothing fails with how it ended, never with its arguments; `validItems` skips and counts the malformed items of a list |
 | `src/infra/environment.ts` | The agent's process environment: command shims, the git configuration and credential helper, `runAsWorker`, and the checks of the environment and of a Ticket's directory |
@@ -424,6 +425,7 @@ Some generic modules still refer directly to GitHub:
 | `tests/projects.spec.ts` | Projects: separate roots and prepare commands, model fallback, refusals for disabled, untested and unknown projects, the panel-only guard, deletion with open Tickets, and the defaults of empty settings |
 | `tests/dependencies.spec.ts` | Dependencies: a gated launch that keeps retrying, release only on a successful dependency end, a failed dependency that keeps the Ticket queued with its reason, refusals for unknown dependencies and cycles, and the gate holding through a resume, a retry and a new input |
 | `tests/verify-gate.spec.ts` | Verification with real `sh` commands: a held `ready` claim that passes, a non-zero command that blocks with its output, the ten-minute timeout, a restart interruption that does not restart the worker, a killed orphan, the environment allowlist, redaction of credentials, and an untested Project that fails the claim |
+| `tests/ram-admission.spec.ts` | RAM admission: the budget and p90 estimate, the floor of one, the live free-memory guard, the sampler's attribution, trimming and stop on dispose, a person's message held while the budget is taken, and an estimate beyond the budget that runs alone and reports it |
 | `tests/tools.spec.ts` | The Sessions' tools: what `orchestrator_read` reads for each role, and the shapes and checks of the other main Session tools |
 | `tests/runtime-concurrency.spec.ts` | Work that overlaps: Triggers during a pass, Tickets that change during deliveries and launches |
 | `tests/http.spec.ts` | The same-origin and loopback checks, the status of each kind of failure, the body limit, path parameters and queries |
@@ -476,6 +478,7 @@ A generated column is computed from its row's JSON and is empty outside its set,
 | Session prompt history | `session-prompts:<session id>` |
 | Source state | Read positions such as `github-cursor:<number>` and PR CI fingerprints; keys begin with the kind or `thread-` plus a Thread key |
 | Display names | `source-labels:<source id>` |
+| RAM samples | `memory-samples:<project id>`: the Project's newest 200 working-set samples in MB |
 
 Dismissal is stored on its Decision. Input text is rendered from the Ticket when read, so neither needs a separate key-value record.
 

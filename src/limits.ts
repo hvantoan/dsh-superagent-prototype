@@ -4,6 +4,7 @@ export const LIMITS = {
   ruleInstruction: 2000,
   evalTimeoutSeconds: { min: 30, max: 600 },
   maxWorkers: { min: 1, max: 16 },
+  ramBudgetMb: { min: 0, max: 1_048_576 },
   prepareCommand: 4000,
   taskTitle: 200,
   taskBrief: 4000,

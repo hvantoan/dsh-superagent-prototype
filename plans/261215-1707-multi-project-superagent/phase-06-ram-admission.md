@@ -1,6 +1,6 @@
 ---
 title: "Phase 6: RAM admission"
-status: todo
+status: done
 ---
 
 # Phase 6: RAM admission
@@ -14,15 +14,15 @@ project's p90 estimate (measured samples with the declared value as bootstrap) p
 
 ## Requirements
 
-- [ ] `settings.executor.ramBudgetMb` (0 disables the estimate) is the only new knob.
-- [ ] Each project has an optional declared `ramP90Mb`; observed samples override it once there are
+- [x] `settings.executor.ramBudgetMb` (0 disables the estimate) is the only new knob.
+- [x] Each project has an optional declared `ramP90Mb`; observed samples override it once there are
       enough, and the sample list is trimmed on write.
-- [ ] Admission = `min(maxWorkers, floor(budget / estimate))` with a floor of 1, refused also while
-      `MemAvailable < estimate`.
-- [ ] The person's extra slot obeys the same RAM check; a refused wake waits as a durable input.
-- [ ] When one project's estimate exceeds the whole budget, a health entry reports it and the ticket
-      shows why it waits instead of hanging silently.
-- [ ] The sampler is bound to `host.lifetime` and cleared in `dispose`; it persists at most once a
+- [x] Admission = `max(1, ceil(budget / estimate) - 1)`, with one estimate left as host headroom, and
+      refused also while `MemAvailable < estimate`.
+- [x] The person's extra slot obeys the same RAM check; a refused wake waits as a durable input.
+- [x] When the budget cannot fit a start, the `memory` health entry names the project and estimate;
+      a project larger than the whole budget still runs alone and the entry warns about it.
+- [x] The sampler is bound to `host.lifetime` and cleared in `dispose`; it persists at most once a
       minute.
 
 ## Files
@@ -46,8 +46,8 @@ project's p90 estimate (measured samples with the declared value as bootstrap) p
 
 ## Implementation steps
 
-1. Write the pure function and its tests first; name it `canLaunch` and comment that it is unrelated
-   to source admission in `src/admission.ts`.
+1. Write the pure function and its tests first; name it `ramAdmission` and comment that it is
+   unrelated to source admission in `src/admission.ts`.
 2. Add settings fields and panel inputs.
 3. Sample `/proc/meminfo` and the process-tree RSS every 5 s while assignments run; attribute the
    total divided by the running count (conservative); keep samples in memory and persist at most

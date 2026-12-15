@@ -144,9 +144,11 @@ export function ExecutionSettings() {
   const { blocks, environment, sources } = useSettings().settings
   // Keep raw user text (such as separators between blocked commands) in the draft and parse only on save.
   const executor = blocks.executor.value
-  const saved = { ...executor, maxWorkers: String(executor.maxWorkers), blockedCommands: executor.blockedCommands.join(' ') }
+  const saved = { ...executor, maxWorkers: String(executor.maxWorkers), ramBudgetMb: String(executor.ramBudgetMb),
+    blockedCommands: executor.blockedCommands.join(' ') }
   const draft = useBlockDraft('executor', saved, blocks.executor.revision,
-    value => ({ ...value, maxWorkers: numberOf(value.maxWorkers), blockedCommands: value.blockedCommands.split(/[\s,]+/).filter(Boolean) }))
+    value => ({ ...value, maxWorkers: numberOf(value.maxWorkers), ramBudgetMb: numberOf(value.ramBudgetMb),
+      blockedCommands: value.blockedCommands.split(/[\s,]+/).filter(Boolean) }))
   const value = draft.value
   const edit = (next: Partial<typeof value>) => draft.edit({ ...value, ...next })
   const projectsDraft = useBlockDraft('projects', blocks.projects.value, blocks.projects.revision,
@@ -160,7 +162,7 @@ export function ExecutionSettings() {
     let number = projects.length + 1
     while (projects.some(project => project.id === `project-${number}`)) number++
     editProjects([...projects, { id: `project-${number}`, enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: '',
-      model: null }])
+      ramP90Mb: 0, model: null }])
   }
   // Insert a registered variable into the focused project's prepare command, else the first project's, at its caret.
   const prepareFields = useRef(new Map<number, HTMLTextAreaElement>())
@@ -183,6 +185,10 @@ export function ExecutionSettings() {
           <Field label={t('maxWorkers')} hint={t('maxWorkersHint')}>
             <Input type="number" min={LIMITS.maxWorkers.min} max={LIMITS.maxWorkers.max} required value={value.maxWorkers}
               onChange={event => edit({ maxWorkers: event.target.value })} />
+          </Field>
+          <Field label={t('ramBudget')} hint={t('ramBudgetHint')}>
+            <Input type="number" min={LIMITS.ramBudgetMb.min} max={LIMITS.ramBudgetMb.max} required value={value.ramBudgetMb}
+              onChange={event => edit({ ramBudgetMb: event.target.value })} />
           </Field>
           <Field label={t('blockedCommands')} hint={t('blockedCommandsHint')}>
             <Input className="dt-mono" value={value.blockedCommands} placeholder={t('blockedCommandsNone')} spellCheck={false}
@@ -225,6 +231,10 @@ export function ExecutionSettings() {
               note={project.testCommand.trim() ? undefined : t('projectTestCommandMissing')}>
               <Input className="dt-mono" value={project.testCommand} placeholder={t('projectTestCommandEmpty')}
                 spellCheck={false} onChange={event => setProject(index, { testCommand: event.target.value })} />
+            </Field>
+            <Field label={t('projectRam')} hint={t('projectRamHint')}>
+              <Input type="number" min={LIMITS.ramBudgetMb.min} max={LIMITS.ramBudgetMb.max} placeholder={t('projectRamEmpty')}
+                value={project.ramP90Mb} onChange={event => setProject(index, { ramP90Mb: Number(event.target.value) || 0 })} />
             </Field>
             <Section title={t('projectModel')} hint={t('projectModelHint')}>
               <ModelField id={`dt-project-model-${index}`} value={project.model}

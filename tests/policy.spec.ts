@@ -237,8 +237,8 @@ describe('settings migration', () => {
       sources: { github: { enabled: true, config: { pollSeconds: 120 } } },
       policy: { rules: [], sources: { github: { allowed: [{ id: 'a' }], admission: {} } } },
       eval: { mode: 'auto', timeoutSeconds: 90, model: { provider: 'p', model: 'm' } },
-      executor: { model: null, maxWorkers: 5, blockedCommands: [] },
-      projects: [{ id: 'default', enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: '', model: null }],
+      executor: { model: null, maxWorkers: 5, ramBudgetMb: 0, blockedCommands: [] },
+      projects: [{ id: 'default', enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: '', ramP90Mb: 0, model: null }],
     })
     expect(migrateSettings(migrated)).toEqual(migrated)
   })

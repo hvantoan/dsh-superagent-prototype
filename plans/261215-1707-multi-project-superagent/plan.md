@@ -46,7 +46,7 @@ One green commit per phase, in this order:
 | 3 | [Projects](./phase-03-projects.md) | Done |
 | 4 | [Dependencies](./phase-04-dependencies.md) | Done |
 | 5 | [Verify gate](./phase-05-verify-gate.md) | Done |
-| 6 | [RAM admission](./phase-06-ram-admission.md) | Pending |
+| 6 | [RAM admission](./phase-06-ram-admission.md) | Done |
 | 7 | [Tiered answering](./phase-07-tiered-answering.md) | Pending |
 
 Phase 1 lands before phase 2 because the optional Feishu source, its KV keys, prompt parts, skill,

@@ -8,7 +8,7 @@ beforeEach(async () => { h = await startRuntime() })
 afterEach(async () => { await h.stop() })
 
 const project = (id: string, fields: Partial<Project> = {}): Project =>
-  ({ id, enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: 'true', model: null, ...fields })
+  ({ id, enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: 'true', ramP90Mb: 0, model: null, ...fields })
 const setProjects = (projects: Project[]) =>
   h.runtime.store.saveSettings({ ...h.runtime.store.settings(), projects })
 const create = (title: string, project: string) => h.api('POST', 'tickets', { title, brief: `Work on ${title}`, project })
@@ -73,7 +73,7 @@ describe('projects', () => {
   it('reads one default project from empty settings, with no executor directory or prepare', () => {
     const settings = SettingsSchema.parse({})
     expect(settings.projects).toEqual([{ id: 'default', enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: '',
-      model: null }])
+      ramP90Mb: 0, model: null }])
     expect(settings.executor).not.toHaveProperty('directory')
     expect(settings.executor).not.toHaveProperty('prepare')
     expect(projectOf(settings, '')).toBe(settings.projects[0])
