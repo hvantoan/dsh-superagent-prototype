@@ -122,12 +122,13 @@ export class Assignments extends EnginePart {
    * after the claim is cleared does nothing, so a crash after recording never reports twice.
    * @returns the ticket and the report it recorded, for relaying to the main Session.
    */
-  verifyFinished(ticketId: string, assignmentId: string, result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
+  verifyFinished(ticketId: string, assignmentId: string, at: string, result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
     const ticket = this.require(ticketId)
     if (!liveTicket(ticket)) return undefined
     const assignment = ticket.assignments.find(item => item.id === assignmentId)
     const claim = assignment?.verifyClaim
-    if (!assignment || assignment.state === 'ended' || !claim) return undefined
+    // The claim token proves this result belongs to the claim that asked for it; a newer claim's row runs instead.
+    if (!assignment || assignment.state === 'ended' || !claim || assignment.verifyingAt !== at) return undefined
     const report: WorkerReport = result.exit === 0 && !result.problem && !result.failed
       ? { state: 'ready', summary: claim.summary, ...(claim.answers ? { answers: claim.answers } : {}) }
       : { state: result.failed ? 'failed' : 'blocked', summary: verifySummary(result) }

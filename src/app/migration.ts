@@ -102,8 +102,8 @@ export function migrateTo11(store: Store): void {
   step('the Triggers\' times', () => { triggerTimes(store) })
 }
 /**
- * Remove the Feishu Source from a schema 11 database: its settings and policy parts, its KV cursors, and its references
- * on existing tickets. Trigger, thread and ticket history stays as written so past decisions remain readable.
+ * Remove the Feishu Source from a schema 11 database: its settings and policy parts, its KV cursors, its references on
+ * existing tickets, and pending receipts it can no longer send. Trigger, thread and ticket history stays as written.
  */
 export function migrateTo12(store: Store): void {
   step('the settings', () => {
@@ -133,6 +133,14 @@ export function migrateTo12(store: Store): void {
       if (!channels.some(channel => channel.source === 'feishu')) continue
       store.tickets.save({ ...ticket, channels: channels.filter(channel => channel.source !== 'feishu') })
     }
+  })
+  // A pending Feishu message can never be sent now; mark its receipt gone and drop the reply effect that would retry forever.
+  step('the Feishu receipts', () => {
+    const at = new Date().toISOString()
+    store.db.prepare(`UPDATE outbox SET value = json_set(value, '$.status', 'dropped', '$.dropped', json_object('at', ?, 'reason', 'channelGone'))
+      WHERE value ->> '$.status' = 'pending' AND value ->> '$.channel.source' = 'feishu'`).run(at)
+    store.db.prepare(`DELETE FROM effect WHERE kind = 'reply' AND key IN
+      (SELECT id FROM outbox WHERE value ->> '$.status' = 'dropped' AND value ->> '$.channel.source' = 'feishu')`).run()
   })
 }
 /**

@@ -18,9 +18,9 @@ export function p90(samples: readonly number[]): number {
   const sorted = [...samples].sort((a, b) => a - b)
   return sorted[Math.max(0, Math.ceil(sorted.length * 0.9) - 1)]!
 }
-/** A Project's working-set estimate: the p90 of enough samples, else its declared value. 0 disables the estimate. */
+/** A Project's working-set estimate: the p90 of enough samples, else its declared value. A declared 0 disables it. */
 export const estimateFor = (declaredMb: number, samples: readonly number[]): number =>
-  samples.length >= SAMPLES_FOR_ESTIMATE ? p90(samples) : declaredMb
+  declaredMb <= 0 ? 0 : samples.length >= SAMPLES_FOR_ESTIMATE ? p90(samples) : declaredMb
 
 export interface RamState {
   /** The worker budget in MB; 0 disables the estimate. */
@@ -86,6 +86,8 @@ interface SamplerOptions {
   running(): string[]
   lifetime: AbortSignal
   intervalMs?: number
+  /** Receives a failed sample tick; the host records it, because an unhandled rejection here would stop the host. */
+  onError?: (error: unknown) => void
   /** Reads the process tree's RSS in MB; replaced in tests. */
   rss?: () => Promise<number>
   now?: () => number
@@ -104,7 +106,7 @@ export class MemorySampler {
   /** Starts sampling until `stop`, `dispose` or the host's lifetime ends. */
   start(): void {
     if (this.timer) return
-    this.timer = setInterval(() => { void this.sample() }, this.options.intervalMs ?? SAMPLE_INTERVAL_MS)
+    this.timer = setInterval(() => { this.sample().catch(error => this.options.onError?.(error)) }, this.options.intervalMs ?? SAMPLE_INTERVAL_MS)
     this.timer.unref()
     this.options.lifetime.addEventListener('abort', () => { this.stop() }, { once: true })
   }

@@ -78,6 +78,57 @@ describe('verify gate', () => {
     expect(ticketOf(id).ended).toBeUndefined()
   })
 
+  it('ignores an earlier test run when a newer ready claim arrives while it runs', async () => {
+    const id = await createTicket('n=$(cat n 2>/dev/null || echo 0); n=$((n+1)); echo $n > n; while [ ! -f go ]; do sleep 0.1; done; [ "$n" -ge 2 ]')
+    const directory = ticketOf(id).execution!.directory
+    await ready(id)
+    const pidFile = join(h.directory, 'verify', `${latest(id).id}.pid`)
+    for (let tries = 0; tries < 300 && !existsSync(pidFile); tries++) await new Promise(resolve => setTimeout(resolve, 10))
+    expect(existsSync(pidFile)).toBe(true)
+    // A claim within the same millisecond would share the token, so let the clock move before the second claim.
+    await new Promise(resolve => setTimeout(resolve, 5))
+    await h.runTool(`worker-${id}`, 'orchestrator_report', { state: 'ready', summary: 'Second claim' })
+    expect(latest(id).verifyClaim).toMatchObject({ summary: 'Second claim' })
+    writeFileSync(join(directory, 'go'), '')
+    await h.runtime.idle()
+    // The first run failed; only the second run, which the newer claim queued, may record the report.
+    expect(latest(id).report).toMatchObject({ state: 'ready', summary: 'Second claim' })
+    expect(readFileSync(join(directory, 'n'), 'utf8').trim()).toBe('2')
+  })
+
+  it('stops a verification still running when a person stops the ticket', async () => {
+    const id = await createTicket('while [ ! -f go ]; do sleep 0.1; done; exit 0')
+    await ready(id)
+    const pidFile = join(h.directory, 'verify', `${latest(id).id}.pid`)
+    for (let tries = 0; tries < 300 && !existsSync(pidFile); tries++) await new Promise(resolve => setTimeout(resolve, 10))
+    const pid = Number(readFileSync(pidFile, 'utf8').trim())
+    expect(pid).toBeGreaterThan(0)
+    const { status } = await h.api('POST', `tickets/${id}/stop`)
+    expect(status).toBe(200)
+    await h.runtime.idle()
+    expect(ticketOf(id).ended?.outcome).toBe('stopped')
+    expect(h.runtime.effects.pending('verify')).toBe(false)
+    for (let tries = 0; tries < 200; tries++) {
+      try { process.kill(pid, 0) } catch { break }
+      await new Promise(resolve => setTimeout(resolve, 10))
+    }
+    expect(() => process.kill(pid, 0)).toThrow()
+  })
+
+  it('records a failed verification when the test command cannot start', async () => {
+    await h.stop()
+    h = await startRuntime(undefined, (spec, fallback) => {
+      if (spec.argv[0] === 'sh' && spec.argv[2]?.includes('echo $$ >')) throw new Error('spawn EAGAIN')
+      return realShell(spec, fallback)
+    })
+    const id = await createTicket('exit 0')
+    await ready(id)
+    await h.runtime.idle()
+    expect(latest(id).report).toMatchObject({ state: 'failed' })
+    expect(latest(id).report!.summary).toContain('could not run')
+    expect(latest(id).verifyClaim).toBeUndefined()
+  })
+
   it('blocks the claim when the command exits non-zero, naming it and keeping its output', async () => {
     const id = await ticket('echo boom >&2; exit 1')
     await h.runtime.idle()

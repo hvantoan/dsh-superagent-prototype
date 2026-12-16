@@ -19,8 +19,8 @@ export interface EffectPayloads {
   relay: { text: string }
   /** Inject a notice into the main Session without waking it; the key names what it reports, such as `prompts`. */
   notice: { value: Record<string, unknown>; summary: string }
-  /** Run a ticket's Project test command for a ready claim; the key is the Assignment ID. */
-  verify: { ticketId: string; assignmentId: string }
+  /** Prove a ready claim with the Project's test command; `at` names the claim, so a newer claim's row supersedes it. */
+  verify: { ticketId: string; assignmentId: string; at?: string }
   /** Send a message for a Channel through its Source; the key is the message ID, whose receipt the Outbox keeps. */
   reply: Record<string, never>
 }

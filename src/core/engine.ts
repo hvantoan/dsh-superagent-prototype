@@ -175,7 +175,8 @@ export class Engine {
   /**
    * Create a Ticket from the management panel. The operator already decided, so no Eval or assessor runs: one transaction
    * writes the panel Trigger, its accept Decision and the Ticket, and the normal accept path queues the launch.
-   * @throws when `name` is not a worktree name the Executor accepts, or `project` is unknown or incomplete.
+   * @throws when `deps` names an unknown, ended or cyclic dependency; a Ticket whose project is unknown or incomplete is
+   * refused when it launches, and the panel route refuses it before creating the Ticket.
    */
   createFromPanel(input: { title: string; brief: string; name: string; project: string; deps?: string[] }): Ticket {
     return this.repo.atomic(() => {
@@ -295,10 +296,10 @@ export class Engine {
    * @throws UserError as `report` does, since the claim carries the same question and answer references.
    */
   claimReady(ticketId: string, report: WorkerReport): Ticket { return this.repo.atomic(() => this.assignments.claim(ticketId, report)) }
-  /** Records the test result of a ready claim; `undefined` once the claim was already finished, so a crash never reports twice. */
-  verifyFinished(ticketId: string, assignmentId: string,
+  /** Records the test result of the ready claim named by `at`; `undefined` once that claim was superseded or already finished, so a crash never reports twice. */
+  verifyFinished(ticketId: string, assignmentId: string, at: string,
     result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
-    return this.repo.atomic(() => this.assignments.verifyFinished(ticketId, assignmentId, result))
+    return this.repo.atomic(() => this.assignments.verifyFinished(ticketId, assignmentId, at, result))
   }
   /**
    * Handles an assignment that was running when the host stopped: restarts it with a recovery note unless its latest report is

@@ -218,6 +218,8 @@ A restart ends running Assignments and starts replacements with recovery notes. 
 
 A database migrated by a newer version cannot be opened by an older one. Rollback therefore requires the pre-upgrade backup. After upgrading DeepSeek Harness itself, restart the running instance so the panel loads matching artifacts.
 
+Schema 13 creates a `default` Project from the old shared execution settings but leaves its test command empty, because the previous version had none. Open and newly accepted Tickets stay blocked with `projectIncomplete` until an operator sets that Project's roots and test command in Execution settings, or moves the work to a Project that has them. A pending message for a removed Source is marked dropped with `channelGone` instead of retrying forever.
+
 ### Agent presets
 
 The worker and router presets move shell commands to the background after 5 seconds. A Session cannot load without its preset. Keep the `dsh-superagent-worker` and `dsh-superagent-router` rows in `cordis.patch.yml` while their Sessions are in use; otherwise resume fails with `agent-preset/not-found`.

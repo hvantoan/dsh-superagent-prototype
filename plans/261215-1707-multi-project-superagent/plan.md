@@ -1,7 +1,7 @@
 ---
 title: "GitHub-only multi-project superagent"
 description: "Remove the Feishu intake and turn dsh-superagent into a panel-driven, multi-project superagent with dependencies, a test verify gate and RAM-aware concurrency."
-status: pending
+status: completed
 priority: P1
 effort: "L"
 tags: [dsh-superagent, multi-project, verify-gate, dependencies]

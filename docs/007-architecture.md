@@ -87,7 +87,7 @@ Callers receive only their role's `Pick` of the Engine: `EngineForSources`, `Eng
 | Executor | `deliveryFailed(ticketId, assignmentId, error)` | Delivering Inputs failed; the Ticket shows it until a delivery succeeds, a new Assignment starts or the Ticket ends |
 | Executor | `report(ticketId, report)` | Records a Report and its question for a person; `dropped` ends the Ticket, and `ready` completes one that follows no Thread, and ends one done with the Threads it follows as they ended |
 | Executor | `claimReady(ticketId, report)` | Holds a worker's `ready` report on its Assignment and queues the `verify` effect; the claim is recorded as `ready` only when the Project's test command passes |
-| Executor | `verifyFinished(ticketId, assignmentId, result)` | Records the test result of a claim: exit 0 as the claimed `ready` Report, anything else as `blocked` with the command in its summary and the result on the Report; a disabled or untested Project records `failed`. Returns nothing once the claim was already finished |
+| Executor | `verifyFinished(ticketId, assignmentId, at, result)` | Records the test result of the claim named by `at`: exit 0 as the claimed `ready` Report, anything else as `blocked` with the command in its summary and the result on the Report; a disabled or untested Project records `failed`. Returns nothing once that claim was superseded or already finished |
 | Executor | `markUnrelated(ticketId, thread, reason)` | Drops only that Ticket's Subscription to an attached Thread it found unrelated, and hands back, with the reason, the follow-ups there that the Ticket decides |
 | Executor | `followForContext(ticketId, thread)` | Subscribes an open Ticket to a related Thread for context: its messages reach the Ticket but lend it no follow-up strength and do not resume it |
 | Executor | `handback(ticketId, triggerId, reason)` | Records that the Ticket hands back a Trigger that reached it, with the reason its candidate carries, and queues it for a fresh Eval once no other Ticket decides it, if this Ticket did; it answers whether it queued it. A Ticket hands back each Trigger once and keeps its Subscription |
@@ -176,7 +176,7 @@ Failures retry with exponential backoff. Throwing `Later` defers work without co
 | `assessment` | MasterAssessor | Steers an Eval's candidate card into the main Session's turn, then tells the Engine it was delivered, which starts the Eval's deadline | 4, none while paused | 2 s doubling to 60 s |
 | `launch` | DshExecutor | Launches a pending Assignment: prepare command, Executor Session, assignment message | The free worker slots, none while paused | A passing failure of the model provider or the network runs again after 5 s doubling to 300 s, three times; any other failure, and a failed prepare command, fails its Ticket. One held by a pause or by full worker slots tries again after 5 s |
 | `delivery` | DshExecutor | Hands a Ticket's waiting Inputs to its running Assignment, in order | 4, none while paused | 2 s doubling to 60 s; one that waits for a worker slot tries again after 2 s |
-| `verify` | DshExecutor | Runs the Project's test command in the Ticket's directory to prove a ready claim, then records `ready` or `blocked`; stops a command a crashed run left behind first | 1, none while paused | 2 s doubling to 60 s; a command stopped by a host shutdown leaves its row for the next start |
+| `verify` | DshExecutor | Runs the Project's test command in the Ticket's directory to prove a ready claim, then records `ready` or `blocked`; stops a command a crashed run left behind first, and a newer claim's row supersedes a running one | 1, none while paused | 2 s doubling to 60 s; a command stopped by a host shutdown leaves its row for the next start |
 | `relay` | Sessions | Steers a worker's report or question, or a person's follow-up, into the main Session's turn | 1, in queue order | 2 s doubling to 60 s |
 | `notice` | Sessions | Injects a notice into the main Session without waking it | 1, in queue order | 2 s doubling to 60 s |
 | `reply` | Outbox | Sends a message for a Channel through its Source, after the earlier messages of its Ticket to its conversation that have not failed three times; withdrawing the message cancels it | 1, none while paused | 5 s doubling to 300 s; one whose Source is off, or behind an earlier message, tries again after 5 s |
@@ -203,7 +203,7 @@ That context supplies deployment and commands, setup readiness (`ready`, `config
 
 `prepare(ticket, outcome)` supplies the Engine's `prepareTicket` hook: short name, directory and `ticketExecution` assignment text. `workerSessionId(ticket.id)` derives the Session id.
 
-`WorkerSlots` reserves capacity before a launch or a delivery that wakes an idle worker. A human message can use one slot beyond `maxWorkers`, and wakes have priority over launches. `activeCount` supplies panel load. Launches and wakes are also admitted by RAM (`src/executor/memory.ts`): the configured `ramBudgetMb` and the starting Project's p90 estimate (its declared `ramP90Mb` until five samples exist) decide capacity, and the host's free memory must cover the estimate. A refused start is a `Later`, so its durable row retries; the `memory` health entry names the reason.
+`WorkerSlots` reserves capacity before a launch or a delivery that wakes an idle worker. A human message can use one slot beyond `maxWorkers`, and wakes have priority over launches. `activeCount` supplies panel load. Launches and wakes are also admitted by RAM (`src/executor/memory.ts`): the configured `ramBudgetMb` and the starting Project's p90 estimate (its declared `ramP90Mb` until five samples exist, and no estimate when that is 0) decide capacity, and the host's free memory must cover the estimate. A refused start is a `Later`, so its durable row retries; the `memory` health entry names the reason and is `paused` while a start queues, `error` when one Project's estimate exceeds the whole budget.
 
 Transient provider and network failures get three retries. Launches use effect backoff; failed turns receive continuation messages after 15, 30 and 60 seconds. `inputMessage` renders each Input from current Ticket state, and `mandateInstructions` adds the matched-rule limits for inferred work.
 
@@ -322,7 +322,7 @@ Some generic modules still refer directly to GitHub:
 | `src/app/notices.ts` | The main Session's notices and relays: `eventNotice`, `reportRelay`, `resultRelay` and `followupRelay` |
 | `src/app/store.ts` | The Store, and `Receipt`, a message of the outbox |
 | `src/app/store-read.ts` | `storeReads`: the Store's read queries for the views, the tools and the Sources' polls, which never write |
-| `src/app/migration.ts` | The migrations to schema 13: steps from schema 10 that rewrite every stored record in its current shape and remove retired Source kinds |
+| `src/app/migration.ts` | The migrations to schema 13: steps from schema 10 that rewrite every stored record in its current shape, remove retired Source kinds, and drop receipts that Source can no longer send |
 | `src/app/effects.ts` | Effects |
 | `src/app/versions.ts` | `Versions`: a record kept as numbered snapshots with a pointer to the current one, for the settings and the prompts |
 | `src/app/cache.ts` | `TextCache`: texts kept in memory within a size, the least recently used dropped first |
@@ -433,7 +433,7 @@ Some generic modules still refer directly to GitHub:
 | `tests/settings.spec.ts` | Settings saves that race a model or account check, a Policy sync that a save outran, and the refusals of the pause, a sync and a block |
 | `tests/views.spec.ts` | What the management views derive from the Store, such as the Thread a dropped message belongs to |
 | `tests/timeline.spec.ts` | A Thread's pages and a Trigger's neighbours by time and then id, with every received Trigger's time in one form |
-| `tests/migration.spec.ts` | The migration to schema 13: every stored record in its current shape, the removal of retired Source kinds, and the refusal of older schemas |
+| `tests/migration.spec.ts` | The migration to schema 13: every stored record in its current shape, the removal of retired Source kinds and their pending receipts, and the refusal of older schemas |
 | `tests/store.spec.ts` | Repositories and their working sets, in SQLite as in memory, the kv area, with every key of `KV` spelled only in `src/kv.ts` and the migration, settings history and queries |
 | `tests/prompts.spec.ts` | Prompt validation, assembly and versions |
 | `tests/cards.spec.ts` | The rules the built-in text must state, file by file |

@@ -38,6 +38,7 @@ describe('the estimate', () => {
     // Fewer than five samples are not enough to describe the Project.
     expect(estimateFor(4096, [100, 120, 110, 130])).toBe(4096)
     expect(estimateFor(0, [])).toBe(0)
+    expect(estimateFor(0, [100, 120, 110, 130, 140])).toBe(0)
   })
 })
 
@@ -73,6 +74,19 @@ describe('the sampler', () => {
       await vi.advanceTimersByTimeAsync(60_000)
       expect(set).toHaveBeenCalledTimes(1)
       sampler.stop()
+    } finally { vi.useRealTimers() }
+  })
+  it('reports a failed sample tick instead of leaving a rejection unhandled', async () => {
+    vi.useFakeTimers()
+    try {
+      const memory = store(), controller = new AbortController(), failed: unknown[] = []
+      const sampler = new MemorySampler({ store: memory as never, running: () => ['one'], lifetime: controller.signal,
+        intervalMs: 1000, rss: async () => { throw new Error('readdir failed') }, onError: error => failed.push(error) })
+      sampler.start()
+      await vi.advanceTimersByTimeAsync(1100)
+      expect(failed).toHaveLength(1)
+      expect((failed[0] as Error).message).toBe('readdir failed')
+      controller.abort()
     } finally { vi.useRealTimers() }
   })
   it('does not sample while nothing runs, and trims a long list', async () => {
@@ -126,7 +140,8 @@ describe('in the runtime', () => {
     // The worker slot is free (maxWorkers 3), but the one 4 GB estimate the budget admits is ticket two's.
     expect(h.runtime.store.tickets.get(one.ticket.id)!.undelivered).toHaveLength(1)
     expect(h.agents.get(one.sessionId)!.status).toBe('idle')
-    expect(h.runtime.health.memory?.state).toBe('error')
+    // A queue wait is paused, not an error the CLI would report as needing an operator's restart.
+    expect(h.runtime.health.memory?.state).toBe('paused')
     expect(h.runtime.effects.pending('delivery')).toBe(true)
     saveSettings(16_384, 4096)
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3000 })

@@ -189,12 +189,13 @@ it('keeps each message as a receipt of what became of it, with why one was dropp
   message('waiting', 0)
   db.close()
   const store = new Store(path)
-  expect(store.read.droppedReplies().map(item => [item.id, item.dropped.reason])).toEqual([['ignored', 'channelIgnored'], ['gone', 'channelGone']])
-  expect(['gone', 'sent', 'waiting'].map(id => store.replyStatus(id))).toEqual(['dropped', 'sent', 'pending'])
-  // A receipt holds no attempts: the message that waits has a `reply` effect, which keeps the ones it had and counts on.
+  expect(store.read.droppedReplies().map(item => [item.id, item.dropped.reason]))
+    .toEqual([['waiting', 'channelGone'], ['ignored', 'channelIgnored'], ['gone', 'channelGone']])
+  expect(['gone', 'sent', 'waiting'].map(id => store.replyStatus(id))).toEqual(['dropped', 'sent', 'dropped'])
+  // The Feishu Source is gone, so its pending message is dropped rather than queued for a retry that can never send.
   expect(store.receipts.get('waiting')).toEqual({ id: 'waiting', channel: { source: 'feishu', thread: 'feishu:oc_1:om_1', address: {} }, text: 'waiting',
-    kind: 'reply', status: 'pending' })
-  expect(store.db.prepare('SELECT kind, key, attempts, error FROM effect').all()).toEqual([{ kind: 'reply', key: 'waiting', attempts: 2, error: 'offline' }])
+    kind: 'reply', status: 'dropped', dropped: { at: expect.any(String), reason: 'channelGone' } })
+  expect(store.db.prepare('SELECT kind, key, attempts, error FROM effect').all()).toEqual([])
   expect(store.db.prepare("SELECT name FROM pragma_table_xinfo('outbox')").all().map(row => row.name)).not.toContain('sent')
   store.close()
 })
@@ -344,7 +345,7 @@ function lastSchema10(path: string): void {
     assignments: [{ id: 'a1', state: 'running', createdAt: trigger.at }],
     meta: { sourceTriggerId: trigger.id, triggerIds: [trigger.id], workspace: '/w/fix-1', name: 'fix-1', sessionId: 'worker-t1', assignment: 'Read trigger/trig-1.' } }
   db.prepare('INSERT INTO ticket VALUES (?,?)').run(ticket.id, JSON.stringify(ticket))
-  const reply = { id: 'reply-1', channel: { source: 'feishu', thread: thread.key, address: { chatId: 'oc_team', messageId: 'om_1' } }, text: '收到', kind: 'reply', attempts: 0, error: '' }
+  const reply = { id: 'reply-1', channel: { source: 'github', thread: 'github:7', address: { owner: 'acme', repo: 'widgets', number: 7 } }, text: '收到', kind: 'reply', attempts: 0, error: '' }
   db.prepare('INSERT INTO outbox VALUES (?,?,0)').run(reply.id, JSON.stringify(reply))
   db.prepare('INSERT INTO inbox VALUES (?,?,0)').run('left-out', '{"id":"left-out"}')
   db.close()
@@ -409,7 +410,7 @@ it('writes the Sources\' records in their current shape once, so no Source conve
   // The Feishu Source is gone, so the records only it read are gone with it; its history stays as written.
   expect(store.keys('feishu')).toEqual([])
   expect(store.triggers.get('dm')!.channel!.address).toEqual({ chatId: 'oc_dm', messageId: 'om_1' })
-  expect(store.receipts.waiting()[0]!.channel.address).toEqual({ chatId: 'oc_dm', messageId: 'om_1' })
+  expect(store.receipts.get('r1')).toMatchObject({ status: 'dropped', channel: dm, dropped: { reason: 'channelGone' } })
   expect(store.threads.get('feishu:oc_team:om_9')).toMatchObject({ ref: { source: 'feishu' } })
   expect(store.threads.get('feishu:oc_team:om_9')!.meta?.url).toBeUndefined()
   expect(store.triggers.get('issue')!.source).toBe('github')

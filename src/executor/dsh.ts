@@ -104,7 +104,7 @@ export interface ExecutorHost {
     | 'verifyFinished' | 'assignmentInterrupted'>
   readonly store: Pick<Store, 'tickets' | 'triggers' | 'set' | 'get' | 'settings' | 'atomic' | 'afterCommit'>
   /** Durable effect queue through which launches and input deliveries run. */
-  readonly effects: Pick<Effects, 'enqueue' | 'handle'>
+  readonly effects: Pick<Effects, 'enqueue' | 'handle' | 'cancel'>
   /** The `worker` health entry, which reports whether background worker event handling failed. */
   readonly health: HealthEntry
   /** The `memory` health entry: whether the RAM budget admits the next worker, and why it does not. */
@@ -272,7 +272,9 @@ export class DshExecutor implements Executor {
   constructor(private readonly host: ExecutorHost) {
     this.slots = new WorkerSlots(() => host.store.tickets.open().filter(ticket => this.running(ticket)).map(ticket => ticket.id),
       () => host.store.settings().executor.maxWorkers)
-    this.sampler = new MemorySampler({ store: host.store, running: () => this.runningProjects(), lifetime: host.lifetime })
+    this.sampler = new MemorySampler({ store: host.store, running: () => this.runningProjects(), lifetime: host.lifetime,
+      onError: error => this.host.memoryHealth?.set({ state: 'error', at: now(),
+        detail: `The RAM sample failed: ${(error instanceof Error ? error.message : String(error)).slice(0, 200)}` }) })
     this.sampler.start()
     // Each launch reserves a worker slot so launches run concurrently while slots are free.
     host.effects.handle('launch', payload => this.launchQueued(payload), { limit: () => host.paused() ? 0 : this.slots.launches(),
@@ -324,7 +326,7 @@ export class DshExecutor implements Executor {
   deliver(ticket: Ticket, _assignment: Assignment): void { this.host.effects.enqueue('delivery', ticket.id, { ticketId: ticket.id }) }
   /** Enqueues a `verify` effect to run the Project's test command for `ticket`'s ready claim. */
   requestVerify(ticket: Ticket, assignment: Assignment): void {
-    this.host.effects.enqueue('verify', assignment.id, { ticketId: ticket.id, assignmentId: assignment.id })
+    this.host.effects.enqueue('verify', assignment.id, { ticketId: ticket.id, assignmentId: assignment.id, at: assignment.verifyingAt })
   }
   /** Launches a queued assignment unless its ticket ended or a newer assignment replaced it meanwhile. */
   private async launchQueued({ ticketId, assignmentId }: { ticketId: string; assignmentId: string }): Promise<void> {
@@ -359,34 +361,46 @@ export class DshExecutor implements Executor {
    * report; anything else records `blocked` with the command and the redacted tail of its output. The claim and its queued
    * effect survive a restart, and a rerun stops any command a crashed host left behind first.
    */
-  private async verifyQueued({ ticketId, assignmentId }: { ticketId: string; assignmentId: string }): Promise<void> {
+  private async verifyQueued({ ticketId, assignmentId, at }: { ticketId: string; assignmentId: string; at?: string }): Promise<void> {
     const ticket = this.host.store.tickets.get(ticketId)
     const assignment = ticket?.assignments.find(item => item.id === assignmentId)
-    if (!ticket || !liveTicket(ticket) || !assignment?.verifyClaim) return
+    // The token names the claim this run proves; a newer claim or an ended Assignment leaves its own row to decide.
+    const claimAt = at ?? assignment?.verifyingAt
+    if (!ticket || !liveTicket(ticket) || assignment?.state === 'ended' || !assignment?.verifyClaim
+      || !claimAt || assignment.verifyingAt !== claimAt) return
     const project = this.host.store.settings().projects.find(item => item.id === ticket.project)
     const directory = ticket.execution?.directory
     if (!project || !completeProject(project) || !directory) {
-      this.recordVerify(ticketId, assignmentId, { command: project?.testCommand.trim() ?? '', exit: null, durationMs: 0, tail: '', at: now(),
+      this.recordVerify(ticketId, assignmentId, claimAt, { command: project?.testCommand.trim() ?? '', exit: null, durationMs: 0, tail: '', at: now(),
         failed: true, problem: 'could not run: the project is disabled or has no test command' })
       return
     }
     const stateDir = this.host.machine.stateDir
-    await stopLeftover(verifyPidFile(stateDir, assignmentId))
     const command = project.testCommand.trim()
-    const env = { ...Object.fromEntries(this.host.environment(ticket).map(variable => [variable.key, variable.value])), PATH: process.env.PATH ?? '' }
     const started = Date.now()
-    const run = await runVerification(this.host.context.subprocess, { command, cwd: directory, env, stateDir, assignmentId,
-      signal: this.host.lifetime, timeoutMs: VERIFY_TIMEOUT_MS })
+    let run: { exit: number | null; output: string; timedOut: boolean }
+    try {
+      await stopLeftover(verifyPidFile(stateDir, assignmentId))
+      const env = { ...Object.fromEntries(this.host.environment(ticket).map(variable => [variable.key, variable.value])), PATH: process.env.PATH ?? '' }
+      run = await runVerification(this.host.context.subprocess, { command, cwd: directory, env, stateDir, assignmentId,
+        signal: this.host.lifetime, timeoutMs: VERIFY_TIMEOUT_MS })
+    } catch (error) {
+      // A shutdown leaves the row for the next start to rerun; any other failure means the command could not run at all.
+      if (this.host.closing()) throw error
+      this.recordVerify(ticketId, assignmentId, claimAt, { command, exit: null, durationMs: Date.now() - started, tail: '', at: now(),
+        failed: true, problem: `could not run: ${redactSecrets(error instanceof Error ? error.message : String(error)).slice(0, 300)}` })
+      return
+    }
     // A shutdown aborts the command; leaving the row means the next start reruns it.
     if (this.host.closing()) throw new Error('dsh-superagent stopped during verification')
-    this.recordVerify(ticketId, assignmentId, { command, exit: run.timedOut ? null : run.exit, durationMs: Date.now() - started,
+    this.recordVerify(ticketId, assignmentId, claimAt, { command, exit: run.timedOut ? null : run.exit, durationMs: Date.now() - started,
       tail: redactSecrets(run.output).slice(-VERIFY_TAIL), at: now(),
       ...run.timedOut ? { problem: `timed out after ${VERIFY_TIMEOUT_MS / 60_000} minutes` } : {} })
   }
-  /** Records a verification result and relays the report it produced to the main Session, atomically with its ticket write. */
-  private recordVerify(ticketId: string, assignmentId: string, result: VerifyResult): void {
+  /** Records a verification result for the claim named by `at` and relays the report it produced, atomically with its ticket write. */
+  private recordVerify(ticketId: string, assignmentId: string, at: string, result: VerifyResult): void {
     this.host.store.atomic(() => {
-      const finished = this.host.engine.verifyFinished(ticketId, assignmentId, result)
+      const finished = this.host.engine.verifyFinished(ticketId, assignmentId, at, result)
       if (!finished) return
       const relay = reportRelay(finished.ticket, finished.report)
       if (relay) this.host.sessions.relay(relay.id, relay.text)
@@ -467,6 +481,9 @@ export class DshExecutor implements Executor {
    */
   stop(ticket: Ticket, assignment: Assignment, reason: string): void {
     this.transient.delete(assignment.id); this.transient.delete(`launch:${assignment.id}`)
+    // A test command already running is proved for a claim that no longer exists, so stop it with its queued row.
+    this.host.effects.cancel('verify', assignment.id)
+    void stopLeftover(verifyPidFile(this.host.machine.stateDir, assignment.id))
     const report = assignment.report
     const busy = !!assignment.deliveredAt && !!report && assignment.deliveredAt >= report.at
     const ownTurn = (report?.state === 'ready' || report?.state === 'dropped') && !busy
@@ -541,7 +558,8 @@ export class DshExecutor implements Executor {
     }
     const verdict = ramAdmission({ budgetMb, availableMb: availableMb(), running: this.slots.used(), estimateMb })
     const overBudget = estimateMb > budgetMb
-    this.host.memoryHealth?.set({ state: overBudget || !verdict.admitted ? 'error' : 'ready', at: now(), detail: overBudget
+    // A queue wait is `paused`, so the CLI does not report it as an error only a restart-fixing operator action can clear.
+    this.host.memoryHealth?.set({ state: overBudget ? 'error' : verdict.admitted ? 'ready' : 'paused', at: now(), detail: overBudget
       ? `Project ${ticket.project} estimates ${estimateMb} MB, more than the whole ${budgetMb} MB RAM budget, so it runs alone`
       : verdict.admitted ? `The ${budgetMb} MB RAM budget admits the next worker` : verdict.reason })
     if (!verdict.admitted) throw new Later(verdict.reason)
