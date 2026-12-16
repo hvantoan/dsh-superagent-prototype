@@ -161,8 +161,9 @@ Health entries are grouped by responsibility:
 | `runtime` | The application itself |
 | `models` | Sessions waiting on a model-budget retry |
 | `evals` | Unavailable Evals from the last hour with no later judgement or dismissal |
-| `assessment`, `launch`, `delivery`, `relay`, `notice`, `reply` | Stored work described in [003 Execution](003-execution.md); delivery counts waiting work, while reply covers Channel messages |
+| `assessment`, `launch`, `delivery`, `verify`, `relay`, `notice`, `reply` | Stored work described in [003 Execution](003-execution.md); delivery counts waiting work, while reply covers Channel messages |
 | `worker` | Executor Session event handling; appears after its first failure |
+| `memory` | RAM admission: `paused` while a start waits, or `error` when a Project's estimate exceeds the whole budget; a failed sample also reports `error` until the next successful one |
 | `github` | Source polling |
 | `sync:<source id>` | Allowed-list synchronization |
 
@@ -218,7 +219,7 @@ A restart ends running Assignments and starts replacements with recovery notes. 
 
 A database migrated by a newer version cannot be opened by an older one. Rollback therefore requires the pre-upgrade backup. After upgrading DeepSeek Harness itself, restart the running instance so the panel loads matching artifacts.
 
-Schema 13 creates a `default` Project from the old shared execution settings but leaves its test command empty, because the previous version had none. Open and newly accepted Tickets stay blocked with `projectIncomplete` until an operator sets that Project's roots and test command in Execution settings, or moves the work to a Project that has them. A pending message for a removed Source is marked dropped with `channelGone` instead of retrying forever.
+Schema 13 creates a `default` Project from the old shared execution settings but leaves its test command empty, because the previous version had none. Until an operator sets that Project's roots and test command in Execution settings, panel creation is refused and open Tickets fail with `projectIncomplete` on their next launch. Pending messages for the retired Feishu Source are marked dropped with `channelGone` instead of retrying forever.
 
 ### Agent presets
 

@@ -78,6 +78,21 @@ describe('verify gate', () => {
     expect(ticketOf(id).ended).toBeUndefined()
   })
 
+  it('keeps a ready claim when the worker\'s turn ends before the test finishes', async () => {
+    const id = await createTicket('while [ ! -f go ]; do sleep 0.1; done; exit 0')
+    await ready(id)
+    expect(latest(id).verifyClaim).toBeDefined()
+    h.ctx.emit('agent/status', { agent: h.agents.get(`worker-${id}`), status: 'idle' } as never)
+    // The turn-end handler runs outside the effect queue; give it a moment without waiting on the still-running command.
+    await new Promise(resolve => setTimeout(resolve, 300))
+    // A turn that ended after a ready claim must not record a waiting report that supersedes the claim.
+    expect(latest(id).report?.state).not.toBe('waiting')
+    expect(latest(id).verifyClaim).toBeDefined()
+    writeFileSync(join(ticketOf(id).execution!.directory, 'go'), '')
+    await h.runtime.idle()
+    expect(latest(id).report).toMatchObject({ state: 'ready', verify: { exit: 0 } })
+  })
+
   it('ignores an earlier test run when a newer ready claim arrives while it runs', async () => {
     const id = await createTicket('n=$(cat n 2>/dev/null || echo 0); n=$((n+1)); echo $n > n; while [ ! -f go ]; do sleep 0.1; done; [ "$n" -ge 2 ]')
     const directory = ticketOf(id).execution!.directory
@@ -85,8 +100,6 @@ describe('verify gate', () => {
     const pidFile = join(h.directory, 'verify', `${latest(id).id}.pid`)
     for (let tries = 0; tries < 300 && !existsSync(pidFile); tries++) await new Promise(resolve => setTimeout(resolve, 10))
     expect(existsSync(pidFile)).toBe(true)
-    // A claim within the same millisecond would share the token, so let the clock move before the second claim.
-    await new Promise(resolve => setTimeout(resolve, 5))
     await h.runTool(`worker-${id}`, 'orchestrator_report', { state: 'ready', summary: 'Second claim' })
     expect(latest(id).verifyClaim).toMatchObject({ summary: 'Second claim' })
     writeFileSync(join(directory, 'go'), '')

@@ -33,6 +33,8 @@ const PREPARE_TIMEOUT_MS = 10 * 60_000
 /** Maximum runtime for a Project's test command proving a ready claim, and the tail of its output kept in the report. */
 const VERIFY_TIMEOUT_MS = 10 * 60_000
 const VERIFY_TAIL = 4000
+/** Prefix of the `memory` health detail for a failed sample tick, so a later success can clear just that error. */
+const SAMPLE_FAILED = 'The RAM sample failed'
 /** Maximum transient retry attempts for a launch or worker turn, and the initial backoff before resuming a turn. */
 const TRANSIENT_TRIES = 3, TRANSIENT_BACKOFF_MS = 15_000
 /** How long a worker's background work may run on after its turn ended before it is stopped and the worker reported waiting. */
@@ -266,6 +268,8 @@ export class DshExecutor implements Executor {
   private readonly personal = new Map<string, string>()
   /** The timers of workers that go on after a passing failure, which dispose clears. */
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
+  /** The test command of each verification now running, so stopping its Assignment also stops that command's process tree. */
+  private readonly verifying = new Map<string, AbortController>()
   /** Learns each Project's working set while its workers run, until `dispose`. */
   private readonly sampler: MemorySampler
   /** Registers the `launch` and `delivery` effect handlers; both are held (concurrency limit 0) while processing is paused. */
@@ -273,8 +277,18 @@ export class DshExecutor implements Executor {
     this.slots = new WorkerSlots(() => host.store.tickets.open().filter(ticket => this.running(ticket)).map(ticket => ticket.id),
       () => host.store.settings().executor.maxWorkers)
     this.sampler = new MemorySampler({ store: host.store, running: () => this.runningProjects(), lifetime: host.lifetime,
-      onError: error => this.host.memoryHealth?.set({ state: 'error', at: now(),
-        detail: `The RAM sample failed: ${(error instanceof Error ? error.message : String(error)).slice(0, 200)}` }) })
+      onError: error => {
+        // A budget error names what an operator must change; a transient sample failure must not hide it.
+        if (this.host.memoryHealth?.get()?.state === 'error') return
+        this.host.memoryHealth?.set({ state: 'error', at: now(),
+          detail: `${SAMPLE_FAILED}: ${(error instanceof Error ? error.message : String(error)).slice(0, 200)}` })
+      },
+      onSample: () => {
+        const current = this.host.memoryHealth?.get()
+        if (current?.state === 'error' && current.detail.startsWith(SAMPLE_FAILED)) {
+          this.host.memoryHealth?.set({ state: 'ready', at: now(), detail: 'The RAM sample succeeded' })
+        }
+      } })
     this.sampler.start()
     // Each launch reserves a worker slot so launches run concurrently while slots are free.
     host.effects.handle('launch', payload => this.launchQueued(payload), { limit: () => host.paused() ? 0 : this.slots.launches(),
@@ -326,7 +340,7 @@ export class DshExecutor implements Executor {
   deliver(ticket: Ticket, _assignment: Assignment): void { this.host.effects.enqueue('delivery', ticket.id, { ticketId: ticket.id }) }
   /** Enqueues a `verify` effect to run the Project's test command for `ticket`'s ready claim. */
   requestVerify(ticket: Ticket, assignment: Assignment): void {
-    this.host.effects.enqueue('verify', assignment.id, { ticketId: ticket.id, assignmentId: assignment.id, at: assignment.verifyingAt })
+    this.host.effects.enqueue('verify', assignment.id, { ticketId: ticket.id, assignmentId: assignment.id, token: assignment.verifyToken })
   }
   /** Launches a queued assignment unless its ticket ended or a newer assignment replaced it meanwhile. */
   private async launchQueued({ ticketId, assignmentId }: { ticketId: string; assignmentId: string }): Promise<void> {
@@ -361,50 +375,61 @@ export class DshExecutor implements Executor {
    * report; anything else records `blocked` with the command and the redacted tail of its output. The claim and its queued
    * effect survive a restart, and a rerun stops any command a crashed host left behind first.
    */
-  private async verifyQueued({ ticketId, assignmentId, at }: { ticketId: string; assignmentId: string; at?: string }): Promise<void> {
+  private async verifyQueued({ ticketId, assignmentId, token }: { ticketId: string; assignmentId: string; token?: string }): Promise<void> {
     const ticket = this.host.store.tickets.get(ticketId)
     const assignment = ticket?.assignments.find(item => item.id === assignmentId)
     // The token names the claim this run proves; a newer claim or an ended Assignment leaves its own row to decide.
-    const claimAt = at ?? assignment?.verifyingAt
+    const claimToken = token ?? assignment?.verifyToken
     if (!ticket || !liveTicket(ticket) || assignment?.state === 'ended' || !assignment?.verifyClaim
-      || !claimAt || assignment.verifyingAt !== claimAt) return
+      || !claimToken || assignment.verifyToken !== claimToken) return
     const project = this.host.store.settings().projects.find(item => item.id === ticket.project)
     const directory = ticket.execution?.directory
     if (!project || !completeProject(project) || !directory) {
-      this.recordVerify(ticketId, assignmentId, claimAt, { command: project?.testCommand.trim() ?? '', exit: null, durationMs: 0, tail: '', at: now(),
+      this.recordVerify(ticketId, assignmentId, claimToken, { command: project?.testCommand.trim() ?? '', exit: null, durationMs: 0, tail: '', at: now(),
         failed: true, problem: 'could not run: the project is disabled or has no test command' })
       return
     }
     const stateDir = this.host.machine.stateDir
     const command = project.testCommand.trim()
     const started = Date.now()
+    const abort = new AbortController()
+    this.verifying.set(assignmentId, abort)
     let run: { exit: number | null; output: string; timedOut: boolean }
     try {
       await stopLeftover(verifyPidFile(stateDir, assignmentId))
       const env = { ...Object.fromEntries(this.host.environment(ticket).map(variable => [variable.key, variable.value])), PATH: process.env.PATH ?? '' }
       run = await runVerification(this.host.context.subprocess, { command, cwd: directory, env, stateDir, assignmentId,
-        signal: this.host.lifetime, timeoutMs: VERIFY_TIMEOUT_MS })
+        signal: AbortSignal.any([this.host.lifetime, abort.signal]), timeoutMs: VERIFY_TIMEOUT_MS })
     } catch (error) {
-      // A shutdown leaves the row for the next start to rerun; any other failure means the command could not run at all.
+      // A shutdown leaves the row for the next start to rerun; a stop or a failure means the command could not run to a result.
       if (this.host.closing()) throw error
-      this.recordVerify(ticketId, assignmentId, claimAt, { command, exit: null, durationMs: Date.now() - started, tail: '', at: now(),
+      this.recordVerify(ticketId, assignmentId, claimToken, { command, exit: null, durationMs: Date.now() - started, tail: '', at: now(),
         failed: true, problem: `could not run: ${redactSecrets(error instanceof Error ? error.message : String(error)).slice(0, 300)}` })
       return
+    } finally {
+      if (this.verifying.get(assignmentId) === abort) this.verifying.delete(assignmentId)
     }
     // A shutdown aborts the command; leaving the row means the next start reruns it.
     if (this.host.closing()) throw new Error('dsh-superagent stopped during verification')
-    this.recordVerify(ticketId, assignmentId, claimAt, { command, exit: run.timedOut ? null : run.exit, durationMs: Date.now() - started,
+    this.recordVerify(ticketId, assignmentId, claimToken, { command, exit: run.timedOut ? null : run.exit, durationMs: Date.now() - started,
       tail: redactSecrets(run.output).slice(-VERIFY_TAIL), at: now(),
       ...run.timedOut ? { problem: `timed out after ${VERIFY_TIMEOUT_MS / 60_000} minutes` } : {} })
   }
-  /** Records a verification result for the claim named by `at` and relays the report it produced, atomically with its ticket write. */
-  private recordVerify(ticketId: string, assignmentId: string, at: string, result: VerifyResult): void {
-    this.host.store.atomic(() => {
-      const finished = this.host.engine.verifyFinished(ticketId, assignmentId, at, result)
-      if (!finished) return
-      const relay = reportRelay(finished.ticket, finished.report)
-      if (relay) this.host.sessions.relay(relay.id, relay.text)
-    })
+  /** Records a verification result for the claim named by `token` and relays the report it produced, atomically with its ticket write. */
+  private recordVerify(ticketId: string, assignmentId: string, token: string, result: VerifyResult): void {
+    try {
+      this.host.store.atomic(() => {
+        const finished = this.host.engine.verifyFinished(ticketId, assignmentId, token, result)
+        if (!finished) return
+        const relay = reportRelay(finished.ticket, finished.report)
+        if (relay) this.host.sessions.relay(relay.id, relay.text)
+      })
+    } catch (error) {
+      // A claim's answers can stop being reachable during a long run; record the failure itself instead of rerunning the command.
+      if (this.host.closing()) throw error
+      this.host.engine.report(ticketId, { state: 'failed', summary: `Verification finished but could not be recorded: ${
+        redactSecrets(error instanceof Error ? error.message : String(error)).slice(0, 500)}` })
+    }
   }
   /**
    * Delivers queued inputs to a running assignment one by one, re-reading ticket state before each delivery so delivery
@@ -483,6 +508,7 @@ export class DshExecutor implements Executor {
     this.transient.delete(assignment.id); this.transient.delete(`launch:${assignment.id}`)
     // A test command already running is proved for a claim that no longer exists, so stop it with its queued row.
     this.host.effects.cancel('verify', assignment.id)
+    this.verifying.get(assignment.id)?.abort()
     void stopLeftover(verifyPidFile(this.host.machine.stateDir, assignment.id))
     const report = assignment.report
     const busy = !!assignment.deliveredAt && !!report && assignment.deliveredAt >= report.at
@@ -768,12 +794,12 @@ export class DshExecutor implements Executor {
       const stored = this.host.store.tickets.get(ticket.id)
       return stored && liveTicket(stored) && runningAssignment(stored)?.id === idle.id ? stored : undefined
     }
-    // A worker whose last word was its result, a question for a person, or a blocked or failed report handed off to a person;
-    // an Input delivered after its result or question is new work.
+    // A worker whose last word was its result, a ready claim the test command is proving, a question for a person, or a
+    // blocked or failed report handed off to a person; an Input delivered after its result or question is new work.
     const handedOff = (stored: Ticket) => {
       const assignment = runningAssignment(stored), report = assignment?.report
       const since = !!assignment?.deliveredAt && !!report && assignment.deliveredAt >= report.at
-      return ((report?.state === 'ready' || !!stored.attention) && !since) || waitsForPerson(stored)
+      return ((report?.state === 'ready' || !!assignment?.verifyClaim || !!stored.attention) && !since) || waitsForPerson(stored)
     }
     const before = live()
     if (!before || this.host.closing()) return

@@ -88,6 +88,8 @@ interface SamplerOptions {
   intervalMs?: number
   /** Receives a failed sample tick; the host records it, because an unhandled rejection here would stop the host. */
   onError?: (error: unknown) => void
+  /** Called after a tick records samples, so the host can clear a reported sample failure. */
+  onSample?: () => void
   /** Reads the process tree's RSS in MB; replaced in tests. */
   rss?: () => Promise<number>
   now?: () => number
@@ -129,6 +131,7 @@ export class MemorySampler {
       const samples = [...this.samplesOf(project), share].slice(-SAMPLE_LIMIT)
       this.seen.set(project, samples)
     }
+    this.options.onSample?.()
     const at = this.options.now?.() ?? Date.now()
     if (at - this.persistedAt < PERSIST_INTERVAL_MS) return
     this.persistedAt = at

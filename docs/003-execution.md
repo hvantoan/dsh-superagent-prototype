@@ -54,7 +54,7 @@ Before the first Assignment, if the Ticket directory does not exist, the Project
 
 A failed command fails the Ticket and records its output. A retry or a person's message on one of the Ticket's Threads tries preparation again. A typical command uses `git worktree` to create a checkout. A pull request belongs to the Ticket when its branch's last path segment matches the Ticket's short name.
 
-A Project that is disabled or has no test command cannot create or launch Tickets; the refusal names the Project. Open Tickets keep running when their Project is disabled. A Project with open Tickets cannot be deleted, and a Project referenced by an existing Ticket keeps that id after a rename.
+A Project that is disabled or has no test command cannot create or launch Tickets; the refusal names the Project. Open Tickets keep running when their Project is disabled. A Project with open Tickets cannot be deleted or renamed.
 
 ### Concurrency
 
@@ -66,9 +66,9 @@ Other Inputs, such as CI results, wait for a normal slot. A launch waits in `wor
 
 ### Memory
 
-Worker slots alone can oversubscribe memory, so the Executor can also cap workers by RAM. `executor.ramBudgetMb` is the budget in MB, and 0 disables it; each Project declares an estimate in `ramP90Mb`. While workers run, the host samples the process tree's resident memory every five seconds and charges an equal share of it to each running Project. Once a Project has five samples, the p90 of its newest 200 samples replaces the declared estimate. Samples are kept in memory and persisted at most once a minute.
+Worker slots alone can oversubscribe memory, so the Executor can also cap workers by RAM. `executor.ramBudgetMb` is the budget in MB, and 0 disables it; each Project declares an estimate in `ramP90Mb`, and 0 disables that Project's estimate. While workers run, the host samples the process tree's resident memory every five seconds and charges an equal share of it to each running Project. Once a Project has five samples, the p90 of its newest 200 samples replaces the declared estimate. Samples are kept in memory and persisted at most once a minute.
 
-A launch or a wake is admitted while the workers holding a slot stay under `max(1, ceil(budget / estimate) - 1)` at the starting Project's estimate; the estimate left over is headroom for the host itself. A Project whose estimate exceeds the whole budget still runs alone. Admission also requires the host's free memory to cover the estimate. A refused start keeps its durable row and retries, as a full slot queue does, and the `memory` health entry names the Project and its estimate. A person's extra slot is no exception, so the budget holds even then; the message waits instead of launching.
+A launch or a wake is admitted while the workers holding a slot stay under `max(1, ceil(budget / estimate) - 1)` at the starting Project's estimate; the estimate left over is headroom for the host itself. A Project whose estimate exceeds the whole budget still runs alone. Admission also requires the host's free memory to cover the estimate. A refused start keeps its durable row and retries, as a full slot queue does; the `memory` health entry is `paused` while it waits and `error` when a Project's estimate exceeds the whole budget. A person's extra slot is no exception, so the budget holds even then; the message waits instead of launching.
 
 ### Dependencies
 
@@ -105,7 +105,7 @@ Reviews without a body, such as approvals, also arrive as Triggers and can wake 
 
 ## Verification
 
-A `ready` report is a claim. The report tool does not record it: it stores the claim on the Assignment and queues a durable `verify` effect. The Executor runs the Ticket's Project test command in the Ticket's directory, with the execution environment plus `PATH` and nothing else, under a ten-minute limit, writing a pid file under the state directory. Exit 0 records the claimed `ready` report; any other exit records `blocked`; a command that cannot run at all, such as for a Project disabled after the claim, records `failed`. Each claim carries its timestamp as a token: a newer claim queued while a command still runs supersedes it, so the older run cannot report for the newer claim, and stopping or retrying the Assignment drops its queued or running verification. The report summary names the command, and the report keeps the exit code, duration and the last 4000 characters of output with credential-shaped values and URL userinfo redacted.
+A `ready` report is a claim. The report tool does not record it: it stores the claim on the Assignment and queues a durable `verify` effect. The Executor runs the Ticket's Project test command in the Ticket's directory, with the execution environment plus `PATH` and nothing else, under a ten-minute limit, writing a pid file under the state directory. Exit 0 records the claimed `ready` report; any other exit records `blocked`; a command that cannot run at all, such as for a Project disabled after the claim, records `failed`. Each claim carries an opaque token: a newer claim queued while a command still runs supersedes it, so the older run cannot report for the newer claim, and stopping or retrying the Assignment drops its queued or running verification, including the command's process tree. A blocked or failed report's summary names the command, and the report keeps the exit code, duration and the last 4000 characters of output with credential-shaped values and URL userinfo redacted.
 
 The claim and its effect survive a restart: an interrupted Assignment with a claim is not restarted, and a rerun stops any command the crashed host left running first. Verification runs one command at a time. This gate runs the Project's own command in the worker's directory, so a worker that edits that command can still pass it; it is a guardrail, not a security boundary.
 
@@ -113,7 +113,7 @@ The claim and its effect survive a restart: an interrupted Assignment with a cla
 
 An Executor can ask the main Session a technical question the brief leaves open, such as which existing pattern to follow, with `orchestrator_ask`. The question is recorded on the Ticket and reaches the main Session as a `ticket_asked` steering relay, which wakes it to answer or escalate; it never creates an Attention by itself.
 
-The main Session answers with `orchestrator_ticket_answer`, which records the answer and its reason on the Ticket and queues the answer as a `text` Input, so it reaches the worker like any other Input. A question that is out of the brief, a change of scope, schema or API, or a push, is escalated with `orchestrator_ticket_escalate`, which sets the Ticket's Attention through the same path as a worker's own question. The tier is decided by the prompt parts (`runtime/handoff/worker` and `runtime/handoff/orchestrator`), not by code: code only enforces that an answer needs a reason and a live Ticket.
+The main Session answers with `orchestrator_ticket_answer`, which records the answer and its reason on the Ticket and queues the answer as a `text` Input, so it reaches the worker like any other Input. A question that is out of the brief, a change of scope, schema or API, or a push, is escalated with `orchestrator_ticket_escalate`, which sets the Ticket's Attention through the same path as a worker's own question. The tier is decided by the prompt parts (`runtime/worker`, `runtime/orchestrator`, `runtime/handoff/worker` and `runtime/handoff/orchestrator`), not by code: code only enforces that an answer needs a reason and a live Ticket.
 
 ## How a Ticket ends
 

@@ -296,10 +296,10 @@ export class Engine {
    * @throws UserError as `report` does, since the claim carries the same question and answer references.
    */
   claimReady(ticketId: string, report: WorkerReport): Ticket { return this.repo.atomic(() => this.assignments.claim(ticketId, report)) }
-  /** Records the test result of the ready claim named by `at`; `undefined` once that claim was superseded or already finished, so a crash never reports twice. */
-  verifyFinished(ticketId: string, assignmentId: string, at: string,
+  /** Records the test result of the ready claim named by `token`; `undefined` once that claim was superseded or already finished, so a crash never reports twice. */
+  verifyFinished(ticketId: string, assignmentId: string, token: string,
     result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
-    return this.repo.atomic(() => this.assignments.verifyFinished(ticketId, assignmentId, at, result))
+    return this.repo.atomic(() => this.assignments.verifyFinished(ticketId, assignmentId, token, result))
   }
   /**
    * Handles an assignment that was running when the host stopped: restarts it with a recovery note unless its latest report is

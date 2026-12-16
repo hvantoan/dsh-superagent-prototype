@@ -89,6 +89,21 @@ describe('the sampler', () => {
       controller.abort()
     } finally { vi.useRealTimers() }
   })
+  it('reports a successful sample after a failed tick, so a transient failure clears', async () => {
+    vi.useFakeTimers()
+    try {
+      const memory = store(), controller = new AbortController(), events: string[] = []
+      let calls = 0
+      const sampler = new MemorySampler({ store: memory as never, running: () => ['one'], lifetime: controller.signal,
+        intervalMs: 1000, rss: async () => { if (calls++ === 0) throw new Error('readdir failed'); return 512 },
+        onError: () => events.push('error'), onSample: () => events.push('sample') })
+      sampler.start()
+      await vi.advanceTimersByTimeAsync(1100)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(events).toEqual(['error', 'sample'])
+      controller.abort()
+    } finally { vi.useRealTimers() }
+  })
   it('does not sample while nothing runs, and trims a long list', async () => {
     vi.useFakeTimers()
     try {

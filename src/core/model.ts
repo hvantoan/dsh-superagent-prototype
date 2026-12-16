@@ -242,6 +242,8 @@ export interface Assignment {
   report?: { state: ReportState; summary: string; at: string; verify?: VerifyResult }
   /** When its worker claimed ready, which the Project's test command is checking; a report clears it. */
   verifyingAt?: string
+  /** Identifies that claim on the verify effect, so a result for a superseded claim is ignored. */
+  verifyToken?: string
   verifyClaim?: VerifyClaim
   /** When Inputs last reached the worker; one at or after `report.at` means the worker has been busy with Inputs since that report. */
   deliveredAt?: string

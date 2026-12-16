@@ -1,4 +1,5 @@
 /** What the Executor and its workers report about the Assignments that run tickets. */
+import { randomUUID } from 'node:crypto'
 import { key } from './ids.ts'
 import { UserError } from './errors.ts'
 import { latestAssignment, liveTicket, runningAssignment } from './model.ts'
@@ -111,6 +112,7 @@ export class Assignments extends EnginePart {
     const at = this.now()
     assignment.verifyClaim = { summary: report.summary, ...(report.answers ? { answers: report.answers } : {}) }
     assignment.verifyingAt = at
+    assignment.verifyToken = randomUUID()
     ticket.updatedAt = at
     this.repo.tickets.save(ticket)
     this.options.executor.requestVerify(ticket, assignment)
@@ -122,13 +124,13 @@ export class Assignments extends EnginePart {
    * after the claim is cleared does nothing, so a crash after recording never reports twice.
    * @returns the ticket and the report it recorded, for relaying to the main Session.
    */
-  verifyFinished(ticketId: string, assignmentId: string, at: string, result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
+  verifyFinished(ticketId: string, assignmentId: string, token: string, result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
     const ticket = this.require(ticketId)
     if (!liveTicket(ticket)) return undefined
     const assignment = ticket.assignments.find(item => item.id === assignmentId)
     const claim = assignment?.verifyClaim
     // The claim token proves this result belongs to the claim that asked for it; a newer claim's row runs instead.
-    if (!assignment || assignment.state === 'ended' || !claim || assignment.verifyingAt !== at) return undefined
+    if (!assignment || assignment.state === 'ended' || !claim || assignment.verifyToken !== token) return undefined
     const report: WorkerReport = result.exit === 0 && !result.problem && !result.failed
       ? { state: 'ready', summary: claim.summary, ...(claim.answers ? { answers: claim.answers } : {}) }
       : { state: result.failed ? 'failed' : 'blocked', summary: verifySummary(result) }
@@ -137,6 +139,7 @@ export class Assignments extends EnginePart {
     if (finished) {
       delete finished.verifyClaim
       delete finished.verifyingAt
+      delete finished.verifyToken
       if (finished.report) finished.report.verify = result
       this.repo.tickets.save(updated)
     }
@@ -156,6 +159,7 @@ export class Assignments extends EnginePart {
     const assignment = this.target(ticket)
     delete assignment.verifyClaim
     delete assignment.verifyingAt
+    delete assignment.verifyToken
     const at = this.now()
     const previous = ticket.attention
     const ask = (question: string) => ({ id: key('attention', ticketId, question, at), question, ...(report.askedBy ? { triggerId: report.askedBy } : {}) })
