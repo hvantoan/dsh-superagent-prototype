@@ -18,11 +18,13 @@ Each open Ticket has one stage, determined by what it is waiting for. Read the t
 
 A `person` stage means the Ticket cannot continue without human input. A new human message releases a `blocked` or `failed` Ticket to its Executor, so it moves to the next matching stage, usually `working`.
 
+A Ticket starts from an accept Decision. Eval reaches one from a Source Trigger, or a person creates one in the panel: that task's brief is its request, its Mandate is explicit with the `panel` basis, and it enters the same accept path, so the Executor prepares its directory and the launch effect queues its first Assignment. No Eval or assessor runs.
+
 An `idle` Ticket has finished its turn without an outstanding question. A Trigger on a subscribed Thread can continue it.
 
 ## The Executor
 
-Each Ticket gets an Executor Session named `worker-<ticket id>` and a directory named after the Ticket's short name. Directories are created under the configured execution root, which defaults to `<stateDir>/work`.
+Each Ticket belongs to a Project and gets an Executor Session named `worker-<ticket id>` and a directory named after the Ticket's short name. Directories are created under that Project's execution root, which defaults to `<stateDir>/work/<project id>`. The Project also supplies the repository root, the prepare and test commands, and an optional worker model; the Executor model is the fallback. Projects run side by side without sharing a root, so a Ticket's paths and commands never depend on another Project's settings.
 
 Executor Sessions run commands without approval as the operator's OS user. Their `dsh-superagent-worker` preset contains the tools needed for work and moves foreground shell commands to background jobs after 5 seconds. This lets a worker receive new messages at the next step instead of waiting for a long command to finish.
 
@@ -48,9 +50,11 @@ Worker subagents, including nested ones, use DeepSeek Harness's `standard` prese
 
 ### Preparing a Ticket directory
 
-Before the first Assignment, if the Ticket directory does not exist, the prepare command runs once with `sh` in the execution root. It has ten minutes to finish. Without a prepare command, the worker starts in an empty directory.
+Before the first Assignment, if the Ticket directory does not exist, the Project's prepare command runs once with `sh` in the Project's repository root, which defaults to `<stateDir>/work`. It has ten minutes to finish. Without a prepare command, the worker starts in an empty directory.
 
 A failed command fails the Ticket and records its output. A retry or a person's message on one of the Ticket's Threads tries preparation again. A typical command uses `git worktree` to create a checkout. A pull request belongs to the Ticket when its branch's last path segment matches the Ticket's short name.
+
+A Project that is disabled or has no test command cannot create or launch Tickets; the refusal names the Project. Open Tickets keep running when their Project is disabled. A Project with open Tickets cannot be deleted or renamed.
 
 ### Concurrency
 
@@ -60,6 +64,16 @@ The configured concurrency limit applies to these slots, with one extra slot for
 
 Other Inputs, such as CI results, wait for a normal slot. A launch waits in `working / queued` until a slot is free. Launches run concurrently, so a slow prepare command delays only its own Ticket.
 
+### Memory
+
+Worker slots alone can oversubscribe memory, so the Executor can also cap workers by RAM. `executor.ramBudgetMb` is the budget in MB, and 0 disables it; each Project declares an estimate in `ramP90Mb`, and 0 disables that Project's estimate. While workers run, the host samples the process tree's resident memory every five seconds and charges an equal share of it to each running Project. Once a Project has five samples, the p90 of its newest 200 samples replaces the declared estimate. Samples are kept in memory and persisted at most once a minute.
+
+A launch or a wake is admitted while the workers holding a slot stay under `max(1, ceil(budget / estimate) - 1)` at the starting Project's estimate; the estimate left over is headroom for the host itself. A Project whose estimate exceeds the whole budget still runs alone. Admission also requires the host's free memory to cover the estimate. A refused start keeps its durable row and retries, as a full slot queue does; the `memory` health entry is `paused` while it waits and `error` when a Project's estimate exceeds the whole budget. A person's extra slot is no exception, so the budget holds even then; the message waits instead of launching.
+
+### Dependencies
+
+A Ticket may list other Tickets it depends on. Its launch starts only after every dependency ended `completed` or `merged`; any other outcome, including a failure or a stop, leaves the Ticket queued and the stage names the unfinished dependencies. Creation and a person's later edit validate the list: an unknown or ended Ticket and a cycle are refused. When a dependency is not finished, the queued launch defers itself and retries every five seconds through the same durable effect, so creation, retry, an input, a host restart and resuming pending assignments all stay behind the gate. A person can remove a dependency that will never finish.
+
 ### Execution variables
 
 The prepare command and Executor instructions receive the same execution variables. The command reads environment variables; the Executor reads their values and descriptions in its prompt. None contains credentials.
@@ -67,15 +81,15 @@ The prepare command and Executor instructions receive the same execution variabl
 | Variable | Registered by | Value |
 | --- | --- | --- |
 | `DSH_SUPERAGENT_DIR`, `DSH_SUPERAGENT_NAME`, `DSH_SUPERAGENT_TICKET` | Executor | The Ticket's directory, short name and id |
+| `DSH_SUPERAGENT_REPO` | Executor | The Project's repository root, where the prepare command runs |
 | `DSH_SUPERAGENT_BLOCKED_COMMANDS` | Executor | Commands the Executor may not run |
 | `DSH_SUPERAGENT_GITHUB_REPOSITORY` | GitHub | The repository the Source watches, `owner/name` |
 | `DSH_SUPERAGENT_GITHUB_ACCOUNT`, `DSH_SUPERAGENT_GITHUB_COMMIT_EMAIL` | GitHub | The agent account and its commit email |
 | `DSH_SUPERAGENT_GITHUB_NUMBER`, `DSH_SUPERAGENT_GITHUB_PR_HEAD` | GitHub | The Issue or pull request that started the Ticket, and its head ref when it is a pull request |
-| `DSH_SUPERAGENT_FEISHU_BOT`, `DSH_SUPERAGENT_FEISHU_CHAT` | Feishu | The bot, and the chat that started the Ticket |
 
 Ticket-specific values come from its directory and originating Trigger. Other values come from the current deployment settings. Only the panel can change execution environment settings; text sent to the main Session cannot change the configured shell command.
 
-Workers reach GitHub through the agent account's `gh` and Feishu through the bot's `lark-cli`. Blocked commands fail when invoked by name.
+Workers reach GitHub through the agent account's `gh`. Blocked commands fail when invoked by name.
 
 These wrappers and directories establish defaults, not a security boundary. A worker can still execute a program by absolute path.
 
@@ -89,9 +103,21 @@ The default instructions allow auto-merge only for a pull request opened for the
 
 Reviews without a body, such as approvals, also arrive as Triggers and can wake an Executor waiting for review. These instructions govern the agent, not GitHub's merge rules. To enforce approvals, require them in branch protection and dismiss stale approvals. Omit the merge CLI or remove the auto-merge paragraph to require manual merging.
 
+## Verification
+
+A `ready` report is a claim. The report tool does not record it: it stores the claim on the Assignment and queues a durable `verify` effect. The Executor runs the Ticket's Project test command in the Ticket's directory, with the execution environment plus `PATH` and nothing else, under a ten-minute limit, writing a pid file under the state directory. Exit 0 records the claimed `ready` report; any other exit records `blocked`; a command that cannot run at all, such as for a Project disabled after the claim, records `failed`. Each claim carries an opaque token: a newer claim queued while a command still runs supersedes it, so the older run cannot report for the newer claim, and stopping or retrying the Assignment drops its queued or running verification, including the command's process tree. A blocked or failed report's summary names the command, and the report keeps the exit code, duration and the last 4000 characters of output with credential-shaped values and URL userinfo redacted.
+
+The claim and its effect survive a restart: an interrupted Assignment with a claim is not restarted, and a rerun stops any command the crashed host left running first. Verification runs one command at a time. This gate runs the Project's own command in the worker's directory, so a worker that edits that command can still pass it; it is a guardrail, not a security boundary.
+
+### Questions for the main Session
+
+An Executor can ask the main Session a technical question the brief leaves open, such as which existing pattern to follow, with `orchestrator_ask`. The question is recorded on the Ticket and reaches the main Session as a `ticket_asked` steering relay, which wakes it to answer or escalate; it never creates an Attention by itself.
+
+The main Session answers with `orchestrator_ticket_answer`, which records the answer and its reason on the Ticket and queues the answer as a `text` Input, so it reaches the worker like any other Input. A question that is out of the brief, a change of scope, schema or API, or a push, is escalated with `orchestrator_ticket_escalate`, which sets the Ticket's Attention through the same path as a worker's own question. The tier is decided by the prompt parts (`runtime/worker`, `runtime/orchestrator`, `runtime/handoff/worker` and `runtime/handoff/orchestrator`), not by code: code only enforces that an answer needs a reason and a live Ticket.
+
 ## How a Ticket ends
 
-- **Ready without a pull request:** a `ready` Report ends the Ticket as completed.
+- **Ready without a pull request:** a `ready` Report that passed verification ends the Ticket as completed.
 - **Nothing to do:** an Executor that finds no work for a person to act on, such as a request that does not reproduce or is superseded, reports `dropped`. The Ticket ends without a message, unless a matched rule asks for one, and a person's later message on its Threads resumes it.
 ### Pull requests
 
@@ -101,7 +127,7 @@ The Ticket is done when none of the pull requests it opened remain open. If it o
 
 A close does not end the Ticket while resumed, retried or recovered work is unfinished. It also waits if the Executor acknowledged or answered a follow-up it owns but has not since made a non-progress Report or ended a turn after reading that message. A later `ready` Report ends the Ticket once the same pull-request completion rule is satisfied.
 
-Chat Channels receive one final notice about the pull-request outcome. GitHub already displays the outcome on the pull request itself. Removing a Ticket's Subscription to a pull request also stops it following that pull request.
+GitHub displays the pull-request outcome on the pull request itself, so a close sends no separate notice. Removing a Ticket's Subscription to a pull request also stops it following that pull request.
 
 "Awaiting review" therefore means a `ready` Report with a pull request.
 
@@ -113,7 +139,7 @@ An Input counts as read after the Session takes it into a step and subsequently 
 
 Threads followed only for context still deliver messages, but do not give the Ticket ownership of human follow-ups or resume ended Tickets. Those messages can be assessed independently.
 
-Sources poll subscribed Threads while a live Ticket subscribes, and for two weeks after the later of the last Trigger and the subscribing Tickets' end. Afterwards, messages arrive only through ordinary intake: GitHub notifications or Feishu live events.
+Sources poll subscribed Threads while a live Ticket subscribes, and for two weeks after the later of the last Trigger and the subscribing Tickets' end. Afterwards, messages arrive only through ordinary intake: GitHub notifications.
 
 ## Failure and recovery
 
@@ -169,9 +195,7 @@ A notified Issue or pull request whose reads keep failing is dropped a day after
 
 Its read position stays where it was, so a later notification or a poll of its Thread reads what the failed reads missed.
 
-The Feishu event consumer reports every failure, and polling of subscribed topics keeps each failure on its Thread.
-
-A malformed item in a GitHub list or a Feishu page is skipped, and the Source's state counts it.
+A malformed item in a GitHub list is skipped, and the Source's state counts it.
 ### Channel failure
 
 Outgoing messages are stored and sent as stored work, retried with backoff from 5 seconds, doubling up to 300.
@@ -184,7 +208,7 @@ A message with failed attempts is a system problem until it goes out or is withd
 
 A message is dropped only when its Source no longer listens to the conversation, or when the Source answers that the conversation can never receive it; while its Source is off, it waits.
 
-The Sources answer that for a deleted Issue or a locked conversation on GitHub, and for a recalled message or one Feishu no longer finds on Feishu.
+The Source answers that for a deleted Issue or a locked conversation on GitHub.
 
 A reply to a review comment that no longer exists goes to the pull request's conversation instead.
 

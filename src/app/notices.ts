@@ -73,6 +73,14 @@ export const threadFollowedNotice = (ticketId: string, thread: string, reason: s
     note: 'For context only: its messages reach this ticket and grant nothing.' },
     `Ticket ${ticketId} follows thread ${thread} for context: ${reason}`)
 
+/** Builds the steering relay for a worker's in-brief question, so the main Session wakes to answer or escalate it. */
+export function questionRelay(ticket: Ticket, question: string): Relay {
+  return { id: key('ticket-asked', ticket.id, ticket.updatedAt, question), text: JSON.stringify({
+    kind: 'ticket_asked', ticket: brief(ticket), question, read: `ticket/${ticket.id}`,
+    note: 'Answer it with orchestrator_ticket_answer and a reason; escalate it with orchestrator_ticket_escalate only for '
+      + 'a change of scope, schema or API, or a push.' }) }
+}
+
 /** Steering relay payload for the main Session: `id` is the request ID that makes delivery idempotent, and `text` is the message body. */
 export interface Relay { id: string; text: string }
 /** What a follow-up asks of the main Session: nothing but a stop the person asks for, since its ticket's worker decides it. */

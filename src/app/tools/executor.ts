@@ -6,12 +6,12 @@ import { claimPull, readPull } from '../../sources/github-pull.ts'
 import type { SourceContext } from '../../sources/host.ts'
 import { readResource, type ResourceHost } from '../resources.ts'
 import type { Store } from '../store.ts'
-import { reportRelay, threadFollowedNotice } from '../notices.ts'
+import { reportRelay, questionRelay, threadFollowedNotice } from '../notices.ts'
 import type { Sessions } from '../sessions.ts'
 import { AcknowledgementSchema, readTool, tool, type Tool } from './tool.ts'
 
 export interface ExecutorToolsHost {
-  readonly engine: Pick<EngineForExecutor, 'report' | 'reply' | 'markUnrelated' | 'handback' | 'followForContext'>
+  readonly engine: Pick<EngineForExecutor, 'report' | 'claimReady' | 'reply' | 'markUnrelated' | 'handback' | 'followForContext' | 'ask'>
   readonly store: Pick<Store, 'tickets' | 'replyStatus' | 'atomic'>
   readonly sessions: Pick<Sessions, 'relay' | 'notify'>
   readonly resources: ResourceHost
@@ -39,10 +39,25 @@ export function executorTools(host: ExecutorToolsHost, ticket: Ticket): Tool[] {
       },
     }),
     tool({
+      name: 'orchestrator_ask',
+      description: 'Ask the main Session a technical question the brief leaves open, such as which existing pattern to follow '
+        + 'or where a helper belongs; the answer arrives as an input and the question is recorded on the ticket. It never asks a '
+        + 'person. A change of scope, schema or API, or a push, is out of the brief: report it as blocked with human_action.',
+      schema: z.object({
+        question: z.string().trim().min(1).max(2000).describe('One self-contained question with the context needed to answer it.'),
+      }).strict(),
+      execute: async args => host.store.atomic(() => {
+        const updated = host.engine.ask(ticketId, args.question)
+        const relay = questionRelay(updated, args.question)
+        host.sessions.relay(relay.id, relay.text)
+        return { asked: true, question: args.question }
+      }),
+    }),
+    tool({
       name: 'orchestrator_thread_unrelated',
       description: 'Stop following an attached thread that is not about this ticket, as the work section says; its own threads cannot be dropped.',
       schema: z.object({
-        thread: z.string().min(1).describe('The thread key, which trigger/<id> of one of its messages shows as thread, such as feishu:<chat>:<root> or github:<number>.'),
+        thread: z.string().min(1).describe('The thread key, which trigger/<id> of one of its messages shows as thread, such as github:<number>.'),
         reason: z.string().trim().min(1).max(300).describe('One sentence on why the thread is not about this ticket.'),
       }).strict(),
       execute: async args => { host.engine.markUnrelated(ticketId, args.thread, args.reason); return { removed: true, thread: args.thread } },
@@ -73,7 +88,7 @@ export function executorTools(host: ExecutorToolsHost, ticket: Ticket): Tool[] {
     }),
     tool({
       name: 'orchestrator_report',
-      description: 'Report progress, ready, blocked, failed or dropped, as the work and handoff sections say.',
+      description: 'Report progress, ready, blocked, failed or dropped, as the work and handoff sections say. A ready report is held until the project\'s test command passes; end your turn after reporting it.',
       schema: z.object({
         state: z.enum(['progress', 'ready', 'blocked', 'failed', 'dropped']),
         summary: z.string().min(1),
@@ -93,6 +108,11 @@ export function executorTools(host: ExecutorToolsHost, ticket: Ticket): Tool[] {
           const report = { state: args.state, summary: args.summary, ...(args.human_action !== undefined ? { question: args.human_action } : {}),
             ...(args.question_for_trigger_id ? { askedBy: args.question_for_trigger_id } : {}),
             ...(args.reply_to_trigger_id ? { answers: args.reply_to_trigger_id } : {}) }
+          // A ready claim is not recorded: the project's test command proves it through a durable effect.
+          if (report.state === 'ready') {
+            host.engine.claimReady(ticketId, report)
+            return { reported: true, verifying: true, notification: 'internal_only' }
+          }
           const updated = host.engine.report(ticketId, report)
           const relay = reportRelay(updated, report)
           if (relay) host.sessions.relay(relay.id, relay.text)

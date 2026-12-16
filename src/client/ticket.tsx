@@ -1,7 +1,7 @@
 /** Ticket detail page: stage and actions, Mandate details, undelivered/delivered Inputs, subscribed Threads, and Assignments. */
 import { useState, type ReactNode } from 'react'
 import { ApiError, usePoll, type TicketPageView } from './api.ts'
-import { DisclosureRow, Dot, Icon, Tag, type IconName } from './controls.tsx'
+import { Button, DisclosureRow, Dot, Icon, Tag, type IconName } from './controls.tsx'
 import { decisionMark, reportDot, ticketMark } from './marks.ts'
 import { usePanel } from './provider.tsx'
 import { settingsRoute } from './route.ts'
@@ -105,6 +105,28 @@ function MandateDetails({ ticket, actor }: { ticket: TicketPageView; actor: stri
   </Section>
 }
 
+function Dependencies({ ticket, id, onChanged }: { ticket: TicketPageView; id: string; onChanged: () => Promise<void> }) {
+  const { t, call, navigate } = usePanel()
+  const waiting = 'waitingFor' in ticket ? ticket.waitingFor ?? [] : []
+  const remove = async (dependency: string) => {
+    await call('POST tickets/:id/deps', { id, body: { deps: ticket.deps.filter(item => item !== dependency) } })
+    await onChanged()
+  }
+  return <Section title={t('ticketDependencies')} count={ticket.dependencies.length}>
+    {waiting.length > 0 && <Hint>{t('ticketWaitingFor', { tickets: waiting.join(t('listSeparator')) })}</Hint>}
+    <ul className="dt-list">{ticket.dependencies.map(dependency => <li key={dependency.id} className="dt-row">
+      <div className="dt-row-main">
+        <div className="dt-row-title"><button type="button" className="dt-open"
+          onClick={() => navigate({ page: 'execution', id: dependency.id })}>{dependency.title}</button></div>
+        <div className="dt-row-meta"><span className="dt-mono">{dependency.id}</span>
+          {dependency.outcome && <span>{valueLabel(t, 'outcome', dependency.outcome)}</span>}</div>
+      </div>
+      {ticket.state === 'open' && <div className="dt-row-actions"><Button variant="ghost" size="sm" icon={<Icon name="trash" />}
+        onClick={() => void remove(dependency.id)}>{t('removeDependency')}</Button></div>}
+    </li>)}</ul>
+  </Section>
+}
+
 export function TicketPage({ id }: { id: string }) {
   const { t, call } = usePanel()
   const { data, error, reload } = usePoll(() => call('GET tickets/:id', { id }), [id])
@@ -140,6 +162,30 @@ export function TicketPage({ id }: { id: string }) {
       <LabelValue label={t('ticketActorLabel')} value={`${valueLabel(t, 'source', data.mandate.actor.source)} · ${actor}`} />
       <LabelValue label={t('ticketUpdatedLabel')} value={when(data.updatedAt, t('lang'))} />
     </div>
+    {data.dependencies.length > 0 && <Dependencies ticket={data} id={id} onChanged={reload} />}
+    {(data.verifying || data.verify) && <Section title={t('verifyResult')}>
+      {data.verifying && !data.verify && <Hint>{t('verifyRunning')}</Hint>}
+      {data.verify && <>
+        <KeyValues rows={[[t('verifyCommand'), <span className="dt-mono">{data.verify.command}</span>],
+          [t('verifyExit'), data.verify.exit === null ? data.verify.problem ?? t('verifyStopped') : String(data.verify.exit)],
+          [t('verifyDuration'), `${(data.verify.durationMs / 1000).toFixed(1)}s`]]} />
+        {data.verify.tail && <pre className="dt-pre">{data.verify.tail}</pre>}
+      </>}
+    </Section>}
+    {(data.questions.length > 0 || data.orchestratorAnswers.length > 0) && <Section title={t('ticketQuestions')}
+      count={data.questions.length}>
+      <ul className="dt-list">{data.questions.map((question, index) => <li key={`q${index}`} className="dt-row">
+        <div className="dt-row-main"><div className="dt-row-quote"><MarkdownLite text={question.text} /></div>
+          <div className="dt-row-meta"><When at={question.at} /></div></div>
+      </li>)}</ul>
+      {data.orchestratorAnswers.length > 0 && <>
+        <Hint>{t('ticketAnswers')}</Hint>
+        <ul className="dt-list">{data.orchestratorAnswers.map((answer, index) => <li key={`a${index}`} className="dt-row">
+          <div className="dt-row-main"><div className="dt-row-quote"><MarkdownLite text={answer.text} /></div>
+            <div className="dt-row-meta"><span>{t('answeredWithReason', { reason: answer.reason })}</span><When at={answer.at} /></div></div>
+        </li>)}</ul>
+      </>}
+    </Section>}
     {ended && <Hint>{ended}</Hint>}
     {data.attention && <div className="dt-banner"><span className="dt-banner-label">{t('attentionPrefix')}</span><MarkdownLite
       text={data.attention.question} />
@@ -183,7 +229,8 @@ export function TicketPage({ id }: { id: string }) {
         <InputList inputs={data.inputs.filter(input => input.delivered)} />
       </Details>}
       <Details icon="hash" title={t('identifiers')}>
-        <KeyValues rows={[[t('ticketId'), <span className="dt-mono">{data.id}</span>], [t('executionDirectory'), <span
+        <KeyValues rows={[[t('ticketId'), <span className="dt-mono">{data.id}</span>], [t('taskProject'), <span
+          className="dt-mono">{data.project ?? t('empty')}</span>], [t('ticketDirectory'), <span
           className="dt-mono">{data.directory ?? t('empty')}</span>],
           ...legacy && data.mandate.scope ? [[t('legacyAssignment'), <span
             className="dt-mono dt-clamp">{data.mandate.scope}</span>] as [string, ReactNode]] : []]} />

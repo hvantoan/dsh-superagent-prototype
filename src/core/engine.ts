@@ -1,7 +1,10 @@
 /** The domain Engine: the single entry point of the core, and the role interfaces its callers receive. */
+import { randomUUID } from 'node:crypto'
 import { UserError } from './errors.ts'
-import { isoTime, liveTicket } from './model.ts'
-import type { ChannelRef, Decision, PolicyEffect, ThreadRef, Ticket, Trigger } from './model.ts'
+import { key } from './ids.ts'
+import { isoTime, liveTicket, threadKey } from './model.ts'
+import type { ChannelRef, Decision, Mandate, PolicyEffect, ThreadRef, Ticket, Trigger, VerifyResult } from './model.ts'
+import { said } from './reasons.ts'
 import type { Candidate, Repositories } from './ports.ts'
 import type { EngineOptions } from './part.ts'
 import { Assignments, type WorkerReport } from './assignments.ts'
@@ -164,6 +167,41 @@ export class Engine {
    * @throws UserError when the ticket is unknown, has ended, or is not retryable.
    */
   retryTicket(ticketId: string): Ticket { return this.repo.atomic(() => this.tickets.retry(ticketId)) }
+  /**
+   * A person replaces an open ticket's dependencies, so one that will never finish can be released.
+   * @throws UserError for an unknown or ended ticket, or an invalid dependency list.
+   */
+  setDeps(ticketId: string, deps: readonly string[]): Ticket { return this.repo.atomic(() => this.tickets.setDeps(ticketId, deps)) }
+  /**
+   * Create a Ticket from the management panel. The operator already decided, so no Eval or assessor runs: one transaction
+   * writes the panel Trigger, its accept Decision and the Ticket, and the normal accept path queues the launch.
+   * @throws when `deps` names an unknown, ended or cyclic dependency; a Ticket whose project is unknown or incomplete is
+   * refused when it launches, and the panel route refuses it before creating the Ticket.
+   */
+  createFromPanel(input: { title: string; brief: string; name: string; project: string; deps?: string[] }): Ticket {
+    return this.repo.atomic(() => {
+      const at = this.options.now?.() ?? new Date().toISOString()
+      const id = key('ticket', randomUUID())
+      const triggerId = key('trigger', randomUUID())
+      const thread: ThreadRef = { source: 'panel', id }
+      const actor = { source: 'panel', id: 'panel' }
+      const trigger: Trigger = { id: triggerId, source: 'panel', threads: [thread], actor, human: true, addressed: 'direct', at,
+        text: input.brief, meta: {} }
+      this.repo.triggers.save(trigger)
+      const policyVersion = this.options.policy().version
+      const scope = input.brief
+      const mandate: Mandate = { strength: 'explicit', policyVersion, basis: { source: 'panel', via: 'panel' }, actor, scope }
+      const decisionId = key('decision', id)
+      const reason = said('Created in the panel')
+      this.repo.decisions.save({ id: decisionId, evalId: key('eval', id), threadKey: threadKey(thread), triggerIds: [triggerId],
+        policyVersion, at, kind: 'accept', reason: [reason], strength: 'explicit', ticketId: id, mandate })
+      this.repo.triggers.saveDisposition(triggerId, { fanout: [id], decisionId, at })
+      this.tickets.create(id, decisionId, mandate, { triggerIds: [triggerId], primary: triggerId },
+        { kind: 'accept', title: input.title, scope, reason, name: input.name, project: input.project,
+          ...input.deps?.length ? { deps: input.deps } : {} }, at)
+      return this.repo.tickets.get(id)!
+    })
+  }
 
   // The Executor
 
@@ -220,6 +258,21 @@ export class Engine {
    */
   note(ticketId: string, text: string): Ticket { return this.repo.atomic(() => this.tickets.note(ticketId, text)) }
   /**
+   * An Executor's in-brief question for the main Session: see `Tickets.ask`.
+   * @throws UserError when the ticket is unknown or has ended.
+   */
+  ask(ticketId: string, text: string): Ticket { return this.repo.atomic(() => this.tickets.ask(ticketId, text)) }
+  /**
+   * The main Session's answer to a worker's in-brief question: see `Tickets.answer`.
+   * @throws UserError when the ticket is unknown or has ended, or the reason is empty.
+   */
+  answer(ticketId: string, text: string, reason: string): Ticket { return this.repo.atomic(() => this.tickets.answer(ticketId, text, reason)) }
+  /**
+   * The main Session's escalation of an out-of-brief question to a person: see `Assignments.escalate`.
+   * @throws UserError as `report` does.
+   */
+  escalate(ticketId: string, question: string, reason: string): Ticket { return this.repo.atomic(() => this.assignments.escalate(ticketId, question, reason)) }
+  /**
    * An Executor's hand-back of a message that reached its ticket but asks for more than it: see `Evals.handback`.
    * @returns whether it was queued for Eval: false while another ticket still decides it, and for one this ticket did not decide (see `Evals.handback`).
    * @throws UserError when the ticket or trigger is unknown, the trigger did not reach the ticket, or the ticket already handed it back.
@@ -237,6 +290,17 @@ export class Engine {
    * answer, or a question or answer that names a message that is not a person's or did not reach the ticket.
    */
   report(ticketId: string, report: WorkerReport): Ticket { return this.repo.atomic(() => this.assignments.report(ticketId, report)) }
+  /**
+   * Holds a worker's ready report until the Project's test command proves it; the Executor runs that command and reports the
+   * result through `verifyFinished`.
+   * @throws UserError as `report` does, since the claim carries the same question and answer references.
+   */
+  claimReady(ticketId: string, report: WorkerReport): Ticket { return this.repo.atomic(() => this.assignments.claim(ticketId, report)) }
+  /** Records the test result of the ready claim named by `token`; `undefined` once that claim was superseded or already finished, so a crash never reports twice. */
+  verifyFinished(ticketId: string, assignmentId: string, token: string,
+    result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
+    return this.repo.atomic(() => this.assignments.verifyFinished(ticketId, assignmentId, token, result))
+  }
   /**
    * Handles an assignment that was running when the host stopped: restarts it with a recovery note unless its latest report is
    * `waiting`, `ready`, `blocked`, or `failed` and no Input reached its worker after that report, in which case it keeps its
@@ -260,11 +324,12 @@ export class Engine {
 /** What Sources ask and tell the Engine. */
 export type EngineForSources = Pick<Engine, 'receive' | 'bindThread' | 'threadClosed'>
 /** What the main Session asks of the Engine. */
-export type EngineForMainSession = Pick<Engine, 'candidate' | 'candidateDelivered' | 'decide' | 'attach' | 'reply' | 'requestStatus' | 'note'>
+export type EngineForMainSession = Pick<Engine, 'candidate' | 'candidateDelivered' | 'decide' | 'attach' | 'reply' | 'requestStatus' | 'note'
+  | 'answer' | 'escalate'>
 /** What people ask of the Engine, through the panel or the main Session. */
-export type EngineForPeople = Pick<Engine, 'stopTicket' | 'retryTicket' | 'reevaluate' | 'unsubscribe' | 'dismiss'>
+export type EngineForPeople = Pick<Engine, 'stopTicket' | 'retryTicket' | 'reevaluate' | 'unsubscribe' | 'dismiss' | 'createFromPanel' | 'setDeps'>
 /** What Settings tells the Engine. */
 export type EngineForSettings = Pick<Engine, 'policyChanged'>
 /** What the Executor tells the Engine, and what its workers ask of it. */
 export type EngineForExecutor = Pick<Engine, 'assignmentStarted' | 'inputsDelivered' | 'inputsRead' | 'turnEnded' | 'deliveryFailed'
-  | 'assignmentInterrupted' | 'report' | 'markUnrelated' | 'handback' | 'followForContext' | 'reply'>
+  | 'assignmentInterrupted' | 'report' | 'claimReady' | 'verifyFinished' | 'markUnrelated' | 'handback' | 'followForContext' | 'reply' | 'ask'>

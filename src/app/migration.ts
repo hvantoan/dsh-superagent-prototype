@@ -1,12 +1,11 @@
 /**
- * Migrates a schema 10 database to schema 11 in a single transaction so runtime readers never convert legacy shapes.
+ * Migrates a schema 10 database to schema 13 in a single transaction so runtime readers never convert legacy shapes.
  * Databases older than schema 10 are rejected: this version cannot migrate them.
  */
 import { basename } from 'node:path'
 import { z } from 'zod'
 import { isoTime, said, type AcceptMode, type AdmissionCell, type ChannelRef, type Decision, type Execution, type Follow, type MandateBasis,
   type Reason, type Thread, type Ticket, type TicketInput, type TriggerDisposition } from '../core/index.ts'
-import { feishuChatLink } from '../sources/feishu-channel.ts'
 import { POLL_HORIZON_MS } from '../sources/poll.ts'
 import { SettingsSchema, policyVersion, type SettingsOrigin } from '../policy.ts'
 import { autoMergeThreshold, teamDefaults } from './context.ts'
@@ -17,12 +16,25 @@ import type { SettingsVersion, Store } from './store.ts'
 import { Versions } from './versions.ts'
 import { KV, type Key } from '../kv.ts'
 
-export const SCHEMA_VERSION = 11
+export const SCHEMA_VERSION = 13
 /** The oldest database schema version this build can open and migrate directly. */
 export const OLDEST_SCHEMA = 10
 /** Returns an error message explaining why `version` cannot be opened: older schemas need a new state directory. */
 export const tooOld = (version: number): string =>
   `Orchestrator database schema ${version} predates schema ${OLDEST_SCHEMA}, which this version cannot migrate; start with a new state directory`
+
+/**
+ * Run every migration step from `version` (exclusive) up to `SCHEMA_VERSION`, in order. Each step upgrades its input by
+ * exactly one version, so a schema 10 database runs 11, 12 then 13 and a schema 12 database runs only 13.
+ */
+export function migrate(store: Store, version: number): void {
+  for (let to = version + 1; to <= SCHEMA_VERSION; to++) {
+    if (to === 11) migrateTo11(store)
+    else if (to === 12) migrateTo12(store)
+    else if (to === 13) migrateTo13(store)
+    else throw new Error(`No migration to schema ${to}`)
+  }
+}
 
 type Stored = Record<string, unknown>
 const isObject = (value: unknown): value is Stored => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -89,6 +101,70 @@ export function migrateTo11(store: Store): void {
   step('the reasons', () => { reasonsAsCodes(store) })
   step('the Triggers\' times', () => { triggerTimes(store) })
 }
+/**
+ * Remove the Feishu Source from a schema 11 database: its settings and policy parts, its KV cursors, its references on
+ * existing tickets, and pending receipts it can no longer send. Trigger, thread and ticket history stays as written.
+ */
+export function migrateTo12(store: Store): void {
+  step('the settings', () => {
+    const strip = (value: unknown): unknown => {
+      if (!isObject(value)) return value
+      const { sources, policy } = value as { sources?: unknown; policy?: unknown }
+      const withoutFeishu = (record: unknown): unknown => isObject(record)
+        ? Object.fromEntries(Object.entries(record).filter(([id]) => id !== 'feishu')) : record
+      return { ...value, ...(sources === undefined ? {} : { sources: withoutFeishu(sources) }),
+        ...isObject(policy) && 'sources' in policy ? { policy: { ...policy, sources: withoutFeishu(policy.sources) } } : {} }
+    }
+    const current = store.get<unknown>('settings')
+    if (current !== undefined) store.set('settings', strip(current))
+    for (const name of store.keys('settings-version:')) {
+      const version = store.get<{ source: string; settings: unknown }>(name)!
+      store.set(name, { ...version, settings: strip(version.settings) })
+    }
+  })
+  step('the Feishu records', () => {
+    store.db.exec(`DELETE FROM kv WHERE key = 'feishu-chats' OR key LIKE 'feishu-history:%' OR key LIKE 'feishu-history-threads:%'
+      OR key LIKE 'feishu-source-link:%' OR key LIKE 'feishu-read:%' OR key LIKE 'thread-seen:%' OR key LIKE 'thread-initialized:%'`)
+  })
+  step('the tickets', () => {
+    for (const row of store.db.prepare('SELECT id, value FROM ticket').all()) {
+      const ticket = JSON.parse(String(row.value)) as Ticket
+      const channels = ticket.channels ?? []
+      if (!channels.some(channel => channel.source === 'feishu')) continue
+      store.tickets.save({ ...ticket, channels: channels.filter(channel => channel.source !== 'feishu') })
+    }
+  })
+  // A pending Feishu message can never be sent now; mark its receipt gone and drop the reply effect that would retry forever.
+  step('the Feishu receipts', () => {
+    const at = new Date().toISOString()
+    store.db.prepare(`UPDATE outbox SET value = json_set(value, '$.status', 'dropped', '$.dropped', json_object('at', ?, 'reason', 'channelGone'))
+      WHERE value ->> '$.status' = 'pending' AND value ->> '$.channel.source' = 'feishu'`).run(at)
+    store.db.prepare(`DELETE FROM effect WHERE kind = 'reply' AND key IN
+      (SELECT id FROM outbox WHERE value ->> '$.status' = 'dropped' AND value ->> '$.channel.source' = 'feishu')`).run()
+  })
+}
+/**
+ * A schema 12 database has one execution directory and one prepare command for every Ticket. Schema 13 keeps them on a
+ * default Project, and gives every existing Ticket that Project, so each Ticket keeps resolving its roots and commands.
+ */
+export function migrateTo13(store: Store): void {
+  step('the settings', () => {
+    const current = store.get<unknown>('settings')
+    if (current !== undefined) store.set('settings', withProjects(current))
+    for (const name of store.keys('settings-version:')) {
+      const version = store.get<{ settings: unknown }>(name)!
+      store.set(name, { ...version, settings: withProjects(version.settings) })
+    }
+  })
+  step('the tickets', () => {
+    for (const row of store.db.prepare('SELECT id, value FROM ticket').all()) {
+      const ticket = JSON.parse(String(row.value)) as Ticket
+      if (ticket.project !== undefined) continue
+      store.tickets.save({ ...ticket, project: 'default' })
+    }
+  })
+}
+
 /**
  * Normalize trigger and thread timestamps to fixed-width millisecond ISO strings so lexicographical text order matches
  * chronological order (GitHub wrote whole seconds like `…:00Z`, which sorted after `…:00.001Z`).
@@ -179,7 +255,7 @@ function settingsAsVersions(store: Store): void {
 /** Settings save origin names recorded by versions before schema 11, mapped to current `SettingsOrigin` values. */
 const ORIGINS: Readonly<Record<string, SettingsOrigin>> = { web: 'panel', 'orchestrator-tool': 'tool', 'policy-sync': 'sync', 'member-sync': 'sync' }
 /** Source kinds removed from dsh-superagent; the unified `github` Source now ingests Issues via notifications. */
-const REMOVED_SOURCES: readonly string[] = ['github-issue']
+const REMOVED_SOURCES: readonly string[] = ['github-issue', 'feishu']
 /**
  * Upgrade current and historical settings records to the schema 11 structure: strip removed source kinds from active
  * settings while keeping them in historical revisions and mapping historical origin names.
@@ -204,38 +280,42 @@ interface Member { name?: string; feishuId?: string; github?: string }
  */
 export function migrateSettings(value: unknown): unknown {
   if (!isObject(value)) return value
-  if (!('members' in value || 'allowedChats' in value || 'admission' in value)) return withoutRemovedFields(value)
+  if (!('members' in value || 'allowedChats' in value || 'admission' in value)) return withProjects(withoutRemovedFields(value))
   const old = value as { models?: { orchestrator?: unknown; worker?: unknown }; paused?: boolean; allowedChats?: string[]; members?: unknown[];
     allowDirectMessages?: boolean; pollSeconds?: number; maxWorkers?: number; admission?: { mode?: string; chats?: string[]; timeoutSeconds?: number; rules?: unknown[] } }
-  const chats = new Map<string, 'mentions' | 'all'>()
-  for (const chatId of old.allowedChats ?? []) chats.set(chatId, 'mentions')
-  // Observed chats were active only when admission was enabled.
-  if (old.admission?.mode !== 'off') for (const chatId of old.admission?.chats ?? []) chats.set(chatId, 'all')
-  const feishu = { chats: [...chats].map(([chatId, listen]) => ({ chatId, listen })), directMessages: old.allowDirectMessages ?? true }
-  return withoutRemovedFields({
-    sources: { feishu: { enabled: true, config: feishu }, github: { enabled: true, config: { pollSeconds: old.pollSeconds ?? 60 } } },
+  return withProjects(withoutRemovedFields({
+    sources: { github: { enabled: true, config: { pollSeconds: old.pollSeconds ?? 60 } } },
     policy: { ...(old.members ? { members: old.members } : {}), ...(old.admission?.rules ? { rules: old.admission.rules } : {}) },
     eval: { ...(old.admission?.mode ? { mode: old.admission.mode } : {}), ...(old.admission?.timeoutSeconds ? { timeoutSeconds: old.admission.timeoutSeconds } : {}),
       model: old.models?.orchestrator ?? null },
     executor: { model: old.models?.worker ?? null, ...(old.maxWorkers ? { maxWorkers: old.maxWorkers } : {}), paused: old.paused ?? false },
-  })
+  }))
+}
+/**
+ * Move the Executor's execution directory and prepare command onto a default Project. The old directory was both where
+ * the prepare command ran and where Ticket directories were created, so it becomes the Project's two roots.
+ */
+function withProjects(value: unknown): unknown {
+  if (!isObject(value) || Array.isArray(value.projects)) return value
+  const executor = isObject(value.executor) ? value.executor : undefined
+  const { directory, prepare, ...kept } = executor ?? {}
+  const moved = { ...(typeof directory === 'string' && directory ? { repoRoot: directory, executionRoot: directory } : {}),
+    ...(typeof prepare === 'string' && prepare ? { prepare } : {}) }
+  return { ...value, ...(executor ? { executor: kept } : {}), projects: [{ id: 'default', ...moved }] }
 }
 function withoutRemovedFields(value: Stored): Stored {
   const { executor, policy, sources, ...rest } = value as { executor?: Stored; policy?: Stored; sources?: Record<string, Stored> }
   // `paused` is now a top-level setting rather than a field on `executor`.
   const { reviewer: _reviewer, visualReviewer: _visualReviewer, branchPrefix: _branchPrefix, paused, ...kept } = executor ?? {}
-  const { members, memberChat, autoMergeLineLimit: _limit, rules: storedRules, ...policyRest } = policy ?? {}
+  const { members, memberChat: _memberChat, autoMergeLineLimit: _limit, rules: storedRules, ...policyRest } = policy ?? {}
   const rules = Array.isArray(storedRules) ? storedRules.map((rule: unknown) => { if (!isObject(rule)) return rule; const { visual: _visual, ...fields } = rule; return fields })
     : storedRules
   const people = Array.isArray(members) ? members as Member[] : undefined
-  const parts = people ? {
-    feishu: { allowed: people.filter(member => member.feishuId).map(member => ({ id: member.feishuId!, ...(member.name ? { name: member.name } : {}) })),
-      ...(memberChat ? { syncChat: memberChat } : {}) },
-    github: { allowed: people.filter(member => member.github).map(member => ({ id: member.github! })) },
-  } : undefined
+  const parts = people ? { github: { allowed: people.filter(member => member.github).map(member => ({ id: member.github! })) } } : undefined
   // The GitHub Source no longer configures a dedicated merge account; auto-merge policy now lives in prompts.
   const withoutMerge = (id: string, config: unknown) => { if (id !== 'github' || !isObject(config)) return config; const { mergeCli: _mergeCli, ...fields } = config; return fields }
-  const instances = sources ? Object.fromEntries(Object.entries(sources).map(([id, instance]) => {
+  // The Feishu Source is gone; a stored instance of it carries nothing forward.
+  const instances = sources ? Object.fromEntries(Object.entries(sources).filter(([id]) => id !== 'feishu').map(([id, instance]) => {
     const { authority: _authority, ...fields } = instance
     return [id, 'config' in fields ? { ...fields, config: withoutMerge(id, fields.config) } : fields]
   })) : undefined
@@ -517,56 +597,11 @@ function backfillThreadTimes(store: Store): void {
   }
 }
 
-/** Upgrade stored source state (Feishu topics, direct-chat flags, thread links, GitHub cursors, and pending assessments) to schema 11. */
+/** Upgrade stored source state (thread links, GitHub cursors, and pending assessments) to schema 11. */
 function migrateSourceRecords(store: Store): void {
-  feishuTopics(store)
-  feishuDirectAddresses(store)
-  feishuThreadLinks(store)
   issueSourceRecords(store)
   githubCursors(store)
   assessmentTriggers(store)
-}
-/** Convert legacy Feishu topic ID arrays into maps keyed by topic ID with the chat's last recovery timestamp. */
-function feishuTopics(store: Store): void {
-  for (const name of store.keys(KV.feishu.topics)) {
-    const topics: unknown = store.get(name)
-    if (!Array.isArray(topics)) continue
-    const seen = store.get(KV.feishu.history(name.slice(KV.feishu.topics.prefix.length))) ?? new Date().toISOString()
-    store.set(name, Object.fromEntries(topics.map(id => [String(id), seen])))
-  }
-}
-/**
- * Backfill `direct: 'true'` onto Feishu channel addresses from `KV.feishu.chats`, because Feishu `oc_` chat IDs do not
- * distinguish direct messages from group chats on their own.
- */
-function feishuDirectAddresses(store: Store): void {
-  const chats = store.get(KV.feishu.chats) ?? {}
-  const direct = (channel: unknown): channel is ChannelRef => isObject(channel) && channel.source === 'feishu' && isObject(channel.address)
-    && chats[String(channel.address.chatId)] === true && channel.address.direct === undefined
-  const marked = (channel: ChannelRef): ChannelRef => direct(channel)
-    ? { ...channel, address: { ...channel.address, direct: 'true' } } : channel
-  for (const table of ['trigger', 'outbox'] as const) {
-    for (const row of store.db.prepare(`SELECT id, value FROM ${table} WHERE value ->> '$.channel.source' = 'feishu'`).all()) {
-      const value = JSON.parse(String(row.value)) as Stored
-      if (!direct(value.channel)) continue
-      const rewritten = JSON.stringify({ ...value, channel: marked(value.channel) })
-      store.db.prepare(`UPDATE ${table} SET value = ? WHERE id = ?`).run(rewritten, row.id!)
-    }
-  }
-  for (const row of store.db.prepare('SELECT id, value FROM ticket').all()) {
-    const ticket = JSON.parse(String(row.value)) as Ticket
-    if (ticket.channels.some(direct)) store.tickets.save({ ...ticket, channels: ticket.channels.map(marked) })
-  }
-}
-/** Backfill chat URLs onto Feishu threads created before threads stored their own URL, inferring the brand from existing trigger URLs. */
-function feishuThreadLinks(store: Store): void {
-  const lark = store.db.prepare(`SELECT 1 FROM trigger WHERE value ->> '$.source' = 'feishu'
-    AND value ->> '$.url' LIKE '%larksuite.com%' LIMIT 1`).get()
-  for (const thread of store.threads.list()) {
-    if (thread.ref.source !== 'feishu' || typeof thread.meta.url === 'string' || store.read.firstTrigger(thread.key)?.url) continue
-    const chatId = thread.ref.id.split(':')[0]
-    if (chatId) store.threads.save({ ...thread, meta: { ...thread.meta, url: feishuChatLink(lark ? 'lark' : 'feishu', chatId) } })
-  }
 }
 /**
  * Reassign triggers from the removed `github-issue` source to `github`, schedule a retry from the earliest waiting message

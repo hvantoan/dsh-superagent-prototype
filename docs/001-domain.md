@@ -65,18 +65,18 @@ The concepts above and their rules are reusable. The Source implementations, the
 
 | Part | In this repository |
 | --- | --- |
-| Source | Feishu: live events, history recovery, polling of subscribed topics. GitHub: notifications, subscribed Issues and pull requests, CI changes, pull requests merged or closed, and, where switched on, every new Issue, pull request and comment in the repository and the default branch's CI |
-| Policy | Assessment rules, and each Source's allowed list, its sync, its bot list and its admission table |
-| Executor | A DSH Executor Session and a directory per Ticket, in an execution environment whose variables the Executor and the Sources register |
-| Channel | Feishu topic replies, GitHub comments and review thread replies |
+| Source | GitHub: notifications, subscribed Issues and pull requests, CI changes, pull requests merged or closed, and, where switched on, every new Issue, pull request and comment in the repository and the default branch's CI |
+| Policy | Assessment rules, and each Source's allowed list, its bot list and its admission table |
+| Executor | A DSH Executor Session and a directory per Ticket, under its Project's roots, in an execution environment whose variables the Executor and the Sources register |
+| Channel | GitHub comments and review thread replies |
 
 ## Glossary
 
-A reference list of the terms this and the later documents use, with their Chinese names; the later documents explain the terms not introduced above. The panel shows one language at a time; its (?) button opens this glossary with both languages. The messages agents send to people on GitHub and Feishu use plain language, not these terms.
+A reference list of the terms this and the later documents use, with their Chinese names; the later documents explain the terms not introduced above. The panel shows one language at a time; its (?) button opens this glossary with both languages. The messages agents send to people on GitHub use plain language, not these terms.
 
 | Term | 中文 | Meaning |
 | --- | --- | --- |
-| Agent | 智能体 | The automated team member dsh-superagent runs, acting on Sources through identities such as a GitHub account and a Feishu bot |
+| Agent | 智能体 | The automated team member dsh-superagent runs, acting on Sources through an identity such as a GitHub account |
 | Main Session | 主 Session | The DSH Session that evaluates Triggers, accepts and dispatches Tickets, and replies; `orchestrator` in code and prompts |
 | Executor Session | 执行器 Session | The DSH Session an Executor runs for one Ticket; `worker` in code and prompts |
 | Source | 来源 | A stream of events: a kind that a plugin provides, plus one instance configuration |
@@ -91,7 +91,9 @@ A reference list of the terms this and the later documents use, with their Chine
 | Assessment | 研判 | The model's judgement during Eval |
 | Decision | 决定 | The result of Eval |
 | Mandate | 授权 | What an accept grants: strength, scope and the Policy version it relied on |
-| Ticket | 工单 | A unit of authorized work |
+| Ticket | 工单 | A unit of authorized work, belonging to one Project and optionally depending on other Tickets |
+| Project | 项目 | A settings row a Ticket works in: a repository root, a ticket directory root, prepare and test commands, and an optional worker model; the Executor model is the fallback |
+| Dependency | 依赖 | Another Ticket that must end `completed` or `merged` before this one's launch starts; any other end leaves it queued |
 | Assignment | 派工 | The binding of a Ticket to one Executor instance |
 | Subscription | 订阅 | The relation between a Ticket and a Thread |
 | Fan-out | 扇出 | Delivering Triggers of a subscribed Thread to a Ticket as context |

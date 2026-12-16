@@ -120,6 +120,8 @@ export type MandateBasis = Received & { sender?: string; rules?: string[] } & (
   | { via: 'listed'; addressed?: 'mention' | 'direct'; observation?: { mode?: AcceptMode }; authority?: string }
   /** A message of a bot on its Source's bot list: an inferred candidate at most, never an explicit request or a stop. */
   | { via: 'bot'; addressed?: 'mention' | 'direct'; observation: { mode: AcceptMode } }
+  /** A task the operator created in the panel: operator authority, which source policy cannot revoke. */
+  | { via: 'panel' }
 )
 
 /** Immutable authorization produced by an accept decision; execution is bounded by it and it never changes. */
@@ -175,7 +177,7 @@ export interface Thread {
   /** How many Evals of its queued Triggers expired in a row, each of which queued them again; a Decision clears it. */
   expired?: number
   /**
-   * Source-native attributes needed by channels or readers (for example a Feishu thread id). Its Source may also describe
+   * Source-native attributes needed by channels or readers (for example a pull request number). Its Source may also describe
    * the thread for people: `label`, a display name, and `facts`, a {@link ThreadFacts} map.
    */
   meta: Record<string, unknown>
@@ -214,6 +216,21 @@ export type AssignmentState = 'pending' | 'running' | 'ended'
  * ready (`ready`), a person must act to unblock or recover it (`blocked` or `failed`), or nothing is left to do (`dropped`).
  */
 export type ReportState = 'progress' | 'waiting' | 'ready' | 'blocked' | 'failed' | 'dropped'
+/** The result of running a Project's test command for a ready claim; `problem` names why it did not finish, such as a timeout. */
+export interface VerifyResult {
+  command: string
+  /** The exit code, or `null` when the command did not finish: it timed out, was stopped, or never ran. */
+  exit: number | null
+  durationMs: number
+  /** The redacted tail of its output, capped at 4000 characters. */
+  tail: string
+  at: string
+  problem?: string
+  /** The command could not prove the claim at all, such as an incomplete Project, so the report fails rather than blocks. */
+  failed?: true
+}
+/** A ready claim held until the Project's test command proves it. */
+export interface VerifyClaim { summary: string; answers?: string }
 /** Binding between a ticket and one executor instance. */
 export interface Assignment {
   id: string
@@ -222,7 +239,12 @@ export interface Assignment {
   startedAt?: string
   endedAt?: string
   endedReason?: string
-  report?: { state: ReportState; summary: string; at: string }
+  report?: { state: ReportState; summary: string; at: string; verify?: VerifyResult }
+  /** When its worker claimed ready, which the Project's test command is checking; a report clears it. */
+  verifyingAt?: string
+  /** Identifies that claim on the verify effect, so a result for a superseded claim is ignored. */
+  verifyToken?: string
+  verifyClaim?: VerifyClaim
   /** When Inputs last reached the worker; one at or after `report.at` means the worker has been busy with Inputs since that report. */
   deliveredAt?: string
   /**
@@ -278,6 +300,10 @@ export interface Ticket {
   id: string
   title: string
   decisionId: string
+  /** The project whose root, prepare and test commands, and model this ticket uses. */
+  project: string
+  /** Tickets that must finish successfully before this ticket launches. */
+  deps?: string[]
   mandate: Mandate
   /** The Channels of the messages it was accepted from, which its replies go to. */
   channels: ChannelRef[]
@@ -297,6 +323,10 @@ export interface Ticket {
   follows?: Follow[]
   /** People's questions the worker answered, whose answers the main Session may send. */
   answers?: string[]
+  /** Questions a worker asked the main Session, oldest first, each with the Assignment that asked it. */
+  questions?: { text: string; at: string; assignmentId: string }[]
+  /** Answers the main Session gave a worker, oldest first, each with the reason it recorded. */
+  orchestratorAnswers?: { text: string; reason: string; at: string }[]
   createdAt: string
   updatedAt: string
   /** The Triggers it was accepted from: the one that started it, and the batch its Eval held. */
@@ -318,6 +348,17 @@ export interface Execution { name: string; directory: string; assignment: string
 export const liveTicket = (ticket: Pick<Ticket, 'ended'>): boolean => !ticket.ended
 /** How a ticket ended. */
 export const ticketOutcome = (ticket: Pick<Ticket, 'ended'>): TicketOutcome | undefined => ticket.ended?.outcome
+/** A ticket's dependency ids; the field is read with a default so databases written before it existed stay readable. */
+export const depsOf = (ticket: Pick<Ticket, 'deps'>): readonly string[] => ticket.deps ?? []
+/** Outcomes that satisfy a dependent ticket. Anything else leaves it waiting, including a stopped or failed dependency. */
+const DEPENDENCY_DONE: readonly TicketOutcome[] = ['completed', 'merged']
+/** `ticket`'s dependency ids that have not finished successfully; a dependency that cannot be found counts as unfinished. */
+export function unmetDeps(ticket: Pick<Ticket, 'deps'>, get: (id: string) => Ticket | undefined): string[] {
+  return depsOf(ticket).filter(id => {
+    const dependency = get(id)
+    return !dependency?.ended || !DEPENDENCY_DONE.includes(dependency.ended.outcome)
+  })
+}
 export const runningAssignment = (ticket: Ticket): Assignment | undefined => ticket.assignments.find(assignment => assignment.state === 'running')
 /**
  * Whether a Trigger reached a ticket: it started the ticket, came to it as an Input, or is on a Thread the ticket subscribes

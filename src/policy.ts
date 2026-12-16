@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { ADMISSION_DEFAULTS, type Admission, type AdmissionCell, type AdmissionRow } from './admission.ts'
 import { key, type AssessmentOutcome, type Mandate, type Policy, type PolicyEffect, type SourceScope, type Strength, type Thread, type Ticket,
   type Trigger, type ActorRef, type GateResult } from './core/index.ts'
+import { UserError } from './core/errors.ts'
 import { sameName } from './infra/text.ts'
 import { WORKER_COMMANDS } from './infra/environment.ts'
 
@@ -87,14 +88,43 @@ export const EvalConfigSchema = z.object({
 }).strict()
 const CommandNameSchema = z.string().regex(/^[A-Za-z0-9._-]+$/).refine(name => name !== '.' && name !== '..', 'Not a command name')
   .refine(name => !WORKER_COMMANDS.includes(name), `${WORKER_COMMANDS.join(', ')} cannot be blocked`)
-/** Executor settings: worker model, concurrency, ticket directory root (empty defaults to `<stateDir>/work`), `prepare` command, and blocked commands. */
+/** Executor settings: worker model fallback, concurrency, and blocked commands. */
 export const ExecutorConfigSchema = z.object({
   model: RoleModelSchema.nullable().default(null),
   maxWorkers: z.number().int().min(LIMITS.maxWorkers.min).max(LIMITS.maxWorkers.max).default(3),
-  directory: z.string().trim().refine(path => path === '' || path.startsWith('/'), 'An absolute path, or empty for <stateDir>/work').default(''),
-  prepare: z.string().max(LIMITS.prepareCommand).default(''),
+  /** The RAM budget for workers in MB; 0 disables the estimate and leaves concurrency to `maxWorkers`. */
+  ramBudgetMb: z.number().int().min(LIMITS.ramBudgetMb.min).max(LIMITS.ramBudgetMb.max).default(0),
   blockedCommands: z.array(CommandNameSchema).default([]),
 }).strict()
+const AbsolutePathSchema = (empty: string) => z.string().trim()
+  .refine(path => path === '' || path.startsWith('/'), `An absolute path, or empty for ${empty}`).default('')
+/** A project: its own repository root, ticket directory root, prepare and test commands, and worker model. */
+export const ProjectSchema = z.object({
+  id: z.string().trim().regex(/^[a-z][a-z0-9-]*$/, 'A lowercase kebab-case id').max(64).default('default'),
+  enabled: z.boolean().default(true),
+  repoRoot: AbsolutePathSchema('<stateDir>/work'),
+  executionRoot: AbsolutePathSchema('<stateDir>/work/<id>'),
+  prepare: z.string().max(LIMITS.prepareCommand).default(''),
+  testCommand: z.string().max(LIMITS.prepareCommand).default(''),
+  /** The declared working-set estimate in MB, used until the sampler has enough samples; 0 disables the estimate. */
+  ramP90Mb: z.number().int().min(LIMITS.ramBudgetMb.min).max(LIMITS.ramBudgetMb.max).default(0),
+  model: RoleModelSchema.nullable().default(null),
+}).strict()
+export type Project = z.infer<typeof ProjectSchema>
+export const ProjectsSchema = z.array(ProjectSchema).min(1, 'At least one project is required')
+  .refine(projects => new Set(projects.map(project => project.id)).size === projects.length, 'Duplicate project ids')
+  .default(() => [ProjectSchema.parse({})])
+/** The project settings with `id`, or the first project for an empty id. */
+export function projectOf(settings: Pick<Settings, 'projects'>, id: string): Project {
+  const project = settings.projects.find(item => item.id === id) ?? (id === '' ? settings.projects[0] : undefined)
+  if (!project) throw new UserError('unknownProject', { project: id })
+  return project
+}
+/** Whether a project can launch tickets: it is enabled and has a test command, so the verify gate cannot fail open. */
+export const completeProject = (project: Pick<Project, 'enabled' | 'testCommand'>): boolean =>
+  project.enabled && project.testCommand.trim() !== ''
+/** The worker model of a project's tickets: the project's own, else the Executor-wide fallback. */
+export const projectModel = (settings: Settings, id: string) => projectOf(settings, id).model ?? settings.executor.model
 export const SourceInstanceSchema = z.object({ enabled: z.boolean().default(true), config: z.record(z.string(), z.unknown()).default({}) }).strict()
 export const SettingsSchema = z.object({
   paused: z.boolean().default(false),
@@ -102,9 +132,10 @@ export const SettingsSchema = z.object({
   policy: PolicyConfigSchema.default(() => PolicyConfigSchema.parse({})),
   eval: EvalConfigSchema.default(() => EvalConfigSchema.parse({})),
   executor: ExecutorConfigSchema.default(() => ExecutorConfigSchema.parse({})),
+  projects: ProjectsSchema,
 }).strict()
 export type Settings = z.infer<typeof SettingsSchema>
-export type SettingsBlock = 'policy' | 'eval' | 'executor' | `source:${string}`
+export type SettingsBlock = 'policy' | 'eval' | 'executor' | 'projects' | `source:${string}`
 export type SettingsSave = SettingsBlock | 'pause'
 export type SettingsOrigin = 'panel' | 'tool' | 'sync'
 
@@ -213,6 +244,8 @@ export function settingsPolicy(settings: Settings, sources: SourceScope): Policy
     revalidate(mandate: Mandate) {
       // Revalidation rules follow docs/002 (Eval path; Resume revalidates).
       const { basis } = mandate
+      // The operator created a panel task directly, so no Source setting can revoke it; a stop or the ticket's end does.
+      if (basis.via === 'panel') return true
       const { source } = basis
       const current = source && basis.scope ? listened(sources, source, basis.scope) : undefined
       if (current && !current.listened) return false
