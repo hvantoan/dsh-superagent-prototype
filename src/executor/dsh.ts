@@ -378,10 +378,10 @@ export class DshExecutor implements Executor {
   private async verifyQueued({ ticketId, assignmentId, token }: { ticketId: string; assignmentId: string; token?: string }): Promise<void> {
     const ticket = this.host.store.tickets.get(ticketId)
     const assignment = ticket?.assignments.find(item => item.id === assignmentId)
-    // The token names the claim this run proves; a newer claim or an ended Assignment leaves its own row to decide.
-    const claimToken = token ?? assignment?.verifyToken
+    // The token names the claim this run proves; a claim from before tokens existed is identified by its timestamp.
+    const claimToken = token ?? assignment?.verifyToken ?? assignment?.verifyingAt
     if (!ticket || !liveTicket(ticket) || assignment?.state === 'ended' || !assignment?.verifyClaim
-      || !claimToken || assignment.verifyToken !== claimToken) return
+      || !claimToken || (assignment.verifyToken ?? assignment.verifyingAt) !== claimToken) return
     const project = this.host.store.settings().projects.find(item => item.id === ticket.project)
     const directory = ticket.execution?.directory
     if (!project || !completeProject(project) || !directory) {
@@ -425,10 +425,10 @@ export class DshExecutor implements Executor {
         if (relay) this.host.sessions.relay(relay.id, relay.text)
       })
     } catch (error) {
-      // A claim's answers can stop being reachable during a long run; record the failure itself instead of rerunning the command.
+      // A claim's answers can stop being reachable during a long run; record and relay the failure instead of rerunning.
       if (this.host.closing()) throw error
-      this.host.engine.report(ticketId, { state: 'failed', summary: `Verification finished but could not be recorded: ${
-        redactSecrets(error instanceof Error ? error.message : String(error)).slice(0, 500)}` })
+      this.failed(ticketId, `Verification finished but could not be recorded: ${
+        redactSecrets(error instanceof Error ? error.message : String(error)).slice(0, 500)}`)
     }
   }
   /**

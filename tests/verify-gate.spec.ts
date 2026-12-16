@@ -82,10 +82,13 @@ describe('verify gate', () => {
     const id = await createTicket('while [ ! -f go ]; do sleep 0.1; done; exit 0')
     await ready(id)
     expect(latest(id).verifyClaim).toBeDefined()
-    h.ctx.emit('agent/status', { agent: h.agents.get(`worker-${id}`), status: 'idle' } as never)
+    const agent = h.agents.get(`worker-${id}`)!
+    agent.status = 'idle'
+    h.ctx.emit('agent/status', { agent, status: 'idle' } as never)
     // The turn-end handler runs outside the effect queue; give it a moment without waiting on the still-running command.
     await new Promise(resolve => setTimeout(resolve, 300))
-    // A turn that ended after a ready claim must not record a waiting report that supersedes the claim.
+    // The turn-end handler ran (it stamps idleAt), but a turn that ended after a ready claim must not record a waiting report.
+    expect(latest(id).idleAt).toBeDefined()
     expect(latest(id).report?.state).not.toBe('waiting')
     expect(latest(id).verifyClaim).toBeDefined()
     writeFileSync(join(ticketOf(id).execution!.directory, 'go'), '')
@@ -109,23 +112,29 @@ describe('verify gate', () => {
     expect(readFileSync(join(directory, 'n'), 'utf8').trim()).toBe('2')
   })
 
-  it('stops a verification still running when a person stops the ticket', async () => {
-    const id = await createTicket('while [ ! -f go ]; do sleep 0.1; done; exit 0')
+  it('stops a verification process tree still running when a person stops the ticket', async () => {
+    const id = await createTicket('sleep 30 & echo $! > child.pid; wait')
     await ready(id)
+    const directory = ticketOf(id).execution!.directory
     const pidFile = join(h.directory, 'verify', `${latest(id).id}.pid`)
-    for (let tries = 0; tries < 300 && !existsSync(pidFile); tries++) await new Promise(resolve => setTimeout(resolve, 10))
+    const childFile = join(directory, 'child.pid')
+    for (let tries = 0; tries < 300 && !(existsSync(pidFile) && existsSync(childFile)); tries++) await new Promise(resolve => setTimeout(resolve, 10))
     const pid = Number(readFileSync(pidFile, 'utf8').trim())
+    const childPid = Number(readFileSync(childFile, 'utf8').trim())
     expect(pid).toBeGreaterThan(0)
+    expect(childPid).toBeGreaterThan(0)
     const { status } = await h.api('POST', `tickets/${id}/stop`)
     expect(status).toBe(200)
     await h.runtime.idle()
     expect(ticketOf(id).ended?.outcome).toBe('stopped')
     expect(h.runtime.effects.pending('verify')).toBe(false)
-    for (let tries = 0; tries < 200; tries++) {
-      try { process.kill(pid, 0) } catch { break }
-      await new Promise(resolve => setTimeout(resolve, 10))
+    for (const target of [pid, childPid]) {
+      for (let tries = 0; tries < 200; tries++) {
+        try { process.kill(target, 0) } catch { break }
+        await new Promise(resolve => setTimeout(resolve, 10))
+      }
+      expect(() => process.kill(target, 0)).toThrow()
     }
-    expect(() => process.kill(pid, 0)).toThrow()
   })
 
   it('records a failed verification when the test command cannot start', async () => {

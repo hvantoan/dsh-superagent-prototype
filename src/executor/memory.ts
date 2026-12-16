@@ -88,7 +88,7 @@ interface SamplerOptions {
   intervalMs?: number
   /** Receives a failed sample tick; the host records it, because an unhandled rejection here would stop the host. */
   onError?: (error: unknown) => void
-  /** Called after a tick records samples, so the host can clear a reported sample failure. */
+  /** Called after a tick succeeds, including one with nothing to read, so the host can clear a reported sample failure. */
   onSample?: () => void
   /** Reads the process tree's RSS in MB; replaced in tests. */
   rss?: () => Promise<number>
@@ -123,9 +123,10 @@ export class MemorySampler {
   }
   private async sample(): Promise<void> {
     const projects = [...new Set(this.options.running())]
-    if (!projects.length) return
+    // An idle host has nothing to read, so its tick succeeds and clears a failure reported while workers ran.
+    if (!projects.length) { this.options.onSample?.(); return }
     const rss = await (this.options.rss ?? processTreeRssMb)()
-    if (rss <= 0) return
+    if (rss <= 0) { this.options.onSample?.(); return }
     const share = Math.round(rss / projects.length)
     for (const project of projects) {
       const samples = [...this.samplesOf(project), share].slice(-SAMPLE_LIMIT)
