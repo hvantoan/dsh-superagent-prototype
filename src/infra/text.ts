@@ -18,3 +18,14 @@ export const fill = (template: string, values: Record<string, string>): string =
 /** Case-insensitive comparison for GitHub logins and repository names. */
 export const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
 export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const CREDENTIAL_VALUE = /\b(\w*(?:token|secret|password|passwd|api[_-]?key|credential)\w*)\s*[:=]\s*("[^"]*"|'[^']*'|[^\s,;]+)/gi
+const BEARER = /\b(Bearer)\s+[\w.~+/=-]+/gi
+const URL_USERINFO = /(\b[a-z][\w+.-]*:\/\/)[^\s/@]+@/gi
+/**
+ * Masks credential-shaped values, bearer tokens and URL userinfo in untrusted output before it is stored, shown or relayed.
+ * This is defense in depth, not a guarantee: anything a command prints in an unexpected shape stays visible.
+ */
+export const redactSecrets = (text: string): string => text
+  .replace(URL_USERINFO, '$1[redacted]@')
+  .replace(BEARER, '$1 [redacted]')
+  .replace(CREDENTIAL_VALUE, '$1=[redacted]')

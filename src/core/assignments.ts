@@ -1,8 +1,9 @@
 /** What the Executor and its workers report about the Assignments that run tickets. */
+import { randomUUID } from 'node:crypto'
 import { key } from './ids.ts'
 import { UserError } from './errors.ts'
 import { latestAssignment, liveTicket, runningAssignment } from './model.ts'
-import type { ReportState, Ticket } from './model.ts'
+import type { Assignment, ReportState, Ticket, VerifyResult } from './model.ts'
 import { EnginePart, type EngineOptions } from './part.ts'
 import type { Replies } from './replies.ts'
 import { automatic, type Tickets } from './tickets.ts'
@@ -19,6 +20,12 @@ export interface WorkerReport {
   answers?: string
 }
 const RECOVERY_NOTE = 'The host restarted during this ticket. Inspect the current worktree, git history and GitHub state before continuing. Do not repeat an already completed external operation. Finish the original assignment and report its status.'
+/** One line naming the command and why the ready claim did not pass; the output tail stays in the report's `verify`. */
+function verifySummary(result: VerifyResult): string {
+  const ran = `The test command ${JSON.stringify(result.command)}`
+  const why = result.problem ?? (result.exit === null ? 'did not finish' : `exited with ${result.exit}`)
+  return `${ran} ${why} after ${(result.durationMs / 1000).toFixed(1)}s; the ready claim is ${result.failed ? 'failed' : 'blocked'}.`
+}
 
 /**
  * Assignments records what the Executor and its workers report about the Assignments that run tickets: one started, Inputs
@@ -86,30 +93,74 @@ export class Assignments extends EnginePart {
     if (!ticket || !running) return
     const report = running.report
     const busy = !!running.deliveredAt && !!report && running.deliveredAt >= report.at
-    const settled = !!report && ['waiting', 'ready', 'blocked', 'failed'].includes(report.state) && !busy
+    // A ready claim waiting for the test command keeps its worker turn; the durable `verify` effect finishes it after a restart.
+    const verifying = !!running.verifyClaim
+    const settled = verifying || (!!report && ['waiting', 'ready', 'blocked', 'failed'].includes(report.state) && !busy)
     if (!settled) this.tickets.restart(ticket, running, 'hostRestarted', RECOVERY_NOTE)
     else if (ticket.undelivered.length) this.options.executor.deliver(ticket, running)
   }
   /**
+   * Holds a worker's ready claim instead of recording it: the Project's test command proves it through `verifyFinished`.
+   * @throws UserError as `report` does, since the claim carries the same question and answer references.
+   */
+  claim(ticketId: string, report: WorkerReport): Ticket {
+    if (report.state !== 'ready') throw new Error('Only a ready report is verified')
+    const ticket = this.require(ticketId)
+    if (!liveTicket(ticket)) throw new UserError('ticketEnded')
+    this.checked(ticket, report)
+    const assignment = this.target(ticket)
+    const at = this.now()
+    assignment.verifyClaim = { summary: report.summary, ...(report.answers ? { answers: report.answers } : {}) }
+    assignment.verifyingAt = at
+    assignment.verifyToken = randomUUID()
+    ticket.updatedAt = at
+    this.repo.tickets.save(ticket)
+    this.options.executor.requestVerify(ticket, assignment)
+    return ticket
+  }
+  /**
+   * Records a claim's test result: exit 0 becomes the `ready` report it claimed, and any other result becomes `blocked` with
+   * the command and its tail (or `failed` when the command could not run at all). A repeated call for the same Assignment
+   * after the claim is cleared does nothing, so a crash after recording never reports twice.
+   * @returns the ticket and the report it recorded, for relaying to the main Session.
+   */
+  verifyFinished(ticketId: string, assignmentId: string, token: string, result: VerifyResult): { ticket: Ticket; report: WorkerReport } | undefined {
+    const ticket = this.require(ticketId)
+    if (!liveTicket(ticket)) return undefined
+    const assignment = ticket.assignments.find(item => item.id === assignmentId)
+    const claim = assignment?.verifyClaim
+    if (!assignment || assignment.state === 'ended' || !claim) return undefined
+    // A claim made before tokens existed is identified by its timestamp; its queued row proves it after an upgrade.
+    if ((assignment.verifyToken ?? assignment.verifyingAt) !== token) return undefined
+    const report: WorkerReport = result.exit === 0 && !result.problem && !result.failed
+      ? { state: 'ready', summary: claim.summary, ...(claim.answers ? { answers: claim.answers } : {}) }
+      : { state: result.failed ? 'failed' : 'blocked', summary: verifySummary(result) }
+    const updated = this.report(ticketId, report)
+    const finished = updated.assignments.find(item => item.id === assignmentId)
+    if (finished) {
+      delete finished.verifyClaim
+      delete finished.verifyingAt
+      delete finished.verifyToken
+      if (finished.report) finished.report.verify = result
+      this.repo.tickets.save(updated)
+    }
+    return { ticket: updated, report }
+  }
+  /**
    * Records a worker status report on an open ticket's current assignment, updating `attention`, `answers`, held automated
    * inputs, and ending the ticket when `dropped` or when `ready` and not waiting on followed threads (`followsDone`).
+   * A report that arrives while its ready claim's test command still runs supersedes the claim, so the stale result is ignored.
    * @throws UserError for an unknown or ended ticket, an ended assignment, a question combined with a ready result or answer,
    * or a question/answer referencing a non-human or unreached trigger.
    */
   report(ticketId: string, report: WorkerReport): Ticket {
     const ticket = this.require(ticketId)
     if (!liveTicket(ticket)) throw new UserError('ticketEnded')
-    if (report.question && (report.state === 'ready' || report.answers)) throw new UserError('questionWithResult')
-    if (report.askedBy && !report.question) throw new UserError('askerWithoutQuestion')
-    const person = (id: string, channel: boolean) => {
-      const trigger = this.repo.triggers.get(id)
-      return !!trigger?.human && (!channel || !!trigger.channel) && this.reaches(ticket, trigger, false)
-    }
-    if (report.askedBy && !person(report.askedBy, true)) throw new UserError('notAsker')
-    if (report.answers && !person(report.answers, false)) throw new UserError('notAnswerable')
-    const assignment = runningAssignment(ticket) ?? latestAssignment(ticket)
-    if (!assignment) throw new UserError('unknownAssignment')
-    if (assignment.state === 'ended') throw new UserError('assignmentEnded')
+    this.checked(ticket, report)
+    const assignment = this.target(ticket)
+    delete assignment.verifyClaim
+    delete assignment.verifyingAt
+    delete assignment.verifyToken
     const at = this.now()
     const previous = ticket.attention
     const ask = (question: string) => ({ id: key('attention', ticketId, question, at), question, ...(report.askedBy ? { triggerId: report.askedBy } : {}) })
@@ -131,6 +182,32 @@ export class Assignments extends EnginePart {
     const outcome = report.state === 'dropped' ? this.tickets.followsDone(ticket)?.outcome ?? 'dropped' : report.state === 'ready' ? ready : undefined
     if (outcome) this.tickets.end(ticketId, 'executor', outcome, at)
     return this.require(ticketId)
+  }
+  /**
+   * Ask a person the question the main Session cannot answer within the brief, through the same attention path a worker's
+   * own question uses; the reason is recorded as the Assignment's progress summary. No relay is sent back to the main Session.
+   * @throws UserError as `report` does.
+   */
+  escalate(ticketId: string, question: string, reason: string): Ticket {
+    return this.report(ticketId, { state: 'progress', summary: reason, question })
+  }
+  /** Refuses a report whose question and answer references do not hold for this ticket. */
+  private checked(ticket: Ticket, report: WorkerReport): void {
+    if (report.question && (report.state === 'ready' || report.answers)) throw new UserError('questionWithResult')
+    if (report.askedBy && !report.question) throw new UserError('askerWithoutQuestion')
+    const person = (id: string, channel: boolean) => {
+      const trigger = this.repo.triggers.get(id)
+      return !!trigger?.human && (!channel || !!trigger.channel) && this.reaches(ticket, trigger, false)
+    }
+    if (report.askedBy && !person(report.askedBy, true)) throw new UserError('notAsker')
+    if (report.answers && !person(report.answers, false)) throw new UserError('notAnswerable')
+  }
+  /** The open assignment a report lands on: the running one, else the latest. */
+  private target(ticket: Ticket): Assignment {
+    const assignment = runningAssignment(ticket) ?? latestAssignment(ticket)
+    if (!assignment) throw new UserError('unknownAssignment')
+    if (assignment.state === 'ended') throw new UserError('assignmentEnded')
+    return assignment
   }
   /** The ticket, while it is open and `assignmentId` runs it. */
   private running(ticketId: string, assignmentId: string): Ticket | undefined {

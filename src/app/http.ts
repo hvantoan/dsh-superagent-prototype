@@ -8,7 +8,9 @@ import { sourceSkills } from './context.ts'
 import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
 import { PromptConflict, SKILL_NAME, SKILL_PREFIX, TEAM_SECTIONS, builtInBase, builtInParts, defaultPrompts, savePrompts, type Prompts }
   from './prompts.ts'
-import { policyVersion } from '../policy.ts'
+import { completeProject, policyVersion, projectOf } from '../policy.ts'
+import { LIMITS } from '../limits.ts'
+import { WorktreeNameSchema } from './assessment.ts'
 import { SettingsConflict, type Settings } from './settings.ts'
 import { SetupError, type SetupProblem } from '../setup.ts'
 import { UserError, type EngineForPeople, type Ticket } from '../core/index.ts'
@@ -30,8 +32,6 @@ import { executorLoad, ticketDetail, ticketList } from './views/tickets.ts'
 
 export interface HttpHost {
   readonly store: Store
-  /** Feishu message links resolved since startup, used by search to match AppLink URLs. */
-  readonly sourceLinks: Pick<TextCache, 'entries'>
   readonly sources: SourceRegistry
   readonly prompts: Pick<Prompts, 'current' | 'version' | 'history' | 'preview' | 'save' | 'defaultChanged'>
   readonly sessions: Pick<Sessions, 'status' | 'notify' | 'delivery'>
@@ -46,7 +46,6 @@ export interface HttpHost {
   /** Resolved deployment; throws if read while waiting for setup (`!configured()`). */
   readonly deployment: Deployment
   readonly setupProblem?: SetupProblem | undefined
-  readonly feishuProblem?: SetupProblem | undefined
   configured(): boolean
   links(): LinkTarget
   ticketEnvironment(ticket: Ticket): Variable[]
@@ -97,8 +96,8 @@ function machineView({ stateDir, promptMaxChars, admissionContextMaxPages, admis
 function setupView(runtime: HttpHost) {
   const resolved = runtime.configured() ? runtime.deployment : undefined
   return {
-    machine: machineView(runtime.machine), problem: runtime.setupProblem ?? null, feishuProblem: runtime.feishuProblem ?? null,
-    accounts: resolved ? { repository: resolved.repository, agent: resolved.github.login, feishu: resolved.feishu ? { appId: resolved.feishu.appId, brand: resolved.feishu.brand, botId: resolved.feishu.botId, name: resolved.feishu.name } : null } : null,
+    machine: machineView(runtime.machine), problem: runtime.setupProblem ?? null,
+    accounts: resolved ? { repository: resolved.repository, agent: resolved.github.login } : null,
   }
 }
 /** Build the `/orchestrator/api/state` response consumed by the management panel and `scripts/dsh-superagent status` (`docs/006-deployment.md`). */
@@ -110,7 +109,7 @@ export function stateView(runtime: HttpHost) {
 }
 const views = (runtime: HttpHost): ViewHost => ({ store: runtime.store, sources: runtime.sources, links: runtime.links() })
 const setupState = (runtime: HttpHost): SetupState => ({ deployment: runtime.configured() ? runtime.deployment : undefined,
-  problem: runtime.setupProblem, feishuProblem: runtime.feishuProblem })
+  problem: runtime.setupProblem })
 export type StateView = ReturnType<typeof stateView>
 /** Builds a ticket's detail view; `environment` is empty while waiting for setup because it requires the resolved deployment. */
 function ticketPage(runtime: HttpHost, id: string) {
@@ -145,8 +144,20 @@ const DecisionsQuery = z.object({ kind: z.string().default(''), window: z.litera
 const count = z.coerce.number().int().nonnegative()
 const PromptsQuery = z.object({ revision: count.optional(), offset: count.default(0) })
 const SourceBlock = z.templateLiteral(['source:', z.string().regex(/^[a-z][a-z0-9-]*$/)])
-const SettingsBlockSchema = z.union([z.enum(['policy', 'eval', 'executor']), SourceBlock])
+const SettingsBlockSchema = z.union([z.enum(['policy', 'eval', 'executor', 'projects']), SourceBlock])
 const SaveRequest = z.object({ value: z.unknown(), revision: z.number().int().nonnegative() })
+const TaskRequest = z.object({ title: z.string().trim().min(1).max(LIMITS.taskTitle),
+  brief: z.string().trim().min(1).max(LIMITS.taskBrief), name: z.string().trim().max(LIMITS.taskName).optional(),
+  project: z.string().trim().max(64).optional(), deps: z.array(z.string().trim().min(1).max(200)).max(50).optional() }).strict()
+/** Derive a worktree name from a panel title: lowercase ASCII words, dropping trailing words until it fits. */
+function derivedWorktreeName(title: string): string | undefined {
+  const words = title.toLowerCase().replaceAll(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 4)
+  for (let count = words.length; count > 0; count--) {
+    const name = words.slice(0, count).join('-')
+    if (WorktreeNameSchema.safeParse(name).success) return name
+  }
+  return undefined
+}
 
 function routes(runtime: HttpHost): Routes {
   const { store } = runtime
@@ -155,8 +166,8 @@ function routes(runtime: HttpHost): Routes {
   return {
     'GET state': () => stateView(runtime),
     'GET overview': () => overview(views(runtime), runtime.health, policyVersion(store.settings()),
-      executorLoad(store, runtime.executor.activeCount()), runtime.setupProblem ?? runtime.feishuProblem),
-    'GET search': ({ query }) => search(views(runtime), query.q ?? '', runtime.sourceLinks),
+      executorLoad(store, runtime.executor.activeCount()), runtime.setupProblem),
+    'GET search': ({ query }) => search(views(runtime), query.q ?? ''),
     'GET sources': () => sourcesStatus(views(runtime), runtime.health, setupState(runtime)),
     'GET settings': () => settingsView(store, runtime.sources, runtime.health, setupState(runtime), runtime.machine.stateDir),
     'POST sources/:id/labels': ({ params }) => runtime.settings.refreshLabels(params.id),
@@ -190,6 +201,19 @@ function routes(runtime: HttpHost): Routes {
       return ticketList(views(runtime), state, offset, limit)
     },
     'GET tickets/:id': ({ params }) => ticketPage(runtime, params.id),
+    'POST tickets': async ({ body }) => {
+      const request = TaskRequest.parse(await body())
+      const name = request.name ? WorktreeNameSchema.parse(request.name) : derivedWorktreeName(request.title)
+      if (!name) throw new RouteError(400, 'A task name is required: the title has no short English name to derive, so give one as 1–4 lowercase kebab-case words')
+      const project = projectOf(store.settings(), request.project ?? '')
+      if (!completeProject(project)) throw new UserError('projectIncomplete', { project: project.id })
+      return { id: runtime.engine.createFromPanel({ title: request.title, brief: request.brief, name, project: project.id,
+        ...request.deps?.length ? { deps: request.deps } : {} }).id }
+    },
+    'POST tickets/:id/deps': async ({ params, body }) => {
+      const { deps } = z.object({ deps: z.array(z.string().trim().min(1).max(200)).max(50) }).strict().parse(await body())
+      return { deps: runtime.engine.setDeps(ticket(params.id), deps).deps ?? [] }
+    },
     'POST tickets/:id/retry': ({ params }) => { const id = ticket(params.id); runtime.engine.retryTicket(id); return { retried: true } },
     'POST tickets/:id/stop': ({ params }) => { const id = ticket(params.id); runtime.engine.stopTicket(id); return { stopped: true } },
     'POST executor/pause': async ({ body }) => runtime.settings.pause(z.object({ paused: z.boolean() }).parse(await body()).paused, 'panel'),
