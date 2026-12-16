@@ -64,6 +64,20 @@ describe('verify gate', () => {
     expect(h.runtime.effects.pending('verify')).toBe(false)
   })
 
+  it('ignores a test result for a claim a later report superseded', async () => {
+    const id = await createTicket('exit 0')
+    await pause()
+    await ready(id)
+    expect(latest(id).verifyClaim).toMatchObject({ summary: 'The work is done' })
+    await h.runTool(`worker-${id}`, 'orchestrator_report', { state: 'progress', summary: 'Still checking the edge cases' })
+    expect(latest(id).verifyClaim).toBeUndefined()
+    expect(latest(id).verifyingAt).toBeUndefined()
+    await resume()
+    await h.runtime.idle()
+    expect(latest(id).report).toMatchObject({ state: 'progress', summary: 'Still checking the edge cases' })
+    expect(ticketOf(id).ended).toBeUndefined()
+  })
+
   it('blocks the claim when the command exits non-zero, naming it and keeping its output', async () => {
     const id = await ticket('echo boom >&2; exit 1')
     await h.runtime.idle()

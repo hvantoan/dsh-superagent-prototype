@@ -144,6 +144,7 @@ export class Assignments extends EnginePart {
   /**
    * Records a worker status report on an open ticket's current assignment, updating `attention`, `answers`, held automated
    * inputs, and ending the ticket when `dropped` or when `ready` and not waiting on followed threads (`followsDone`).
+   * A report that arrives while its ready claim's test command still runs supersedes the claim, so the stale result is ignored.
    * @throws UserError for an unknown or ended ticket, an ended assignment, a question combined with a ready result or answer,
    * or a question/answer referencing a non-human or unreached trigger.
    */
@@ -152,6 +153,8 @@ export class Assignments extends EnginePart {
     if (!liveTicket(ticket)) throw new UserError('ticketEnded')
     this.checked(ticket, report)
     const assignment = this.target(ticket)
+    delete assignment.verifyClaim
+    delete assignment.verifyingAt
     const at = this.now()
     const previous = ticket.attention
     const ask = (question: string) => ({ id: key('attention', ticketId, question, at), question, ...(report.askedBy ? { triggerId: report.askedBy } : {}) })

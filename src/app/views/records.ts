@@ -36,6 +36,8 @@ export function ownersOf(store: Pick<Store, 'tickets' | 'threads' | 'triggers'>)
 /** One request's reads, each read once: the Threads each Ticket subscribes to, the rules by id, and the senders' names. */
 export interface Snapshot extends ViewHost {
   threadsOf(ticketId: string): Thread[]
+  /** Every Ticket, read once per view and shared by `ticketSummary` for dependency stages. */
+  tickets(): readonly Ticket[]
   /** Current rule name, falling back to `id` once a rule has been removed. */
   rule(id: string): { id: string; name: string }
   /** Resolves sender display name from policy allowlists/bot lists, falling back to the Source kind's unnamed label or raw id. */
@@ -55,6 +57,7 @@ export function snapshot(host: ViewHost): Snapshot {
     return subscribed.get(ticketId) ?? []
   }
   const settings = store.settings()
+  let tickets: Ticket[] | undefined
   const rules = new Map(settings.policy.rules.map(rule => [rule.id, rule.name]))
   const named = (name: string) => ({ zh: name, en: name })
   const actor = ({ source, id }: ActorRef, human?: boolean): ActorView => {
@@ -64,7 +67,7 @@ export function snapshot(host: ViewHost): Snapshot {
     const unnamed = sources.kind(source)?.policy?.unnamed
     return { source, id, name: unnamed ? human === false ? unnamed.bot : unnamed.person : named(id) }
   }
-  return { ...host, threadsOf, rule: id => ({ id, name: rules.get(id) ?? id }), actor, owners: ownersOf(store) }
+  return { ...host, threadsOf, tickets: () => tickets ??= store.tickets.list(), rule: id => ({ id, name: rules.get(id) ?? id }), actor, owners: ownersOf(store) }
 }
 
 /**
@@ -138,7 +141,7 @@ export function threadFacts(store: Store, thread: Thread) {
   return { key: thread.key, source: thread.ref.source, title: threadTitle(store, thread), ...url ? { url } : {}, facts: (thread.meta.facts ?? {}) as ThreadFacts }
 }
 export type ThreadFactsView = ReturnType<typeof threadFacts>
-export const ticketLine = (view: Snapshot, ticket: Ticket) => ({ ...ticketSummary(ticket, view.store.tickets.list()),
+export const ticketLine = (view: Snapshot, ticket: Ticket) => ({ ...ticketSummary(ticket, view.tickets()),
   threads: view.threadsOf(ticket.id).map(thread => threadFacts(view.store, thread)) })
 export function threadTitle(store: Pick<Store, 'read'>, thread: Thread): string {
   const label = attribute(thread.meta.label)

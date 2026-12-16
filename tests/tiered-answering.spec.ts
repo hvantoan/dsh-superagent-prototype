@@ -16,10 +16,10 @@ const comment = (id: string, text: string) => commentTrigger({
 }, { number: Number(id), isPr: true }, 'conversation', 'agent-bot')
 const ticketOf = (id: string) => h.runtime.store.tickets.get(id)!
 const prompt = (name: string) => readFileSync(new URL(`../prompts/${name}`, import.meta.url), 'utf8')
-const notices = () => h.agents.get(h.runtime.masterId)!.inject.mock.calls.map(([message]) => JSON.stringify(message))
+const asked = () => h.relays(h.runtime.masterId).filter(item => item.kind === 'ticket_asked')
 
 describe('tiered answering', () => {
-  it('records a worker\'s question on the ticket and tells the main Session, without asking a person', async () => {
+  it('records a worker\'s question on the ticket and wakes the main Session, without asking a person', async () => {
     const one = await h.acceptedTicket(comment('1', '@bot 修一'))
     await h.runTool(one.sessionId, 'orchestrator_ask', { question: 'Which existing footer component should I reuse?' })
     await h.runtime.idle()
@@ -27,8 +27,8 @@ describe('tiered answering', () => {
     expect(ticket.questions).toEqual([{ text: 'Which existing footer component should I reuse?', at: expect.any(String),
       assignmentId: latestAssignment(ticket)!.id }])
     expect(ticket.attention).toBeUndefined()
-    expect(notices().filter(text => text.includes('ticket_asked'))).toHaveLength(1)
-    expect(notices().find(text => text.includes('ticket_asked'))).toContain('Which existing footer component should I reuse?')
+    expect(asked()).toHaveLength(1)
+    expect(asked()[0]).toMatchObject({ question: 'Which existing footer component should I reuse?' })
   })
 
   it('answers an in-brief question with a reason and delivers the answer once as a text input', async () => {

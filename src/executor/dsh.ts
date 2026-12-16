@@ -54,6 +54,8 @@ const shellQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")
 /** Stops a verification left running by a crashed host, then removes its pid file. */
 async function stopLeftover(file: string): Promise<void> {
   const pid = Number((await readFile(file, 'utf8').catch(() => '')).trim())
+  // ponytail: a pid whose verification died can, after a long crash and pid wrap, name an unrelated process. Record the
+  // process start time beside the pid and compare it before signalling when that matters.
   if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) { try { process.kill(pid, 'SIGKILL') } catch { /* Already gone. */ } }
   await unlink(file).catch(() => { /* Nothing to remove. */ })
 }
@@ -283,7 +285,10 @@ export class DshExecutor implements Executor {
   /** Populates a newly accepted ticket's `execution` attributes (worktree name, workspace directory, and assignment text). */
   prepare(ticket: Ticket, outcome: Extract<AssessmentOutcome, { kind: 'accept' }>): Ticket {
     const settings = this.host.store.settings()
-    const project = projectOf(settings, outcome.project ?? ticket.project)
+    // A panel task names its Project and an unknown one is refused; an accepted Trigger names none, so a Ticket from an
+    // older version whose `default` Project was renamed uses the first Project, as an empty Project id does.
+    const project = outcome.project ? projectOf(settings, outcome.project)
+      : projectOf(settings, settings.projects.some(item => item.id === ticket.project) ? ticket.project : '')
     return { ...ticket, project: project.id, execution: ticketExecution(ticket, outcome, settings, this.host.machine.stateDir, project) }
   }
   /**
@@ -375,7 +380,7 @@ export class DshExecutor implements Executor {
     // A shutdown aborts the command; leaving the row means the next start reruns it.
     if (this.host.closing()) throw new Error('dsh-superagent stopped during verification')
     this.recordVerify(ticketId, assignmentId, { command, exit: run.timedOut ? null : run.exit, durationMs: Date.now() - started,
-      tail: redactSecrets(run.output.slice(-VERIFY_TAIL)), at: now(),
+      tail: redactSecrets(run.output).slice(-VERIFY_TAIL), at: now(),
       ...run.timedOut ? { problem: `timed out after ${VERIFY_TIMEOUT_MS / 60_000} minutes` } : {} })
   }
   /** Records a verification result and relays the report it produced to the main Session, atomically with its ticket write. */

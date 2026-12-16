@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { Ticket, Trigger } from '../core/index.ts'
 import type { Deployment } from '../deployment.ts'
 import type { Settings } from '../policy.ts'
-import { projectOf, type Project } from '../policy.ts'
+import { type Project } from '../policy.ts'
 import type { Localized, VariableSpec } from '../sources/kind.ts'
 import type { SourceRegistry } from '../sources/registry.ts'
 
@@ -44,8 +44,10 @@ export function environmentOf(input: { deployment: Deployment; sources: SourceRe
 /** Combines a ticket's fixed directory, name, project root, and origin trigger with the deployment's current settings. */
 export function ticketEnvironment(input: { deployment: Deployment; sources: SourceRegistry; settings: Settings; stateDir: string; ticket: Ticket; trigger?: Trigger }) {
   const { ticket, trigger, stateDir, ...rest } = input
-  const project = projectOf(input.settings, ticket.project)
-  const values = { id: ticket.id, name: ticket.execution?.name ?? '', directory: ticket.execution?.directory ?? '', repo: repoRoot(project, stateDir) }
+  // A deleted Project keeps its ended Tickets readable; their execution data still names the directory they ran in.
+  const project = input.settings.projects.find(item => item.id === ticket.project)
+  const values = { id: ticket.id, name: ticket.execution?.name ?? '', directory: ticket.execution?.directory ?? '',
+    repo: project ? repoRoot(project, stateDir) : '' }
   return environmentOf({ ...rest, ticket: values, ...trigger ? { trigger } : {} })
 }
 export function environmentLines(variables: Variable[]): string {

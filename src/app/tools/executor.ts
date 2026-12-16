@@ -6,7 +6,7 @@ import { claimPull, readPull } from '../../sources/github-pull.ts'
 import type { SourceContext } from '../../sources/host.ts'
 import { readResource, type ResourceHost } from '../resources.ts'
 import type { Store } from '../store.ts'
-import { reportRelay, questionNotice, threadFollowedNotice } from '../notices.ts'
+import { reportRelay, questionRelay, threadFollowedNotice } from '../notices.ts'
 import type { Sessions } from '../sessions.ts'
 import { AcknowledgementSchema, readTool, tool, type Tool } from './tool.ts'
 
@@ -48,7 +48,8 @@ export function executorTools(host: ExecutorToolsHost, ticket: Ticket): Tool[] {
       }).strict(),
       execute: async args => host.store.atomic(() => {
         const updated = host.engine.ask(ticketId, args.question)
-        host.sessions.notify(...questionNotice(updated, args.question))
+        const relay = questionRelay(updated, args.question)
+        host.sessions.relay(relay.id, relay.text)
         return { asked: true, question: args.question }
       }),
     }),
