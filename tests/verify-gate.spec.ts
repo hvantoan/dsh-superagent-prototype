@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { spawn as nodeSpawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { commentTrigger } from '../src/sources/github-trigger.ts'
 import { startRuntime, type Host, type Spawn } from './fixtures/host.ts'
 
 /** Runs `sh -c` commands for real, so a test command's output, exit code and timeout are the operating system's. */
@@ -50,6 +51,12 @@ async function ticket(command: string): Promise<string> {
 }
 const pause = () => h.runtime.settings.pause(true, 'panel')
 const resume = () => h.runtime.settings.pause(false, 'panel')
+const REPOSITORY = 'acme/widgets'
+const comment = (id: string, text: string) => commentTrigger({
+  id: Number(id), body: text.replaceAll('@bot', '@agent-bot'), user: { login: 'alice', type: 'User' },
+  html_url: `https://github.com/${REPOSITORY}/pull/${id}#issuecomment-${id}`,
+  created_at: new Date(Date.parse('2026-09-09T00:00:00Z') + Number(id) * 1000).toISOString(),
+}, { number: Number(id), isPr: true }, 'conversation', 'agent-bot')
 
 describe('verify gate', () => {
   it('holds a ready report until the test command passes, then records exactly one ready report', async () => {
@@ -62,6 +69,42 @@ describe('verify gate', () => {
     expect(ticketOf(id).assignments).toHaveLength(1)
     expect(ticketOf(id).ended?.outcome).toBe('completed')
     expect(h.runtime.effects.pending('verify')).toBe(false)
+  })
+
+  it('proves a claim stored before tokens existed after an upgrade', async () => {
+    const id = await createTicket('exit 0')
+    await pause()
+    await ready(id)
+    const assignment = latest(id).id
+    // Simulate a claim an earlier build stored: its timestamp identifies it, and its queued row carries no token.
+    const stored = ticketOf(id)
+    delete stored.assignments.find(item => item.id === assignment)!.verifyToken
+    h.runtime.store.tickets.save(stored)
+    h.runtime.effects.cancel('verify', assignment)
+    h.runtime.effects.enqueue('verify', assignment, { ticketId: id, assignmentId: assignment })
+    await resume()
+    await h.runtime.idle()
+    expect(latest(id).report).toMatchObject({ state: 'ready', verify: { exit: 0 } })
+    expect(latest(id).verifyClaim).toBeUndefined()
+  })
+
+  it('relays a failure when a claim can no longer record its answer', async () => {
+    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    await pause()
+    await h.runTool(one.sessionId, 'orchestrator_report', { state: 'ready', summary: 'The answer is applied', reply_to_trigger_id: one.trigger.id })
+    expect(latest(one.ticket.id).verifyClaim?.answers).toBe(one.trigger.id)
+    // The person's message is gone by the time the test command passes, so recording the ready report now refuses.
+    h.runtime.store.db.prepare('DELETE FROM trigger WHERE id = ?').run(one.trigger.id)
+    await resume()
+    await h.runtime.idle()
+    const report = latest(one.ticket.id).report!
+    expect(report.state).toBe('failed')
+    expect(report.summary).toContain('could not be recorded')
+    expect(latest(one.ticket.id).verifyClaim).toBeUndefined()
+    const relays = h.relays(h.runtime.masterId).filter(item => item.kind === 'worker_report'
+      && (item.ticket as { ticket_id: string }).ticket_id === one.ticket.id)
+    expect(relays).toHaveLength(1)
+    expect(relays[0]).toMatchObject({ state: 'failed', summary: expect.stringContaining('could not be recorded') })
   })
 
   it('ignores a test result for a claim a later report superseded', async () => {
