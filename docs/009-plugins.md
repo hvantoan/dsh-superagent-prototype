@@ -66,8 +66,8 @@ Hai thư viện, hai mục đích, đừng trộn:
 Nhận service có sẵn — khai trong `inject` rồi dùng trực tiếp, có type:
 
 ```ts
-export const inject = ['agents', 'tools', 'systemPrompt', 'skills', 'webServer', 'llm', 'subprocess']
-export async function apply(ctx: Context) { ctx.webServer.register({ kind: 'prefix', path: '/orchestrator', handler }) }
+export const inject = ['agents', 'sessionController', 'modelController', 'tools', 'systemPrompt', 'skills', 'webServer', 'llm', 'subprocess']
+export async function apply(ctx: Context) { ctx.webServer.register({ kind: 'prefix', path: '/orchestrator', auth: 'anonymous', handler }) }
 ```
 
 Service tuỳ chọn hoặc đến muộn — `ctx.inject` tạo scope con, callback chạy lại mỗi lần service (re)mount, và trả về `dispose()`:
@@ -149,11 +149,11 @@ Cùng một mẫu: đăng ký, nhận disposer, đặt vào scope phù hợp.
 | Thêm section system prompt | `ctx.systemPrompt.section({ name, order, interpolate, text })` | `src/app/sessions.ts:244-250` |
 | Tắt nội suy `${{ }}` cho text có ký tự đó | `interpolate: false` | `src/app/sessions.ts:243` |
 | Đăng ký skill | `scope.skills.register({ name, description, content, source })` | `src/app/sessions.ts:323` |
-| Route HTTP | `ctx.webServer.register({ kind: 'prefix', path, handler })` | `src/app/http.ts:231-237` |
+| Route HTTP | `ctx.webServer.register({ kind: 'prefix', path, auth: 'anonymous', handler })` | `src/app/http.ts:258-265` |
 | Nghe event | `ctx.on('agent/created', handler)`, `ctx.on('session/event', ...)` | `src/app/sessions.ts:110-133` |
 | Tự khai event mới | `declare module '@deepseek-ai/cordis' { interface Events { 'agent-preset/selected'(...): void } }` | `src/app/sessions.ts:42-46` |
 
-Route HTTP của plugin chạm được state ghi, nên phải tự kiểm tra: loopback-only và same-origin, thủ công, ngay đầu handler (`src/app/http.ts:231-237`). Không có lớp auth nào khác bọc lại.
+Route HTTP của plugin chạm được state ghi, nên phải tự kiểm tra: loopback-only và same-origin, thủ công, ngay đầu handler (`src/app/http.ts:258-265`). Từ DSH 0.3 route mặc định `auth: 'required'`; route quản lý khai `auth: 'anonymous'` và tự kiểm tra same-origin, không dựa vào lớp auth nào khác.
 
 ## 8. Checklist trước khi coi là xong
 

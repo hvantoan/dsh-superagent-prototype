@@ -29,7 +29,7 @@ function HammerIcon({ size }: SidebarPanelIconOwnerProps) {
 
 /** Mounted panel wrapper; cancels any pending Session navigation when a new one starts or the panel unmounts. */
 function Mounted({ ctx, t }: { ctx: ClientContext; t: T }) {
-  const pending = useRef<AbortController>(undefined)
+  const pending = useRef<AbortController | undefined>(undefined)
   useEffect(() => () => { pending.current?.abort() }, [])
   const openSession = useCallback(async (id: string) => {
     pending.current?.abort()

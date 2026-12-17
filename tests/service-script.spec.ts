@@ -84,6 +84,11 @@ it('takes no `dsh plugin` command of the profile for its service', async () => {
     `${service} node node /opt/my tools/dsh --profile vt-agents --no-open`)
   expect(await status('vt-agents')).toMatchObject({ pids: [service] })
 })
+it('finds the service process when Node reports its thread name as ucomm', async () => {
+  const pid = sleeper()
+  processes(`${pid} MainThread /opt/my tools/dsh --profile vt-agents --no-open`)
+  expect(await status('vt-agents')).toMatchObject({ pids: [pid] })
+})
 it('records the service PID at start, and still refuses a second instance the scan finds', async () => {
   const url = await answering()
   const pid = sleeper()

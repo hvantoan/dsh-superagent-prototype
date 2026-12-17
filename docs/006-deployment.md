@@ -19,7 +19,7 @@ Both presets run with `danger-full-access` as the operator's OS user and read me
 
 ## Prerequisites
 
-- Node.js 22.19+ or 24+, pnpm, git 2.32+, Python 3.8+ and tmux
+- Node.js 24.22.3+ or 26.13.1+, pnpm, git 2.32+, Python 3.8+ and tmux
 - GitHub CLI (`gh`) 2.48 or later. The agent CLI field must point to a `gh` wrapper; the host relies on its subcommands and output formats.
 - A repository on github.com; GitHub Enterprise Server is not supported. To create a checkout per Ticket, keep a local clone from which the prepare command can add worktrees. Install `git-lfs` if that repository uses Git LFS.
 - A model provider configured for DeepSeek Harness. vt-agents uses the profile's default model unless the Eval or Execution settings name another.
@@ -49,7 +49,7 @@ Both presets run with `danger-full-access` as the operator's OS user and read me
 Run this block once, on a machine that has no `vt-agents` profile yet:
 
 ```sh
-npm install -g @deepseek-ai/dsh@0.2.1-rc.3
+npm install -g @deepseek-ai/dsh@0.3.0-rc.3
 git clone <this repository> vt-agents && cd vt-agents
 pnpm install && pnpm build
 dsh vt-agents --from-default-profile web --dump-config > /dev/null
@@ -212,8 +212,9 @@ From an allowed GitHub account, open an Issue or post a comment containing `@<ag
 
 1. Wait until no Executor is in the middle of a turn.
 2. Back up `<stateDir>/orchestrator.sqlite`.
-3. Run `git pull && pnpm install && pnpm build`.
-4. Run `scripts/vt-agents restart` and inspect its status.
+3. If upgrading from a version on DSH 0.2.x, first install Node.js 24.22.3+ (or 26.13.1+) and DSH 0.3.0-rc.3: `npm install -g @deepseek-ai/dsh@0.3.0-rc.3`. This version supports DSH 0.3.x only.
+4. Run `git pull && pnpm install && pnpm build`.
+5. Run `scripts/vt-agents restart` and inspect its status.
 
 A restart ends running Assignments and starts replacements with recovery notes. Team text and overridden prompt parts are retained; parts without overrides follow the new defaults. Review parts marked **Default updated** after upgrading.
 
