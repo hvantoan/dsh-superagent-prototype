@@ -666,6 +666,19 @@ describe('what a worker read', () => {
     h.claim(one.sessionId); await h.runtime.idle(); await later()
     expect(input().readAt).toBe(null)
   })
+  it('counts an Input read when its worker Session takes a message delivered before the rename', async () => {
+    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const more = comment('2', '再改一下', { thread: '1' })
+    h.runtime.receive(more); await h.runtime.idle()
+    const input = () => h.runtime.store.tickets.get(one.ticket.id)!.inputs.find(item => item.kind === 'trigger' && item.triggerId === more.id) as
+      { readAt?: string | null }
+    await vi.waitFor(() => expect(input().readAt).toBe(null))
+    const delivered = h.deliveries.mock.calls.find(([call]) => call.sessionId === one.sessionId && call.text.includes('再改一下'))![0]
+    const legacy = { ...delivered, id: delivered.id.replace(/^vt-agents:/, 'dsh-superagent:'), source: { kind: 'dsh-superagent', form: 'relay' } }
+    h.ctx.emit('session/event', { id: one.sessionId } as never, { type: 'user/message', data: legacy } as never)
+    await vi.waitFor(() => expect(typeof input().readAt).toBe('string'))
+  })
+
   it('keeps a note waiting in a worker\'s Session across an in-process restart, for the next Assignment\'s first step', async () => {
     const one = await h.acceptedTicket(comment('1', '@bot 修一'))
     h.runtime.engine.note(one.ticket.id, 'Ticket B changes the same page.'); await h.runtime.idle()

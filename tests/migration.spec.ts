@@ -7,6 +7,7 @@ import { SCHEMA_VERSION, Store } from '../src/app/store.ts'
 import { KV } from '../src/kv.ts'
 import { basisOf, reasonsOf, withoutCopies } from '../src/app/migration.ts'
 import { Prompts, composePrompt, defaultPrompts } from '../src/app/prompts.ts'
+import { policyVersion, SettingsSchema } from '../src/policy.ts'
 import { masterPrompt } from '../src/app/context.ts'
 
 let directory: string
@@ -574,32 +575,64 @@ it('removes the Feishu Source from a schema 11 database, keeping the history it 
   again.close()
 })
 
-it('renames the project\'s stored identifiers to vt-agents, rewriting settings and prompts but not legacy copies', () => {
+it('renames project identifiers in current settings and prompts while preserving paths, repository names, IDs and old history', () => {
   const path = join(directory, 'db.sqlite')
   new Store(path).close()
   const db = new DatabaseSync(path)
   const set = (name: string, value: unknown) => db.prepare('INSERT INTO kv VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(name, JSON.stringify(value))
   db.prepare("UPDATE kv SET value='13' WHERE key='schema'").run()
-  const settings = { sources: { github: { enabled: true, config: { repository: 'acme/widgets', cli: '/bin/gh' } } },
-    policy: { rules: [{ id: 'r1', name: 'Rule', enabled: true, instruction: 'Load skill dsh-superagent-github.' }] },
-    projects: [{ id: 'widgets', prepare: 'git worktree add "$DSH_SUPERAGENT_DIR" "agent/$DSH_SUPERAGENT_NAME"', testCommand: 'pnpm test' }] }
+  const settings = { sources: { github: { enabled: true, config: { repository: 'acme/dsh-superagent-prototype', cli: '/bin/gh' } } },
+    policy: { rules: [{ id: 'r1', name: 'dsh-superagent rule', enabled: true, instruction: 'Load skill dsh-superagent-github.' }] },
+    projects: [
+      { id: 'dsh-superagent-project', prepare: 'git worktree add "$DSH_SUPERAGENT_DIR" "agent/$DSH_SUPERAGENT_NAME"',
+        repoRoot: '/srv/dsh-superagent-repo', executionRoot: '/srv/dsh-superagent-tickets', testCommand: 'cd /srv/dsh-superagent-repo && pnpm test' },
+      { id: 'widgets', prepare: 'pnpm install --dir /srv/dsh-superagent-tools', repoRoot: '/srv/widgets', executionRoot: '/srv/widgets-tickets',
+        testCommand: 'pnpm test' },
+    ] }
+  const previousPolicy = policyVersion(SettingsSchema.parse(settings))
   set('settings-revision', 1)
-  set('settings-version:1', { revision: 1, savedAt: '', source: 'panel', policyVersion: '', policyChanged: false, notified: [], settings })
+  set('settings-version:1', { revision: 1, savedAt: '', source: 'panel', policyVersion: previousPolicy, policyChanged: false, notified: [], settings })
   set('prompt-revision', 1)
   set('prompt-version:1', { revision: 1, previousRevision: 0, savedAt: '', source: 'panel', config: { ...defaultPrompts(),
+    communication: 'See dsh-superagent-github, read /srv/dsh-superagent-tools, repo acme/dsh-superagent-prototype, use $DSH_SUPERAGENT_DIR.',
+    scope: 'Keep /srv/dsh-superagent-repo and acme/dsh-superagent-prototype unchanged.',
     delivery: 'Merge with --repo $DSH_SUPERAGENT_GITHUB_REPOSITORY.',
-    skills: { release: 'Load dsh-superagent-github and cd "$DSH_SUPERAGENT_DIR".' } }, legacy: { config: { delivery: '$DSH_SUPERAGENT_DIR' } } })
+    skills: { release: 'Load dsh-superagent-github and cd "$DSH_SUPERAGENT_DIR" in acme/dsh-superagent-prototype.',
+      'dsh-superagent-skill': 'Skill named dsh-superagent-github.' },
+    overrides: { 'runtime/worker': { text: 'Worker uses dsh-superagent-github and $DSH_SUPERAGENT_DIR in acme/dsh-superagent-prototype.',
+      base: 'runtime/worker' } } }, legacy: { config: { delivery: '$DSH_SUPERAGENT_DIR' } } })
   db.close()
   const store = new Store(path)
   expect(store.get(KV.store.schema)).toBe(SCHEMA_VERSION)
   const migrated = store.settings()
-  expect(migrated.projects[0]!.prepare).toBe('git worktree add "$VT_AGENTS_DIR" "agent/$VT_AGENTS_NAME"')
-  expect(migrated.policy.rules[0]!.instruction).toBe('Load skill vt-agents-github.')
-  expect(store.settingsHistory()[0]!.settings.projects[0]!.prepare).toBe('git worktree add "$VT_AGENTS_DIR" "agent/$VT_AGENTS_NAME"')
-  const version = store.get<{ config: { delivery: string; skills: Record<string, string> }; legacy: { config: { delivery: string } } }>('prompt-version:1')!
+  expect(migrated.sources.github!.config.repository).toBe('acme/dsh-superagent-prototype')
+  expect(migrated.policy.rules[0]).toMatchObject({ id: 'r1', name: 'dsh-superagent rule', instruction: 'Load skill vt-agents-github.' })
+  expect(migrated.projects[0]).toMatchObject({ id: 'dsh-superagent-project', repoRoot: '/srv/dsh-superagent-repo',
+    executionRoot: '/srv/dsh-superagent-tickets', prepare: 'git worktree add "$VT_AGENTS_DIR" "agent/$VT_AGENTS_NAME"',
+    testCommand: 'cd /srv/dsh-superagent-repo && pnpm test' })
+  expect(migrated.projects[1]!.prepare).toBe('pnpm install --dir /srv/dsh-superagent-tools')
+  // Earlier revisions stay as saved, and the changed current settings become a new revision whose Policy hash matches
+  // the active Policy so Tickets created after the upgrade link to it.
+  const currentPolicy = policyVersion(migrated)
+  const history = store.settingsHistory()
+  expect(history.map(item => item.revision)).toEqual([2, 1])
+  expect(history[0]).toMatchObject({ revision: 2, source: 'internal', policyVersion: currentPolicy, policyChanged: true, settings: migrated })
+  expect(history[1]).toMatchObject({ revision: 1, source: 'panel', policyVersion: previousPolicy, policyChanged: false,
+    settings: { policy: { rules: settings.policy.rules }, projects: settings.projects } })
+  const version = store.get<{ config: { communication: string; scope: string; delivery: string; skills: Record<string, string>;
+    overrides: Record<string, { text: string; base?: string }> }; legacy: { config: { delivery: string } } }>('prompt-version:1')!
+  expect(version.config.communication).toBe('See vt-agents-github, read /srv/dsh-superagent-tools, repo acme/dsh-superagent-prototype, use $VT_AGENTS_DIR.')
+  expect(version.config.scope).toBe('Keep /srv/dsh-superagent-repo and acme/dsh-superagent-prototype unchanged.')
   expect(version.config.delivery).toBe('Merge with --repo $VT_AGENTS_GITHUB_REPOSITORY.')
-  expect(version.config.skills.release).toBe('Load vt-agents-github and cd "$VT_AGENTS_DIR".')
+  expect(version.config.skills.release).toBe('Load vt-agents-github and cd "$VT_AGENTS_DIR" in acme/dsh-superagent-prototype.')
+  expect(version.config.skills['dsh-superagent-skill']).toBe('Skill named vt-agents-github.')
+  expect(version.config.overrides['runtime/worker']).toEqual({ text: 'Worker uses vt-agents-github and $VT_AGENTS_DIR in acme/dsh-superagent-prototype.',
+    base: 'runtime/worker' })
   // Original configurations kept for history comparison are not rewritten.
   expect(version.legacy.config.delivery).toBe('$DSH_SUPERAGENT_DIR')
   store.close()
+  // Reopening the migrated database changes nothing.
+  const again = new Store(path)
+  expect(again.settingsHistory().map(item => item.revision)).toEqual([2, 1])
+  again.close()
 })

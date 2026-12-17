@@ -11,7 +11,7 @@ Plugin configuration holds the state directory and machine limits. Use the panel
 
 ### Permissions and isolation
 
-The bundle defines `vt-agents-worker` for Executors and `vt-agents-router` for the main Session. They appear in the DeepSeek Harness preset list but are intended only for vt-agents. Do not select them for personal Sessions or disable their configuration rows. The application needs them to create and resume its Sessions.
+The bundle defines `vt-agents-worker` for Executors and `vt-agents-router` for the main Session, plus the pre-rename compatibility presets `dsh-superagent-worker` and `dsh-superagent-router` so Sessions created before the upgrade still resolve. They appear in the DeepSeek Harness preset list but are intended only for vt-agents. Do not select them for personal Sessions or disable their configuration rows. The application needs them to create and resume its Sessions.
 
 Opening a blank managed Session in the Web UI can select the profile's default preset. vt-agents restores its role-specific preset before the first turn.
 
@@ -222,7 +222,7 @@ A database migrated by a newer version cannot be opened by an older one. Rollbac
 
 Schema 13 creates a `default` Project from the old shared execution settings but leaves its test command empty, because the previous version had none. Until an operator sets that Project's roots and test command in Execution settings, panel creation is refused and open Tickets fail with `projectIncomplete` on their next launch. Pending messages for the retired Feishu Source are marked dropped with `channelGone` instead of retrying forever.
 
-Schema 14 renames the project from `dsh-superagent` to `vt-agents`. It rewrites stored settings and prompt revisions from `dsh-superagent-` skill names and `DSH_SUPERAGENT_` variables to `vt-agents-` and `VT_AGENTS_`. Saved prompt history kept for comparison is left as written. Messages queued before the upgrade and GitHub reply comments that already carry the old marker are still recognized.
+Schema 14 renames the project from `dsh-superagent` to `vt-agents`. It rewrites `dsh-superagent-` skill names and `DSH_SUPERAGENT_` variables in the fields that reference them — Policy rule instructions, Project prepare and test commands, and current prompt sections, skills and overrides — to `vt-agents-` and `VT_AGENTS_`. Repository names, paths, Project IDs, rule names and unrelated text stay as saved, as do earlier settings revisions and original prompt configs kept for comparison. When the current settings change, the migration appends an internal settings revision whose Policy version matches the active Policy, so Tickets created after upgrading link to that revision. Messages queued before the upgrade and GitHub reply comments that already carry the old marker are still recognized.
 
 After upgrading from a version named `dsh-superagent`, also:
 
@@ -233,7 +233,7 @@ After upgrading from a version named `dsh-superagent`, also:
 
 ### Agent presets
 
-The worker and router presets move shell commands to the background after 5 seconds. A Session cannot load without its preset. Keep the `vt-agents-worker` and `vt-agents-router` rows in `cordis.patch.yml` while their Sessions are in use; otherwise resume fails with `agent-preset/not-found`.
+The worker and router presets move shell commands to the background after 5 seconds. A Session cannot load without its preset. Keep the `vt-agents-worker` and `vt-agents-router` rows in `cordis.patch.yml` while their Sessions are in use, and keep the compatibility rows `dsh-superagent-worker` and `dsh-superagent-router` while Sessions created before the rename are in use; otherwise resume fails with `agent-preset/not-found`.
 
 ## Troubleshooting
 

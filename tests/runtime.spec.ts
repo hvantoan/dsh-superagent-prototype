@@ -1453,6 +1453,10 @@ it('refuses the main Session a bash command that runs sleep and a long job wait,
   expect(main(timed('gh api repos/acme/widgets/pulls', { timeoutMs: 20_000 }))).toBeUndefined()
   expect(main({ name: 'job_output', arguments: { job_id: 'j', wait: true } })).toMatch(/^Reports/)
   expect(main({ name: 'job_output', arguments: { job_id: 'j', wait: true, timeout_ms: 5_000 } })).toBeUndefined()
+  // A main Session created before the rename keeps the router preset's limits under the old preset id.
+  ;(agents.get(runtime.masterId) as unknown as { session: { header: { agentPreset: string } } }).session.header = { agentPreset: 'dsh-superagent-router' }
+  expect(main(timed('gh pr checks 7 --watch'))).toBeUndefined()
+  expect(main({ name: 'job_output', arguments: { job_id: 'j', wait: true } })).toBeUndefined()
   // A worker waits for its own work as it needs.
   const { sessionId } = await acceptedTicket()
   expect(guards.get(sessionId)!(bash('sleep 60'))).toBeUndefined()
@@ -1480,6 +1484,9 @@ it('reads the main Session\'s preset from a registry with or without presetForSe
   // The registry says standard though the Session was created with the router preset: standard's caps apply.
   main = await guard({ select: vi.fn(), presetForSession: () => 'standard' })
   expect(main(watch)).toMatch(/^This shell waits up to 60 seconds by default/)
+  // A Session still naming the pre-rename router preset gets the router's caps.
+  main = await guard({ select: vi.fn(), presetForSession: () => 'dsh-superagent-router' })
+  expect(main(watch)).toBeUndefined()
   // A registry that fails is read as standard, the safer caps, and the guard does not throw.
   main = await guard({ select: vi.fn(), presetForSession: () => { throw new Error('no projection') } })
   expect(main(route)).toBeUndefined()

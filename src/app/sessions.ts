@@ -47,6 +47,8 @@ interface SessionBinding { disposers: (() => void)[]; scope?: Context; skills?: 
 
 /** The agent presets Executor Sessions and the main Session are created with, which the bundle's patch defines. */
 export const WORKER_PRESET = 'vt-agents-worker', ROUTER_PRESET = 'vt-agents-router'
+/** Presets Sessions created before the rename keep; the bundle defines them with the same configuration. */
+export const LEGACY_WORKER_PRESET = 'dsh-superagent-worker', LEGACY_ROUTER_PRESET = 'dsh-superagent-router'
 declare module '@deepseek-ai/cordis' {
   interface Events {
     /** DSH's agent preset registry selected `agentPreset` for a Session. */
@@ -270,16 +272,17 @@ export class Sessions {
     }
   }
   /**
-   * Whether a Session runs the router preset: as DSH's preset registry last selected it, read through the session projection
-   * on a DSH whose registry has no `presetForSession`, else as it was created; `standard`, the safer caps, when unreadable.
+   * Whether a Session runs the router preset, current or its pre-rename id: as DSH's preset registry last selected it, read
+   * through the session projection on a DSH whose registry has no `presetForSession`, else as it was created; `standard`,
+   * the safer caps, when unreadable.
    */
   private routed(agent: Agent): boolean {
     try {
       const presets = this.ctx.get('agentPresets') as { presetForSession?: (session: Agent['session']) => string | null } | undefined
       const projections = this.ctx.get('sessionProjections') as { stateOf?: (session: Agent['session'], key: string) => unknown } | undefined
-      const selected = typeof presets?.presetForSession === 'function' ? presets.presetForSession(agent.session)
-        : projections?.stateOf?.(agent.session, 'agentPreset')
-      return (selected ?? agent.session.header.agentPreset) === ROUTER_PRESET
+      const selected = (typeof presets?.presetForSession === 'function' ? presets.presetForSession(agent.session)
+        : projections?.stateOf?.(agent.session, 'agentPreset')) ?? agent.session.header.agentPreset
+      return selected === ROUTER_PRESET || selected === LEGACY_ROUTER_PRESET
     } catch { return false }
   }
   /**

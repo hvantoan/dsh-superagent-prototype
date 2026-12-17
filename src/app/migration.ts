@@ -166,28 +166,73 @@ export function migrateTo13(store: Store): void {
   })
 }
 /**
- * Rename the project's identifiers in stored settings and prompts: `dsh-superagent` became `vt-agents` and the environment prefix
- * `DSH_SUPERAGENT_` became `VT_AGENTS_`. Original prompt configs kept under `legacy` stay as saved.
+ * Rename the project's identifiers in current stored settings and prompts: `dsh-superagent-` skill names and the
+ * environment prefix `DSH_SUPERAGENT_` became `vt-agents-` and `VT_AGENTS_`. Only fields that reference them are
+ * rewritten, so repository names, paths, stable IDs and unrelated text stay as saved. Historical settings snapshots stay
+ * as they were, and when the current settings change, the migration appends a new revision with Policy metadata that
+ * matches the active Policy hash. Original prompt configs kept under `legacy` stay as saved.
  */
 export function migrateTo14(store: Store): void {
-  const rename = (value: unknown): unknown => typeof value === 'string'
-    ? value.replaceAll('dsh-superagent', 'vt-agents').replaceAll('DSH_SUPERAGENT_', 'VT_AGENTS_')
-    : Array.isArray(value) ? value.map(rename)
-    : isObject(value) ? Object.fromEntries(Object.entries(value).map(([name, item]) => [name, rename(item)])) : value
   step('the settings', () => {
-    const current = store.get<unknown>('settings')
-    if (current !== undefined) store.set('settings', rename(current))
-    for (const name of store.keys('settings-version:')) {
-      const version = store.get<{ settings: unknown }>(name)!
-      store.set(name, { ...version, settings: rename(version.settings) })
+    // A schema 13 database keeps its settings only in revisions; a standalone record can remain in a synthetic database.
+    const standalone = store.get<unknown>('settings')
+    if (standalone !== undefined) {
+      const rewritten = renameSettings(standalone)
+      if (JSON.stringify(rewritten) !== JSON.stringify(standalone)) store.set('settings', rewritten)
     }
+    const versions = new Versions<SettingsVersion>(store, KV.settings.revision, KV.settings.version)
+    const current = versions.current()
+    if (!current) return
+    const rewritten = renameSettings(current.settings)
+    if (JSON.stringify(rewritten) === JSON.stringify(current.settings)) return
+    const before = SettingsSchema.parse(current.settings)
+    const after = SettingsSchema.parse(rewritten)
+    versions.save(revision => ({ revision, savedAt: new Date().toISOString(), source: 'internal', policyVersion: policyVersion(after),
+      policyChanged: policyVersion(before) !== policyVersion(after), notified: [], settings: after }))
   })
   step('the prompt versions', () => {
     for (const name of store.keys('prompt-version:')) {
       const version = store.get<PromptVersion>(name)!
-      store.set(name, { ...version, config: rename(version.config) as PromptConfig })
+      const config = renamePrompt(version.config)
+      if (JSON.stringify(config) !== JSON.stringify(version.config)) store.set(name, { ...version, config: config as PromptConfig })
     }
   })
+}
+/** Rewrites environment variable references in a shell command without touching paths or repository names. */
+const renameCommand = (value: string): string => value.replace(/\bDSH_SUPERAGENT_/g, 'VT_AGENTS_')
+/**
+ * Rewrites references to the renamed skill prefix and environment variables in prose. A skill name does not follow a
+ * path, repository or identifier character, so `acme/dsh-superagent-tools`, `/srv/dsh-superagent`, and
+ * `my-dsh-superagent-skill` stay as written.
+ */
+const renameText = (value: string): string => renameCommand(value).replace(/(?<![\w./-])dsh-superagent-/g, 'vt-agents-')
+/**
+ * Rewrites only the settings fields that reference project identifiers: Policy rule instructions and Project commands.
+ * Sources, repository names, roots, Project IDs, rule names and other text stay as saved.
+ */
+function renameSettings(value: unknown): unknown {
+  if (!isObject(value)) return value
+  const policy = isObject(value.policy) ? value.policy : undefined
+  const rules = Array.isArray(policy?.rules) ? policy.rules.map(rule => isObject(rule) && typeof rule.instruction === 'string'
+    ? { ...rule, instruction: renameText(rule.instruction) } : rule) : undefined
+  const projects = Array.isArray(value.projects) ? value.projects.map(project => isObject(project)
+    ? { ...project, ...(typeof project.prepare === 'string' ? { prepare: renameCommand(project.prepare) } : {}),
+      ...(typeof project.testCommand === 'string' ? { testCommand: renameCommand(project.testCommand) } : {}) } : project) : undefined
+  return { ...value, ...(policy && rules ? { policy: { ...policy, rules } } : {}), ...(projects ? { projects } : {}) }
+}
+/** Rewrites prompt sections, team skills and overridden part texts without changing skill keys or override bases. */
+function renamePrompt(value: unknown): unknown {
+  if (!isObject(value)) return value
+  const skills = isObject(value.skills)
+    ? Object.fromEntries(Object.entries(value.skills).map(([name, body]) => [name, typeof body === 'string' ? renameText(body) : body])) : undefined
+  const overrides = isObject(value.overrides)
+    ? Object.fromEntries(Object.entries(value.overrides).map(([name, override]) => [name,
+      isObject(override) && typeof override.text === 'string' ? { ...override, text: renameText(override.text) } : override])) : undefined
+  return { ...value,
+    ...(typeof value.communication === 'string' ? { communication: renameText(value.communication) } : {}),
+    ...(typeof value.scope === 'string' ? { scope: renameText(value.scope) } : {}),
+    ...(typeof value.delivery === 'string' ? { delivery: renameText(value.delivery) } : {}),
+    ...(skills ? { skills } : {}), ...(overrides ? { overrides } : {}) }
 }
 
 /**
@@ -373,7 +418,7 @@ const READ_TOOLS: Readonly<Record<string, string>> = { orchestrator_tickets: 'ti
  * Rewrites skill and variable prefixes from the project's earlier names (`dsh-tag`, `dsh-go`, `dsh-freelancer`, `dsh-superagent`),
  * replaces retired read tools with `orchestrator_read`, and the four routing tools with `orchestrator_route` and their kind.
  */
-const currentNames = (value: string): string => value.replace(/\bdsh-(?:tag|go|freelancer|superagent)-/g, 'vt-agents-').replace(/\bDSH_(?:TAG|GO|FREELANCER|SUPERAGENT)_/g, 'VT_AGENTS_')
+const currentNames = (value: string): string => value.replace(/(?<![\w./-])dsh-(?:tag|go|freelancer|superagent)-/g, 'vt-agents-').replace(/\bDSH_(?:TAG|GO|FREELANCER|SUPERAGENT)_/g, 'VT_AGENTS_')
   .replace(/\borchestrator_(?:tickets|threads|decisions|settings_read|prompts_read|models|ticket_inspect)\b/g, name => `orchestrator_read ${READ_TOOLS[name]}`)
   .replace(/\borchestrator_(?:ticket_(accept|attach|stop)|trigger_(ignore))\b/g, (_name, ticket?: string, trigger?: string) =>
     `orchestrator_route (kind ${ticket ?? trigger ?? ''})`)

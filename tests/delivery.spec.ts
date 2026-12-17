@@ -3,7 +3,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { expect, it, vi } from 'vitest'
-import { AgentDelivery } from '../src/app/delivery.ts'
+import { AgentDelivery, messageId, pluginMessageId } from '../src/app/delivery.ts'
 
 function fixture(history: UserMessage[] = []) {
   const ctx = new Context()
@@ -76,6 +76,17 @@ it.each(['pending', 'consumed'] as const)('recognizes a message delivered before
   expect(f.steer).not.toHaveBeenCalled()
   await f.send('different-request')
   expect(f.steer).toHaveBeenCalledOnce()
+})
+
+it('normalizes pre-rename plugin message ids to current ids and leaves other messages alone', () => {
+  const current = JSON.parse(JSON.stringify({ id: 'vt-agents:key', role: 'user', content: [], source: { kind: 'vt-agents', form: 'relay' } })) as UserMessage
+  const old = JSON.parse(JSON.stringify({ id: 'dsh-superagent:key', role: 'user', content: [], source: { kind: 'dsh-superagent', form: 'relay' } })) as UserMessage
+  const oldPlugin = JSON.parse(JSON.stringify({ id: 'dsh-superagent:key', role: 'user', content: [],
+    source: { kind: 'plugin', plugin: 'dsh-superagent', form: 'relay' } })) as UserMessage
+  expect(pluginMessageId(current)).toBe('vt-agents:key')
+  expect(pluginMessageId(old)).toBe(messageId('key'))
+  expect(pluginMessageId(oldPlugin)).toBe(messageId('key'))
+  expect(pluginMessageId(createUserMessage({ content: [], source: { kind: 'user' } }))).toBeUndefined()
 })
 
 it.each(['another-plugin', undefined])('does not treat a legacy plugin source %s as this producer', async plugin => {
