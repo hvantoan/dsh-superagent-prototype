@@ -57,7 +57,7 @@ it('saves the Eval block on the Policy settings and the Executor with its execut
   expect(server.settings.executor).toEqual({ maxWorkers: 5, ramBudgetMb: 0, blockedCommands: ['gh-personal', 'gh.other'], model: { provider: 'worker-provider',
     model: 'worker-model', reasoningEffort: 'high' } })
   expect(server.settings.projects).toEqual([{ id: 'widgets', enabled: true, repoRoot: '', executionRoot: '/srv/work',
-    prepare: 'git worktree add "$VT_AGENTS_DIR"', testCommand: 'pnpm test', ramP90Mb: 0, model: null }])
+    prepare: 'git worktree add "$VT_AGENTS_DIR"', testCommand: 'pnpm test', ramP90Mb: 0, model: null, githubRepository: '' }])
   expect(server.requests.filter(request => request.method === 'PUT').map(request => request.path)).toEqual(['settings/eval',
     'settings/executor', 'settings/projects'])
 })

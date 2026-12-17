@@ -20,7 +20,7 @@ it('holds every message while processing is paused, and sends it once processing
   vi.spyOn(Commands.prototype, 'pages').mockResolvedValue([] as never)
   await h.runtime.settings.pause(true, 'panel')
   api.mockClear()
-  h.runtime.outbox.send({ id: 'held', channel: githubChannel(42), text: 'Merged.', kind: 'notice' })
+  h.runtime.outbox.send({ id: 'held', channel: githubChannel('acme/widgets', 42), text: 'Merged.', kind: 'notice' })
   await h.runtime.sendReplies()
   expect([h.runtime.outbox.status('held'), api.mock.calls.length]).toEqual(['pending', 0])
   await h.runtime.settings.pause(false, 'panel')

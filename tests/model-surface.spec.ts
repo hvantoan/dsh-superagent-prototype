@@ -69,7 +69,7 @@ const github = (id: string, text: string, { thread = id, sender = 'alice', bot =
   id: Number(id), body: text.replaceAll('@bot', '@agent-bot'), user: { login: sender, type: bot ? 'Bot' : 'User' },
   html_url: `https://github.com/${REPOSITORY}/pull/${thread}#issuecomment-${id}`,
   created_at: new Date(Date.parse('2026-09-09T00:00:00Z') + Number(id) * 1000).toISOString(),
-}, { number: Number(thread), isPr: true }, 'conversation', 'agent-bot')
+}, { repository: REPOSITORY, number: Number(thread), isPr: true }, 'conversation', 'agent-bot')
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+|\n+/)
 const words = (count: number) => Array.from({ length: count }, () => 'word').join(' ')
 
@@ -141,7 +141,7 @@ async function start() {
     webServer: { host: '127.0.0.1', port: 3082, register: () => () => {} } }
   for (const [name, service] of Object.entries(services)) ctx.reflect.provide(name, service)
   const seed = new Store(join(directory, 'orchestrator.sqlite'))
-  const githubSource = { enabled: true, config: { repository: REPOSITORY, cli: AGENT, observeComments: true } }
+  const githubSource = { enabled: true, config: { repositories: [{ repository: REPOSITORY, observeComments: true }], cli: AGENT } }
   seed.saveSettings(SettingsSchema.parse({ ...seed.settings(), sources: { github: githubSource },
     projects: [{ id: 'default', testCommand: 'true' }] }))
   seed.close()
@@ -197,8 +197,8 @@ async function drive(host: Host) {
   const other = github('9', '@bot Also take a look at this')
   await runtime.receive(other)
   await run(master, 'orchestrator_route', { decisions: [{ kind: 'attach', ticket_id: a, trigger_id: other.id }] })
-  await run(workerA, 'orchestrator_thread_unrelated', { thread: 'github:9', reason: 'It asks for something else.' })
-  await run(workerA, 'orchestrator_thread_follow', { thread: 'github:7', reason: 'The same settings page.' })
+  await run(workerA, 'orchestrator_thread_unrelated', { thread: 'github:acme/widgets:9', reason: 'It asks for something else.' })
+  await run(workerA, 'orchestrator_thread_follow', { thread: 'github:acme/widgets:7', reason: 'The same settings page.' })
   await runtime.receive(github('7', '@bot Also update the button on this page'))
   const beyond = github('8', 'Also implement export', { thread: '1' })
   await runtime.receive(beyond)

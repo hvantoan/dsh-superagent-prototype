@@ -61,6 +61,8 @@ export interface ResourceHost {
   readonly commands: Commands
   readonly masterId: string
   readonly context: Context
+  /** GitHub repository a Ticket works in, for confining a worker's repository reads to its own repository. */
+  ticketRepository?(ticketId: string): string | undefined
   promptVersion(sessionId: string): PromptVersion
   /** Whether a Session may read `revision` (the revision it currently runs under or any revision it ran under previously). */
   mayRead(sessionId: string, revision: number): boolean
@@ -205,7 +207,12 @@ const ROUTES: readonly Route[] = [
     if (!models) throw new Error('Unknown model provider')
     return list(read, (offset, count) => models.slice(offset, offset + count))
   }],
-  ['github/', read => sourcePage(read, 'github', () => readGithub(read.host.commands.withSignal(read.signal), read.resource))],
+  ['github/', read => sourcePage(read, 'github', () => {
+    const repository = read.ticketId ? read.host.ticketRepository?.(read.ticketId) : undefined
+    if (read.ticketId && !repository) throw new Error('This Ticket has no GitHub repository to read')
+    const commands = repository ? read.host.commands.forRepository(repository) : read.host.commands
+    return readGithub(commands.withSignal(read.signal), read.resource)
+  })],
   ['trigger/', async read => {
     const { host, rest, ticketId, offset, signal } = read
     if (!rest || rest.includes('/')) throw new Error('Unknown context resource')

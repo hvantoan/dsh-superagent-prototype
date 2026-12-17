@@ -63,9 +63,11 @@ Aggregates: a Source holds its read position. A Thread holds its Subscriptions, 
 
 The concepts above and their rules are reusable. The Source implementations, the Policy contents, the Executor and the Channel implementations belong to a deployment. Each Source keeps its own words internally, such as message, chat or notification, and translates them into Triggers.
 
+One GitHub Source instance may name several repositories. Each configured repository keeps its own Threads, Channels, read positions, observe switches, admission rows and GitHub API scope; a repository not named there is not received. A Trigger routes its Ticket to the Project that names its repository, or to `default` when no Project does.
+
 | Part | In this repository |
 | --- | --- |
-| Source | GitHub: notifications, subscribed Issues and pull requests, CI changes, pull requests merged or closed, and, where switched on, every new Issue, pull request and comment in the repository and the default branch's CI |
+| Source | GitHub: notifications, subscribed Issues and pull requests, CI changes, pull requests merged or closed, and, where switched on for a configured repository, every new Issue, pull request and comment there and its default branch's CI |
 | Policy | Assessment rules, and each Source's allowed list, its bot list and its admission table |
 | Executor | A DSH Executor Session and a directory per Ticket, under its Project's roots, in an execution environment whose variables the Executor and the Sources register |
 | Channel | GitHub comments and review thread replies |
@@ -92,7 +94,7 @@ A reference list of the terms this and the later documents use, with their Vietn
 | Decision | Quyết định | The result of Eval |
 | Mandate | Ủy quyền | What an accept grants: strength, scope and the Policy version it relied on |
 | Ticket | Phiếu việc | A unit of authorized work, belonging to one Project and optionally depending on other Tickets |
-| Project | Dự án | A settings row a Ticket works in: a repository root, a ticket directory root, prepare and test commands, and an optional worker model; the Executor model is the fallback |
+| Project | Dự án | A settings row a Ticket works in: a repository root, a ticket directory root, prepare and test commands, an optional GitHub repository whose Triggers it receives, and an optional worker model; the Executor model is the fallback |
 | Dependency | Phụ thuộc | Another Ticket that must end `completed` or `merged` before this one's launch starts; any other end leaves it queued |
 | Assignment | Giao việc | The binding of a Ticket to one Executor instance |
 | Subscription | Theo dõi | The relation between a Ticket and a Thread |

@@ -8,7 +8,7 @@ import { MEMBER, server, ticketSummary, threadSummary } from './fixtures/panel-s
 
 usePanel()
 it('lists Tickets under Execution by who they wait on, with the Executor state and its pause as an action', async () => {
-  server.tickets.open = [ticketSummary(), ticketSummary({ id: 't2', title: 'Phiếu đang thực thi', threads: [{ key: 'github:7',
+  server.tickets.open = [ticketSummary(), ticketSummary({ id: 't2', title: 'Phiếu đang thực thi', threads: [{ key: 'github:acme/widgets:7',
     source: 'github', title: '#7 x', facts: { number: { value: '#7' }, autoMerge: { label: { vi: 'Tự động gộp', en: 'Auto-merge' },
       value: { vi: 'đang bật', en: 'on' } } } }] })]
   await mount()
@@ -96,7 +96,7 @@ it('links a question to its Channel, folds consecutive automated messages among 
   async () => {
   const ci = (id: string, at: string, failed: number) => ({ id, kind: 'trigger' as const, triggerId: `c${id}`, at, delivered: true,
     trigger: { id: `c${id}`, actor: { source: 'github', id: '' }, human: false,
-      preview: `CI of PR #42 at abc1234: 10 checks, ${failed} failed, 0 running.`, thread: 'github:42' } })
+      preview: `CI of PR #42 at abc1234: 10 checks, ${failed} failed, 0 running.`, thread: 'github:acme/widgets:42' } })
   const t1 = server.ticketDetails.t1!
   server.ticketDetails.t1 = { ...t1, stage: 'person', action: 'answer', attention: { id: 'q1', question: 'Cần xác nhận màu nút' }, inputs: [ci('i3',
     '2026-09-22T00:06:00Z', 1), ci('i2', '2026-09-22T00:05:00Z', 0)] }
@@ -122,7 +122,7 @@ it('links a question to its Channel, folds consecutive automated messages among 
 it('offers a Ticket awaiting review its review place and Session in the page head', async () => {
   const t1 = server.ticketDetails.t1!
   server.ticketDetails.t1 = { ...t1, stage: 'person', action: 'review', threads: [threadSummary(),
-    { ...threadSummary({ key: 'github:42', source: 'github', title: '#42 Fix login' }), url: 'https://github.com/acme/widgets/pull/42' }] }
+    { ...threadSummary({ key: 'github:acme/widgets:42', source: 'github', title: '#42 Fix login' }), url: 'https://github.com/acme/widgets/pull/42' }] }
   at({ page: 'execution', id: 't1' })
   await mount()
   expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(vi['stage.review'])
@@ -182,7 +182,7 @@ it('tells a Ticket or Thread that does not exist from a vt-agents that is not an
   await remount()
   expect(text()).not.toContain(vi.ticketNotFound)
   expect(text()).toContain(vi.hostNotRunning)
-  at({ page: 'trigger', id: 'github:42' })
+  at({ page: 'trigger', id: 'github:acme/widgets:42' })
   await remount()
   expect(text()).not.toContain(vi.threadNotFound)
   expect(text()).toContain(vi.hostNotRunning)
@@ -193,10 +193,10 @@ it('gives a Ticket a bot\'s message started its basis, marks a Thread it follows
   server.ticketDetails.t1 = { ...t1, mandate: { ...t1.mandate, strength: 'inferred', basis: { via: 'bot', sender: 'review-bot',
     observation: { mode: 'auto' } } },
   basis: { facts: [{ name: 'sender', value: 'review-bot' }, { name: 'bot' }, { name: 'mode', value: 'auto' }], legacy: false },
-  threads: [threadSummary(), { ...threadSummary({ key: 'github:7', title: '#7 Related Issue' }), context: true }],
+  threads: [threadSummary(), { ...threadSummary({ key: 'github:acme/widgets:7', title: '#7 Related Issue' }), context: true }],
   inputs: [{ id: 'i1', kind: 'trigger', triggerId: 'e2', at: '2026-09-22T00:03:00Z', delivered: true, trigger: { id: 'e2',
     actor: { source: 'github', id: MEMBER, name: { vi: 'Alice', en: 'Alice' } }, human: true, preview: 'Tiện thể thêm một trang',
-    thread: 'github:42', handback: { reason: 'Asks for a new page', at: '2026-09-22T00:05:00Z' } } }] }
+    thread: 'github:acme/widgets:42', handback: { reason: 'Asks for a new page', at: '2026-09-22T00:05:00Z' } } }] }
   at({ page: 'execution', id: 't1' })
   await mount()
   const facts = () => all('.dt-kv > div').map(row => [row.querySelector('dt')?.textContent, row.querySelector('dd')?.textContent])

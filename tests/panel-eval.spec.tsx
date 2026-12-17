@@ -117,10 +117,10 @@ it('lists each Source\'s bots next to its people and saves them, with the admiss
   await click(tab(vi['tab.settings']))
   // The GitHub Source receives only what is addressed to the agent until a switch opens a scope of the repository.
   const github = all('.dt-card').find(card => card.querySelector('.dt-card-title')?.textContent === 'GitHub')!
-  expect([...github.querySelectorAll('.dt-switch-row')].map(row => row.textContent)).toEqual(['Nhận Issue mới trong kho', 'Nhận PR mới trong kho',
-    'Nhận bình luận trong kho', 'Nhận CI của nhánh mặc định'])
-  expect([...github.querySelectorAll('[role="switch"]')].slice(1).map(item => item.getAttribute('aria-checked'))).toEqual(['false', 'false',
-    'false', 'false'])
+  const repository = github.querySelector('.dt-rows-item')!
+  expect(repository.querySelector('.dt-row-label')?.textContent).toBe('acme/widgets')
+  expect([...repository.querySelectorAll('[role="switch"]')].map(item => [item.getAttribute('aria-label'),
+    item.getAttribute('aria-checked')])).toEqual([['Issue mới', 'false'], ['PR mới', 'false'], ['Bình luận', 'false'], ['CI', 'false']])
   await click(find(vi['term.eval'], '.dt-settings-link'))
   const lists = () => all('.dt-part > .dt-field .dt-subhead .dt-field-head').map(head => head.firstChild?.textContent)
   const list = (label: string) => all('.dt-part > .dt-field').find(item => item.textContent?.startsWith(label))!
@@ -133,30 +133,33 @@ it('lists each Source\'s bots next to its people and saves them, with the admiss
   // Until the GitHub Source receives the repository's Issues, pull requests, comments or CI, only messages that mention the agent arrive.
   const rows = () => all('.dt-admission tbody tr').map(row => [row.querySelector('.dt-admission-scope')!.firstChild?.textContent,
     row.querySelector('.dt-admission-scope small')?.textContent, row.querySelectorAll('select').length])
-  expect(rows()).toEqual([['Issue mới', 'Chỉ @', 1], ['PR mới', 'Chỉ @', 1], ['Bình luận', 'Chỉ @', 1], ['CI nhánh mặc định', 'Không nhận', 0]])
-  expect(field<HTMLSelectElement>('Issue mới · Ngoài danh sách · Nhắc đến agent').value).toBe('ignore')
+  expect(rows()).toEqual([['acme/widgets Issue mới', 'Chỉ @', 1], ['acme/widgets PR mới', 'Chỉ @', 1], ['acme/widgets Bình luận', 'Chỉ @', 1],
+    ['acme/widgets CI nhánh mặc định', 'Không nhận', 0]])
+  expect(field<HTMLSelectElement>('acme/widgets Issue mới · Ngoài danh sách · Nhắc đến agent').value).toBe('ignore')
   await click(vi.save)
   expect(server.settings.policy.sources.github!.bots).toEqual([{ id: 'dependabot[bot]' }])
 })
 
 it('shows the GitHub Source\'s switches for what it receives across the repository, and the admission rows they open, in English', async () => {
-  server.settings.sources.github = { ...server.settings.sources.github!, config: { ...server.settings.sources.github!.config,
-    observeIssues: true, observeCi: true } }
+  const config = server.settings.sources.github!.config as { repositories: Record<string, unknown>[] }
+  server.settings.sources.github = { ...server.settings.sources.github!, config: { ...config,
+    repositories: config.repositories.map(row => ({ ...row, observeIssues: true, observeCi: true })) } }
   await mount(en)
   await click(tab(en['tab.settings']))
   const github = all('.dt-card').find(card => card.querySelector('.dt-card-title')?.textContent === 'GitHub')!
-  expect([...github.querySelectorAll('.dt-switch-row')].map(row => [row.textContent, row.querySelector('[role="switch"]')
-    ?.getAttribute('aria-checked')])).toEqual([['Receive new Issues in the repository', 'true'],
-    ['Receive new pull requests in the repository', 'false'], ['Receive comments in the repository', 'false'],
-    ['Receive the default branch\'s CI', 'true']])
-  await click(find('Receive comments in the repository', '[role="switch"]'))
+  const repository = github.querySelector('.dt-rows-item')!
+  expect([...repository.querySelectorAll('[role="switch"]')].map(item => [item.getAttribute('aria-label'),
+    item.getAttribute('aria-checked')])).toEqual([['Issues', 'true'], ['PRs', 'false'], ['Comments', 'false'], ['CI', 'true']])
+  await click(repository.querySelectorAll('[role="switch"]')[2] as HTMLElement)
   await act(async () => { github.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) }); await settle()
-  expect(server.settings.sources.github!.config).toMatchObject({ observeIssues: true, observeComments: true, observeCi: true })
+  expect(server.settings.sources.github!.config).toMatchObject({ repositories: [{ repository: 'acme/widgets', observeIssues: true,
+    observeComments: true, observeCi: true }] })
   await click(find(en['term.eval'], '.dt-settings-link'))
   const rows = all('.dt-admission tbody tr').map(row => [row.querySelector('.dt-admission-scope')!.firstChild?.textContent,
     row.querySelectorAll('select').length])
-  expect(rows).toEqual([['New Issues', 3], ['New pull requests', 1], ['Comments', 3], ['Default branch CI', 1]])
+  expect(rows).toEqual([['acme/widgets new Issues', 3], ['acme/widgets new pull requests', 1], ['acme/widgets Comments', 3],
+    ['acme/widgets default branch CI', 1]])
   // CI has no sender: its one cell is that of a message off the list that does not mention the agent.
-  expect(field('Default branch CI · Not on the list · no mention')).toBeTruthy()
+  expect(field('acme/widgets default branch CI · Not on the list · no mention')).toBeTruthy()
   expect(all('.dt-admission thead th').map(cell => cell.textContent)).toContain(en.admissionAddressed)
 })

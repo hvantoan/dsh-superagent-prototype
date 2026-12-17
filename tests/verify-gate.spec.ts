@@ -56,7 +56,7 @@ const comment = (id: string, text: string) => commentTrigger({
   id: Number(id), body: text.replaceAll('@bot', '@agent-bot'), user: { login: 'alice', type: 'User' },
   html_url: `https://github.com/${REPOSITORY}/pull/${id}#issuecomment-${id}`,
   created_at: new Date(Date.parse('2026-09-09T00:00:00Z') + Number(id) * 1000).toISOString(),
-}, { number: Number(id), isPr: true }, 'conversation', 'agent-bot')
+}, { repository: REPOSITORY, number: Number(id), isPr: true }, 'conversation', 'agent-bot')
 
 describe('verify gate', () => {
   it('holds a ready report until the test command passes, then records exactly one ready report', async () => {

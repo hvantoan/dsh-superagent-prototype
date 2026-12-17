@@ -58,6 +58,8 @@ export interface SourceContext {
     threadClosed(thread: ThreadRef, outcome: 'merged' | 'closed', at: string): void
   }
   triggers: { get(id: string): Trigger | undefined; /** The newest Trigger on a Thread. */ latest(thread: string): Trigger | undefined }
+  /** GitHub repository a Ticket works in: its origin Trigger's repository, else its Project's declared repository. */
+  ticketRepository(ticket: Ticket): string | undefined
   notify(message: OutboundMessage): void
   /** Reports the state of one of this kind's declared health entries; throws for undeclared entry names. */
   report(entry: string, health: Health): void

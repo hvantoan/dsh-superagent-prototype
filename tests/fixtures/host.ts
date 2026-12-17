@@ -242,7 +242,7 @@ export async function startRuntime(seed?: (store: Store) => void, spawn?: Spawn)
   for (const [name, service] of Object.entries(services)) ctx.reflect.provide(name, service)
   for (const cli of [AGENT]) writeFileSync(cli, '#!/bin/sh\n', { mode: 0o755 })
   const seeded = new Store(join(directory, 'orchestrator.sqlite'))
-  const sources = { github: { enabled: true, config: { repository: 'acme/widgets', cli: AGENT } } }
+  const sources = { github: { enabled: true, config: { repositories: [{ repository: 'acme/widgets', observeComments: true }], cli: AGENT } } }
   seeded.saveSettings(SettingsSchema.parse({ ...seeded.settings(), sources, projects: [{ id: 'default', testCommand: 'true' }] }))
   seed?.(seeded)
   seeded.close()

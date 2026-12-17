@@ -9,7 +9,7 @@ type SourceSettings = SettingsVersion['settings']['sources'][string]
 export type SettingsChangeCode = 'ruleAdded' | 'ruleRenamed' | 'ruleInstruction' | 'ruleEnabled' | 'ruleDisabled' | 'ruleRemoved'
   | 'sourceEnabled' | 'sourceDisabled' | 'sourceField' | 'sourceRowsAdded' | 'sourceRowsRemoved' | 'sourceRowsChanged' | 'sourceAdmission'
   | 'mode' | 'timeout' | 'evalModel' | 'executorModel' | 'maxWorkers' | 'ramBudget' | 'paused' | 'resumed'
-  | 'projectAdded' | 'projectRemoved' | 'projectEnabled' | 'projectDisabled' | 'projectRepoRoot' | 'projectExecutionRoot' | 'projectPrepare' | 'projectTestCommand' | 'projectRam' | 'projectModel'
+  | 'projectAdded' | 'projectRemoved' | 'projectEnabled' | 'projectDisabled' | 'projectRepoRoot' | 'projectExecutionRoot' | 'projectPrepare' | 'projectTestCommand' | 'projectRam' | 'projectModel' | 'projectGithubRepository'
   | 'blockedCommands'
 /** A single settings diff entry rendered by the panel using `change.<code>` and field labels from the Source listing. */
 export interface SettingsChange {
@@ -80,6 +80,7 @@ function settingsChanges(before: SettingsVersion['settings'], after: SettingsVer
     if (old.testCommand !== project.testCommand) changes.push({ code: 'projectTestCommand', name: project.id })
     if (old.ramP90Mb !== project.ramP90Mb) changes.push({ code: 'projectRam', name: project.id })
     if (!same(old.model, project.model)) changes.push({ code: 'projectModel', name: project.id })
+    if (!same(old.githubRepository, project.githubRepository)) changes.push({ code: 'projectGithubRepository', from: old.githubRepository, to: project.githubRepository, name: project.id })
   }
   for (const project of before.projects) if (!after.projects.some(item => item.id === project.id)) changes.push({ code: 'projectRemoved', name: project.id })
   if (!same(before.executor.blockedCommands, after.executor.blockedCommands)) changes.push({ code: 'blockedCommands', from: before.executor.blockedCommands.join(' '), to: after.executor.blockedCommands.join(' ') })

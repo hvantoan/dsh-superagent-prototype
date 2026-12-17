@@ -106,6 +106,8 @@ export const ProjectSchema = z.object({
   executionRoot: AbsolutePathSchema('<stateDir>/work/<id>'),
   prepare: z.string().max(LIMITS.prepareCommand).default(''),
   testCommand: z.string().max(LIMITS.prepareCommand).default(''),
+  /** GitHub repository whose triggers route to this Project, as owner/name; empty for none. */
+  githubRepository: z.string().trim().regex(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?$/, 'owner/name').default(''),
   /** The declared working-set estimate in MB, used until the sampler has enough samples; 0 disables the estimate. */
   ramP90Mb: z.number().int().min(LIMITS.ramBudgetMb.min).max(LIMITS.ramBudgetMb.max).default(0),
   model: RoleModelSchema.nullable().default(null),
@@ -113,6 +115,10 @@ export const ProjectSchema = z.object({
 export type Project = z.infer<typeof ProjectSchema>
 export const ProjectsSchema = z.array(ProjectSchema).min(1, 'At least one project is required')
   .refine(projects => new Set(projects.map(project => project.id)).size === projects.length, 'Duplicate project ids')
+  .refine(projects => {
+    const repositories = projects.map(project => project.githubRepository.toLowerCase()).filter(Boolean)
+    return new Set(repositories).size === repositories.length
+  }, 'Duplicate project repositories')
   .default(() => [ProjectSchema.parse({})])
 /** The project settings with `id`, or the first project for an empty id. */
 export function projectOf(settings: Pick<Settings, 'projects'>, id: string): Project {
@@ -123,6 +129,10 @@ export function projectOf(settings: Pick<Settings, 'projects'>, id: string): Pro
 /** Whether a project can launch tickets: it is enabled and has a test command, so the verify gate cannot fail open. */
 export const completeProject = (project: Pick<Project, 'enabled' | 'testCommand'>): boolean =>
   project.enabled && project.testCommand.trim() !== ''
+/** The Project whose `githubRepository` matches `repository`, or `default` when none claims it. */
+export function projectForRepository(settings: Pick<Settings, 'projects'>, repository: string): string {
+  return settings.projects.find(project => project.githubRepository && sameName(project.githubRepository, repository))?.id ?? 'default'
+}
 /** The worker model of a project's tickets: the project's own, else the Executor-wide fallback. */
 export const projectModel = (settings: Settings, id: string) => projectOf(settings, id).model ?? settings.executor.model
 export const SourceInstanceSchema = z.object({ enabled: z.boolean().default(true), config: z.record(z.string(), z.unknown()).default({}) }).strict()

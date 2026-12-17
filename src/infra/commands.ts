@@ -4,6 +4,7 @@ import { basename } from 'node:path'
 import { promisify } from 'node:util'
 import { z } from 'zod'
 import type { Deployment } from '../deployment.ts'
+import { sameName } from './text.ts'
 
 const exec = promisify(execFile)
 const TIMEOUT_MS = 90_000
@@ -55,10 +56,26 @@ export class Commands {
    * @param resolved - returns the resolved deployment setup, or throws while setup is still pending.
    * @param environment - variables overriding `process.env` for every command (such as isolated git settings).
    */
-  constructor(private readonly resolved: () => Deployment, private readonly environment: Record<string, string | undefined>, private readonly signal: AbortSignal) {}
+  constructor(private readonly resolved: () => Deployment, private readonly environment: Record<string, string | undefined>,
+    private readonly signal: AbortSignal, private readonly bound?: string) {}
   get deployment(): Deployment { return this.resolved() }
-  get repository(): string { return this.deployment.repository }
-  withSignal(signal?: AbortSignal): Commands { return signal ? new Commands(this.resolved, this.environment, AbortSignal.any([this.signal, signal])) : this }
+  get repository(): string {
+    if (!this.bound) throw new Error('GitHub calls are restricted to the configured repository: bind the repository first')
+    return this.bound
+  }
+  /** Binds API calls to one configured repository; a bound instance cannot be rebound to another repository. */
+  forRepository(repository: string): Commands {
+    if (this.bound) {
+      if (sameName(this.bound, repository)) return this
+      throw new Error(`GitHub calls are restricted to the configured repository: ${repository || '(missing)'} does not match ${this.bound}`)
+    }
+    const match = this.deployment.repositories.find(name => sameName(name, repository))
+    if (!match) throw new Error(`GitHub calls are restricted to the configured repository: ${repository || '(missing)'} is not configured`)
+    return new Commands(this.resolved, this.environment, this.signal, match)
+  }
+  withSignal(signal?: AbortSignal): Commands {
+    return signal ? new Commands(this.resolved, this.environment, AbortSignal.any([this.signal, signal]), this.bound) : this
+  }
   async run(program: string, args: string[], cwd?: string): Promise<string> {
     try {
       const { stdout } = await exec(program, args, { cwd, signal: this.signal, timeout: TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024,

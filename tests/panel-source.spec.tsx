@@ -33,7 +33,7 @@ it('renders each Source\'s settings from its kind\'s fields and saves one Source
   const cards = all('.dt-card')
   expect(cards.map(card => card.querySelector('.dt-row-title')?.firstChild?.textContent)).toEqual(['GitHub'])
   const github = cards[0]!
-  expect(github.textContent).toContain('Kho theo dõi')
+  expect(github.textContent).toContain('Các kho theo dõi')
   await click('Chạy Nguồn: GitHub')
   server.revisions['source:github'] = 5
   await act(async () => { github.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) }); await settle()
@@ -50,15 +50,15 @@ it('shows the account each CLI signs in as, and keeps a saved CLI on screen whil
   const github = all('.dt-card')[0]!
   expect(github.textContent).toContain('Tài khoản hiện tại @agent-bot')
   const labels = () => [...github.querySelectorAll('label')].map(label => label.textContent)
-  expect(labels()).toEqual(['Kho theo dõi', 'GitHub CLI của agent'])
-  expect(field<HTMLInputElement>('Kho theo dõi').value).toBe('acme/widgets')
+  expect(labels()).toEqual(['GitHub CLI của agent'])
+  expect(github.querySelector('.dt-rows-item .dt-row-label')?.textContent).toBe('acme/widgets')
   // A fact describes the saved value, so an edited CLI shows none until it is saved.
   await type(field<HTMLInputElement>('GitHub CLI của agent'), 'gh-other')
   expect(github.textContent).not.toContain('Tài khoản hiện tại @agent-bot')
   await click(viLocale.discard)
   expect(github.textContent).toContain('Tài khoản hiện tại @agent-bot')
   await click([...github.querySelectorAll<HTMLElement>('[data-disclosure-row]')].find(row => row.textContent?.includes(viLocale.advanced))!)
-  expect(labels()).toEqual(['Kho theo dõi', 'GitHub CLI của agent', 'Chu kỳ hỏi thăm / giây', 'Số lần lỗi liên tiếp trước khi báo lỗi'])
+  expect(labels()).toEqual(['GitHub CLI của agent', 'Chu kỳ hỏi thăm / giây', 'Số lần lỗi liên tiếp trước khi báo lỗi'])
   await type(field<HTMLInputElement>('GitHub CLI của agent'), '/opt/bin/gh-agent')
   expect(github.textContent).toContain('Lưu sẽ khởi động lại vt-agents: 2 Giao việc đang chạy sẽ dừng và bắt đầu lại kèm ghi chú khôi phục.')
   await act(async () => { github.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) }); await settle()
@@ -181,7 +181,7 @@ it('lists the messages a Source did not send in the last day under it, newest fi
   await click(disclosure(document.body))
   // The link opens the Thread of the message it answers, which the host found.
   await click(find(viLocale['term.thread'], '.dt-disclosure-body button'))
-  expect(server.requests.some(request => request.path.startsWith('threads/github:42'))).toBe(true)
+  expect(server.requests.some(request => request.path.startsWith('threads/github:acme/widgets:42'))).toBe(true)
   expect(text()).not.toContain(viLocale.threadNotFound)
 })
 
