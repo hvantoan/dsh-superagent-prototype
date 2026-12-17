@@ -136,7 +136,7 @@ Setup must succeed before polling or work starts. Overview lists missing require
 
 The panel uses a local HTTP API that agents can also call. `SETUP.md` uses it to save settings, and the service script reads `GET state`.
 
-Send requests to `http://127.0.0.1:<port>/orchestrator/api/` with `x-orchestrator-request: 1`. The host must be `127.0.0.1:<port>` or `localhost:<port>`. Missing headers or an `Origin` from another site receive 403.
+Send requests to `http://127.0.0.1:<port>/orchestrator/api/` with `x-orchestrator-request: 1`. Requests to a loopback host (`127.0.0.1:<port>` or `localhost:<port>`) are allowed without login, for local agents and the service script; their `Origin`, when present, must be `http://<host>`. Requests under any other authority accepted by DeepSeek Harness (a reverse proxy or tailnet host named in `connection.trustedHosts`) require a signed-in DeepSeek Harness session cookie; requests without one receive 401, and a missing marker header or a mismatched `Origin` receives 403.
 
 API saves have the panel's permissions. They can change execution environment and setup account fields, unlike saves made through the main Session's tools.
 

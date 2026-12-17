@@ -1,4 +1,4 @@
-/** Loopback-only management HTTP routes with same-origin enforcement for the web panel. */
+/** Management HTTP routes for the web panel: loopback callers need no login; remote callers go through DSH authentication. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -71,10 +71,32 @@ async function readBody(req: IncomingMessage, maxBytes = 128 * 1024): Promise<un
 function json(res: ServerResponse, status: number, value: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(JSON.stringify(value))
 }
-export function sameOrigin(req: Pick<IncomingMessage, 'headers'>, port: number): boolean {
+type RequestHeaders = Headers | Readonly<Record<string, string | readonly string[] | undefined>>
+function headerValue(headers: RequestHeaders, name: string): string | undefined {
+  if (headers instanceof Headers) return headers.get(name) ?? undefined
+  const value = headers[name]
+  return Array.isArray(value) ? value[0] : value as string | undefined
+}
+/** Whether a Host header names this machine's loopback listener on `port`. */
+export function loopbackHost(headers: RequestHeaders, port: number): boolean {
+  const host = headerValue(headers, 'host')
+  return host === `127.0.0.1:${port}` || host === `localhost:${port}`
+}
+/** Loopback callers (local scripts and the panel on this machine) skip DSH login; other authorities must be authenticated by DSH. */
+export function managementAuth(headers: RequestHeaders, port: number): 'anonymous' | 'required' {
+  return loopbackHost(headers, port) ? 'anonymous' : 'required'
+}
+/** A management caller must carry the panel's marker header; its Origin, when present, must name the Host authority (DSH fences remote authorities). */
+export function managementRequest(req: Pick<IncomingMessage, 'headers'>, port: number): boolean {
+  if (req.headers['x-orchestrator-request'] !== '1') return false
   const host = req.headers.host
-  if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return false
-  return req.headers['x-orchestrator-request'] === '1' && (req.headers.origin === undefined || req.headers.origin === `http://${host}`)
+  if (loopbackHost(req.headers, port)) return req.headers.origin === undefined || req.headers.origin === `http://${host}`
+  // A loopback hostname on another port is a different local service, not this panel.
+  if (host !== undefined && /^(127\.\d+\.\d+\.\d+|localhost)(:\d+)?$/.test(host)) return false
+  // DSH checks Origin against Host for every matched route; accepting either scheme covers TLS behind a tailnet proxy.
+  const origin = req.headers.origin
+  if (origin === undefined) return true
+  try { return new URL(origin).host === host } catch { return false }
 }
 /** Maps errors to HTTP status codes and structured payloads that the panel localizes in the interface language. */
 function failure(error: unknown): [number, Record<string, unknown>] {
@@ -255,12 +277,12 @@ export function registerHttp(ctx: Context, runtime: HttpHost): () => void {
   if (ctx.webServer.host !== '127.0.0.1') throw new Error('Orchestrator management requires a loopback Web server')
   const table = routes(runtime)
   const disposers = [
-    ctx.webServer.register({ kind: 'prefix', path: '/orchestrator', auth: 'anonymous', handler: async (req, res) => {
+    ctx.webServer.register({ kind: 'prefix', path: '/orchestrator', auth: request => managementAuth(request.headers, ctx.webServer.port ?? 0), handler: async (req, res) => {
       const url = new URL(req.url ?? '/', 'http://localhost')
       if (!url.pathname.startsWith('/orchestrator/api/')) { res.writeHead(404); res.end(); return }
       const port = ctx.webServer.port
       if (port === undefined) { json(res, 503, { error: 'Web server is not listening' }); return }
-      if (!sameOrigin(req, port)) { json(res, 403, { error: 'Same-origin management request required' }); return }
+      if (!managementRequest(req, port)) { json(res, 403, { error: 'Same-origin management request required' }); return }
       try {
         await runtime.ready
         const route = match(table, req.method ?? 'GET', url.pathname.slice('/orchestrator/api/'.length).split('/'))
