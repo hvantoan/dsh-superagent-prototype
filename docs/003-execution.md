@@ -24,7 +24,7 @@ An `idle` Ticket has finished its turn without an outstanding question. A Trigge
 
 ## The Executor
 
-Each Ticket belongs to a Project and gets an Executor Session named `worker-<ticket id>` and a directory named after the Ticket's short name. Directories are created under that Project's execution root, which defaults to `<stateDir>/work/<project id>`. The Project also supplies the repository root, the prepare and test commands, and an optional worker model; the Executor model is the fallback. Projects run side by side without sharing a root, so a Ticket's paths and commands never depend on another Project's settings.
+Each Ticket belongs to a Project and gets an Executor Session named `worker-<ticket id>` and a directory named after the Ticket's short name. Directories are created under that Project's execution root, which defaults to `<stateDir>/work/<project id>`. The Project also supplies the repository root, the prepare and test commands, an optional GitHub repository whose Triggers it receives, and an optional worker model; the Executor model is the fallback. A Trigger from a repository that no Project names creates its Ticket under the `default` Project. Projects run side by side without sharing a root, so a Ticket's paths and commands never depend on another Project's settings.
 
 Executor Sessions run commands without approval as the operator's OS user. Their `vt-agents-worker` preset contains the tools needed for work and moves foreground shell commands to background jobs after 5 seconds. This lets a worker receive new messages at the next step instead of waiting for a long command to finish.
 
@@ -83,7 +83,7 @@ The prepare command and Executor instructions receive the same execution variabl
 | `VT_AGENTS_DIR`, `VT_AGENTS_NAME`, `VT_AGENTS_TICKET` | Executor | The Ticket's directory, short name and id |
 | `VT_AGENTS_REPO` | Executor | The Project's repository root, where the prepare command runs |
 | `VT_AGENTS_BLOCKED_COMMANDS` | Executor | Commands the Executor may not run |
-| `VT_AGENTS_GITHUB_REPOSITORY` | GitHub | The repository the Source watches, `owner/name` |
+| `VT_AGENTS_GITHUB_REPOSITORY` | GitHub | The repository this Ticket works in, `owner/name`: its originating Trigger's repository, else its Project's declared repository |
 | `VT_AGENTS_GITHUB_ACCOUNT`, `VT_AGENTS_GITHUB_COMMIT_EMAIL` | GitHub | The agent account and its commit email |
 | `VT_AGENTS_GITHUB_NUMBER`, `VT_AGENTS_GITHUB_PR_HEAD` | GitHub | The Issue or pull request that started the Ticket, and its head ref when it is a pull request |
 

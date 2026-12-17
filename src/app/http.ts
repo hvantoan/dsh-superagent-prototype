@@ -119,7 +119,7 @@ function setupView(runtime: HttpHost) {
   const resolved = runtime.configured() ? runtime.deployment : undefined
   return {
     machine: machineView(runtime.machine), problem: runtime.setupProblem ?? null,
-    accounts: resolved ? { repository: resolved.repository, agent: resolved.github.login } : null,
+    accounts: resolved ? { repositories: resolved.repositories, agent: resolved.github.login } : null,
   }
 }
 /** Build the `/orchestrator/api/state` response consumed by the management panel and `scripts/vt-agents status` (`docs/006-deployment.md`). */

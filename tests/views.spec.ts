@@ -34,17 +34,18 @@ const drop = (id: string, channel: ChannelRef, ticketId?: string) => {
 
 it('names the Thread of each dropped message: the Channel\'s own when the store still has it', () => {
   // A GitHub Channel names its issue or PR; its message belongs to the Thread of that number while the store has it.
-  store.threads.save({ key: 'github:42', ref: { source: 'github', id: '42' }, createdAt: '', subscriptions: [], correlated: [], pending: [],
+  store.threads.save({ key: 'github:acme/widgets:42', ref: { source: 'github', id: 'acme/widgets:42' }, createdAt: '', subscriptions: [], correlated: [], pending: [],
     meta: {} })
-  drop('a', githubChannel(42))
-  drop('b', githubChannel(43))
+  drop('a', githubChannel('acme/widgets', 42))
+  drop('b', githubChannel('acme/widgets', 43))
   expect(Object.fromEntries(droppedReplies({ store, links }).map(item => [item.id, item.thread])))
-    .toEqual({ a: 'github:42', b: undefined })
+    .toEqual({ a: 'github:acme/widgets:42', b: undefined })
 })
 
 function views() {
   store.saveSettings(SettingsSchema.parse({ policy: { sources: { github: { allowed: [{ id: 'alice' }] } },
-    rules: [{ id: 'copy', name: 'Copy fixes', enabled: true, instruction: 'Fix copy' }] } }))
+    rules: [{ id: 'copy', name: 'Copy fixes', enabled: true, instruction: 'Fix copy' }] },
+  sources: { github: { enabled: true, config: { repositories: [{ repository: 'acme/widgets' }] } } } }))
   const sources = new SourceRegistry(() => store.settings())
   sources.register(githubKind)
   return { store, sources, links }
@@ -55,8 +56,8 @@ const live = (id: string) => store.tickets.save({ id, title: id, decisionId: 'd'
   updatedAt: at,
   mandate: { strength: 'explicit', policyVersion: 'v', basis: { via: 'listed' }, actor: { source: 'github', id: 'alice' }, scope: '' },
   origin: { triggerId: 'e0', triggerIds: ['e0'] }, assignments: [], inputs: [] })
-const message = (id: string, actor: { source: string; id: string }, human = true) => ({ id, source: actor.source, threads: [{ source: 'github', id: '42' }],
-  actor, human, at, text: `message ${id}`, meta: { number: 42, isPr: false, kind: 'issue' } })
+const message = (id: string, actor: { source: string; id: string }, human = true) => ({ id, source: actor.source, threads: [{ source: 'github', id: 'acme/widgets:42' }],
+  actor, human, at, text: `message ${id}`, meta: { repository: 'acme/widgets', number: 42, isPr: false, kind: 'issue' } })
 
 it('names each sender as the Policy lists it, by its id where the id is readable', () => {
   const view = snapshot(views())
@@ -69,7 +70,7 @@ it('names each sender as the Policy lists it, by its id where the id is readable
 
 it('classifies a Thread by what it is doing, and offers a filtered Trigger of a person to Eval again', () => {
   const host = views()
-  store.threads.save({ key: 'github:42', ref: { source: 'github', id: '42' }, createdAt: at, subscriptions: [],
+  store.threads.save({ key: 'github:acme/widgets:42', ref: { source: 'github', id: 'acme/widgets:42' }, createdAt: at, subscriptions: [],
     correlated: [],
     pending: ['e2'], meta: {} })
   store.triggers.save(message('e1', { source: 'github', id: 'alice' }))
@@ -77,7 +78,7 @@ it('classifies a Thread by what it is doing, and offers a filtered Trigger of a 
   store.triggers.save(message('e3', { source: 'github', id: 'bob' }, false))
   for (const id of ['e1', 'e3']) store.triggers.saveDisposition(id, { filtered: { code: 'not_a_member' }, fanout: [], at })
   const view = snapshot(host)
-  expect(threadSummary(view, store.threads.get('github:42')!).stage).toBe('queued')
+  expect(threadSummary(view, store.threads.get('github:acme/widgets:42')!).stage).toBe('queued')
   const rows = ['e1', 'e2', 'e3'].map(id => triggerView(view, store.triggers.get(id)!))
   // A queued Trigger waits for Eval already, and an automated one is not offered.
   expect(rows.map(row => row.actions.requeue)).toEqual([true, false, false])
@@ -122,15 +123,15 @@ it('does not show a follow-up that reached a ticket as waiting for an Eval, thou
   store.triggers.saveDisposition('f1', { fanout: ['t1'], at })
   store.triggers.save(message('f2', { source: 'github', id: 'bob' }))
   store.triggers.saveDisposition('f2', { fanout: ['t1'], requeued: true, at })
-  store.threads.save({ key: 'github:42', ref: { source: 'github', id: '42' }, createdAt: at, subscriptions: ['t1'],
+  store.threads.save({ key: 'github:acme/widgets:42', ref: { source: 'github', id: 'acme/widgets:42' }, createdAt: at, subscriptions: ['t1'],
     correlated: [],
     pending: ['f1'], meta: {} })
   const view = snapshot(host)
-  expect(threadSummary(view, store.threads.get('github:42')!)).toMatchObject({ stage: 'subscribed', pending: 0 })
+  expect(threadSummary(view, store.threads.get('github:acme/widgets:42')!)).toMatchObject({ stage: 'subscribed', pending: 0 })
   expect(triggerView(view, store.triggers.get('f1')!).disposition.queued).toBe(false)
   // One a person sent to Eval again waits for it.
-  store.threads.save({ ...store.threads.get('github:42')!, pending: ['f1', 'f2'] })
-  expect(threadSummary(snapshot(host), store.threads.get('github:42')!)).toMatchObject({ stage: 'queued', pending: 1 })
+  store.threads.save({ ...store.threads.get('github:acme/widgets:42')!, pending: ['f1', 'f2'] })
+  expect(threadSummary(snapshot(host), store.threads.get('github:acme/widgets:42')!)).toMatchObject({ stage: 'queued', pending: 1 })
 })
 
 const load = { running: 0, queued: 0 }
@@ -139,17 +140,17 @@ const problems = (host: ReturnType<typeof views>, health: Parameters<typeof over
 
 it('lists an Eval past its deadline, and as vt-agents\'s own errors only parts no Source or Policy sync reports', () => {
   const host = views()
-  const evaluating = { id: 'e1', threadKey: 'github:1', triggerIds: ['t1'], strength: 'explicit' as const, actor: { source: 'github',
+  const evaluating = { id: 'e1', threadKey: 'github:acme/widgets:1', triggerIds: ['t1'], strength: 'explicit' as const, actor: { source: 'github',
     id: 'alice' },
     basis: { via: 'addressed' as const, addressed: 'mention' as const }, policyVersion: 'v1', startedAt: '2026-01-01T00:00:00Z',
     deadline: '2026-01-01T00:02:00Z' }
-  store.threads.save({ key: 'github:1', ref: { source: 'github', id: '1' }, createdAt: at, subscriptions: [], correlated: [], pending: [],
+  store.threads.save({ key: 'github:acme/widgets:1', ref: { source: 'github', id: 'acme/widgets:1' }, createdAt: at, subscriptions: [], correlated: [], pending: [],
     evaluating, meta: {} })
   const error = (detail: string) => ({ state: 'error' as const, detail })
   const health = { relay: error('relay failing'), reply: error('reply failing'), github: error('socket closed'), history: error('read failed'),
     'sync:github': error('sync failed'), evals: error('unavailable'), launch: { state: 'ready' as const, detail: '' } }
   const found = problems(host, health)
-  expect(found).toContainEqual({ kind: 'eval-overdue', thread: expect.objectContaining({ key: 'github:1', stage: 'evaluating' }) })
+  expect(found).toContainEqual({ kind: 'eval-overdue', thread: expect.objectContaining({ key: 'github:acme/widgets:1', stage: 'evaluating' }) })
   // Effects are vt-agents's own; a Source shows its parts and its Policy sync, and the Evals are listed one by one.
   expect(found.filter(item => item.kind === 'runtime-error')).toEqual([{ kind: 'runtime-error', name: 'relay', detail: 'relay failing' },
     { kind: 'runtime-error', name: 'reply', detail: 'reply failing' }, { kind: 'runtime-error', name: 'history', detail: 'read failed' }])
@@ -180,13 +181,13 @@ it('words each settings save by what it changed from the one before, and nothing
     github: { ...first.policy.sources.github!, allowed: entries } } })
   const alice = { id: 'alice' }, bob = { id: 'bob' }, carol = { id: 'carol' }
   store.saveSettings({ ...first, policy: allowed([alice, bob, carol]), paused: true,
-    sources: { ...first.sources, github: { enabled: false, config: {} } },
+    sources: { ...first.sources, github: { enabled: false, config: { repositories: [{ repository: 'acme/widgets' }] } } },
     executor: { ...first.executor, blockedCommands: ['rm', 'curl'] },
     projects: first.projects.map(project => ({ ...project, repoRoot: '/srv/work', executionRoot: '/srv/work', prepare: 'npm ci',
       testCommand: 'pnpm test' })) })
   const second = store.settings()
   store.saveSettings({ ...second, policy: allowed([alice, carol]), paused: false, sources: { ...second.sources,
-    github: { enabled: true, config: {} } } })
+    github: { enabled: true, config: { repositories: [{ repository: 'acme/widgets' }] } } } })
   const changes = (revision: number) => policyHistory(store, host.sources, 'v').items.find(item => item.revision === revision)!.changes
   const revision = store.get(KV.settings.revision)!
   expect(changes(revision - 1)).toEqual([
@@ -215,7 +216,7 @@ it('names a listed bot as the Policy lists it, and gives a bot\'s Mandate a basi
 it('shows a follow-up that reached a ticket as delivered, the tickets that handed a Trigger back with why, and the Threads a ticket follows for context', () => {
   const host = views()
   live('t1')
-  store.threads.save({ key: 'github:42', ref: { source: 'github', id: '42' }, createdAt: at, subscriptions: ['t1'],
+  store.threads.save({ key: 'github:acme/widgets:42', ref: { source: 'github', id: 'acme/widgets:42' }, createdAt: at, subscriptions: ['t1'],
     correlated: [],
     pending: [], meta: {} })
   store.triggers.save(message('f1', { source: 'github', id: 'alice' }))
@@ -227,16 +228,16 @@ it('shows a follow-up that reached a ticket as delivered, the tickets that hande
   // A Trigger handed back goes to Eval as any message on its Thread; the Ticket that handed it back is named by its title once it has one.
   expect(triggerView(view, store.triggers.get('f2')!).disposition).toMatchObject({ delivered: false,
     handbacks: [{ ticketId: 't1', title: 't1', reason: 'Asks for a new feature' }] })
-  store.threads.save({ key: 'github:7', ref: { source: 'github', id: '7' }, createdAt: at, subscriptions: ['t1'], context: ['t1'],
+  store.threads.save({ key: 'github:acme/widgets:7', ref: { source: 'github', id: 'acme/widgets:7' }, createdAt: at, subscriptions: ['t1'], context: ['t1'],
     correlated: [], pending: [], meta: {} })
-  expect(threadDetail(host, 'github:7', undefined, 50)?.context).toEqual(['t1'])
+  expect(threadDetail(host, 'github:acme/widgets:7', undefined, 50)?.context).toEqual(['t1'])
   store.tickets.save({ id: 't1', title: 'Fix', decisionId: 'd', project: 'default', channels: [], undelivered: [], createdAt: at, updatedAt: at,
     mandate: { strength: 'explicit', policyVersion: 'v', basis: { via: 'listed' }, actor: { source: 'github', id: 'alice' }, scope: '' },
     origin: { triggerId: 'e1', triggerIds: ['e1'] }, assignments: [],
     inputs: [{ id: 'i1', kind: 'trigger', triggerId: 'f1', at }, { id: 'i2', kind: 'trigger', triggerId: 'f2', at }] })
   const page = ticketDetail(host, 't1')!
-  expect(Object.fromEntries(page.threads.map(thread => [thread.key, !!thread.context]))).toEqual({ 'github:42': false,
-    'github:7': true })
+  expect(Object.fromEntries(page.threads.map(thread => [thread.key, !!thread.context]))).toEqual({ 'github:acme/widgets:42': false,
+    'github:acme/widgets:7': true })
   expect(page.inputs.map(input => input.kind === 'trigger' && input.trigger?.handback)).toEqual([{ reason: 'Asks for a new feature', at },
     undefined])
   expect(triggerView(snapshot(host), store.triggers.get('f2')!).disposition.handbacks[0]?.title).toBe('Fix')
@@ -256,7 +257,7 @@ it('names an unlisted Mandate sender by its id', () => {
 it('offers a person to send a follow-up to Eval while a ticket decides it, or once nothing did', () => {
   const host = views()
   live('t1')
-  store.threads.save({ key: 'github:42', ref: { source: 'github', id: '42' }, createdAt: at, subscriptions: ['t1'],
+  store.threads.save({ key: 'github:acme/widgets:42', ref: { source: 'github', id: 'acme/widgets:42' }, createdAt: at, subscriptions: ['t1'],
     correlated: [],
     pending: [], meta: {} })
   store.triggers.save(message('f1', { source: 'github', id: 'alice' }))
@@ -269,7 +270,7 @@ it('offers a person to send a follow-up to Eval while a ticket decides it, or on
   // Not once its worker acknowledged it, which took it up; a stop on it decided only the ticket's work.
   store.triggers.saveDisposition('f1', { fanout: ['t1'], acked: ['t1'], at })
   expect(row().actions.requeue).toBe(false)
-  store.decisions.save({ id: 'stop', evalId: 'e', threadKey: 'github:42', triggerIds: ['f1'], policyVersion: 'v', at, kind: 'stop',
+  store.decisions.save({ id: 'stop', evalId: 'e', threadKey: 'github:acme/widgets:42', triggerIds: ['f1'], policyVersion: 'v', at, kind: 'stop',
     reason: [{ code: 'humanStop' }], strength: 'explicit', ticketId: 't1' })
   store.triggers.saveDisposition('f1', { fanout: ['t1'], decisionId: 'stop', at })
   expect(row().actions.requeue).toBe(true)
@@ -277,7 +278,7 @@ it('offers a person to send a follow-up to Eval while a ticket decides it, or on
   store.triggers.saveDisposition('f1', { fanout: [], decisionId: 'stop', at })
   expect(row().actions.requeue).toBe(true)
   // Once sent, it waits for the Eval.
-  store.threads.save({ ...store.threads.get('github:42')!, pending: ['f1'] })
+  store.threads.save({ ...store.threads.get('github:acme/widgets:42')!, pending: ['f1'] })
   store.triggers.saveDisposition('f1', { fanout: ['t1'], requeued: true, at })
   expect(row()).toMatchObject({ actions: { requeue: false }, disposition: { queued: true } })
 })
@@ -285,7 +286,7 @@ it('offers a person to send a follow-up to Eval while a ticket decides it, or on
 it('reads each ticket a page\'s follow-ups reached once, and nothing for a message no ticket can decide', () => {
   const host = views()
   live('t1')
-  store.threads.save({ key: 'github:42', ref: { source: 'github', id: '42' }, createdAt: at, subscriptions: ['t1'],
+  store.threads.save({ key: 'github:acme/widgets:42', ref: { source: 'github', id: 'acme/widgets:42' }, createdAt: at, subscriptions: ['t1'],
     correlated: [], pending: [], meta: {} })
   for (const id of ['f1', 'f2', 'f3']) {
     store.triggers.save(message(id, { source: 'github', id: 'alice' }))

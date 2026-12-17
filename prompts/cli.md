@@ -4,7 +4,7 @@ The orchestrator uses orchestrator_eval_read for proactive assessment.
 It leaves other context reads and local downloads to workers, routes tickets and sends brief reports through orchestrator_reply.
 Do not alter remote state, authorization, or configuration while reading.
 Use gh for every GitHub call; specify --repo or an explicit API path.
-The watcher remains limited to the deployment's repository; linked context may be read elsewhere.
+The watcher remains limited to the repositories configured on the GitHub Source; linked context may be read elsewhere.
 Check truncations and pagination rather than assuming a returned bundle is complete.
 For attachments inspect command help, then download relevant resources locally and use read/read_image when supported by the selected model.
 Write large CLI output to a local file and read selected ranges; avoid dumping whole histories.

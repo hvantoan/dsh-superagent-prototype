@@ -21,9 +21,10 @@ let clock = 0
 const event = (id: string, text: string, overrides: Partial<Trigger> & { thread?: string } = {}): Trigger => {
   const { thread = id, ...rest } = overrides
   const number = Number(thread) || 1
-  return { id, source: 'github', threads: [{ source: 'github', id: thread }], actor: { source: 'github', id: 'alice' }, human: true,
-    at: new Date(Date.UTC(2026, 9, 5, 0, 0, clock++)).toISOString(), text, addressed: 'mention', channel: githubChannel(number),
-    meta: { number, isPr: false, kind: 'issue' }, ...rest }
+  const refId = thread.includes('/') ? thread : `acme/widgets:${thread}`
+  return { id, source: 'github', threads: [{ source: 'github', id: refId }], actor: { source: 'github', id: 'alice' }, human: true,
+    at: new Date(Date.UTC(2026, 9, 5, 0, 0, clock++)).toISOString(), text, addressed: 'mention', channel: githubChannel('acme/widgets', number),
+    meta: { repository: 'acme/widgets', number, isPr: false, kind: 'issue' }, ...rest }
 }
 
 it('reads the lists, a ticket, a decision, the settings, the prompts and the models as resources', async () => {
@@ -243,7 +244,8 @@ it('stops one follow-up for each ticket it reached, in one call', async () => {
 it('ignores a proactive candidate from its card beside other decisions, marked so, and leaves accepting one to an assessment', async () => {
   // Unaddressed messages are only receivable in a scope the Source observes in full.
   const source = h.runtime.store.settings().sources.github!
-  await h.runtime.settings.save('source:github', { enabled: true, config: { ...source.config, observeIssues: true } },
+  const repositories = (source.config as { repositories: Record<string, unknown>[] }).repositories
+  await h.runtime.settings.save('source:github', { enabled: true, config: { ...(source.config as Record<string, unknown>), repositories: repositories.map(row => ({ ...row, observeIssues: true })) } },
     h.runtime.store.blockRevision('source:github'), 'panel')
   const chat = event('2', '中午吃什么', { thread: '2', addressed: undefined }), thanks = event('3', '谢谢', { thread: '3' }),
     proposal = event('4', '把标题改短一点', { thread: '4', addressed: undefined })
@@ -321,7 +323,7 @@ it('releases the tools it registered for a Session once its agent is disposed, a
 
 it('reads a thread by the key cards show: its label, tickets, latest decisions and triggers, newest first, also for its own worker', async () => {
   const { ticket, trigger, sessionId } = await h.acceptedTicket(event('1', '修一下回归', { thread: '1' }))
-  const key = 'github:1'
+  const key = 'github:acme/widgets:1'
   const threads = await read('threads') as { items: { thread: string; label: string; read: string }[] }
   expect(threads.items[0]).toMatchObject({ thread: key, label: '修一下回归', read: `thread/${key}` })
   const thread = await read(`thread/${key}`)
@@ -331,8 +333,8 @@ it('reads a thread by the key cards show: its label, tickets, latest decisions a
   expect(await h.runTool(sessionId, 'orchestrator_read', { resource: `thread/${key}` })).toMatchObject({ thread: key })
   const elsewhere = event('5', '别的事', { thread: '99' })
   h.runtime.store.triggers.save(elsewhere)
-  h.runtime.store.threads.save({ key: 'github:99', ref: { source: 'github', id: '99' }, createdAt: '', subscriptions: [], correlated: [], pending: [], meta: {} })
-  await expect(h.runTool(sessionId, 'orchestrator_read', { resource: 'thread/github:99' })).rejects.toThrow('Unknown or inaccessible thread')
+  h.runtime.store.threads.save({ key: 'github:acme/widgets:99', ref: { source: 'github', id: 'acme/widgets:99' }, createdAt: '', subscriptions: [], correlated: [], pending: [], meta: {} })
+  await expect(h.runTool(sessionId, 'orchestrator_read', { resource: 'thread/github:acme/widgets:99' })).rejects.toThrow('Unknown or inaccessible thread')
 })
 
 it('reads a ticket with the ids it is tied to, its reports by assignment, and its assignments and inputs a page at a time, each by the name its line gives or by its id', async () => {
@@ -347,7 +349,7 @@ it('reads a ticket with the ids it is tied to, its reports by assignment, and it
   h.runtime.store.tickets.save({ ...stored, assignments, inputs: [...stored.inputs, ...inputs] })
   type Page = { items: { read?: string; report: { read: string } }[]; next_resource?: string; next_offset?: number }
   const details = await read(`ticket/${ticket.id}`) as { inputs: Page; assignments: Page }
-  expect(details).toMatchObject({ trigger_id: ticket.origin.triggerId, decision_id: ticket.decisionId, threads: [{ thread: 'github:1' }],
+  expect(details).toMatchObject({ trigger_id: ticket.origin.triggerId, decision_id: ticket.decisionId, threads: [{ thread: 'github:acme/widgets:1' }],
     inputs: { next_resource: `ticket/${ticket.id}/inputs`, next_offset: 10 }, assignments: { next_resource: `ticket/${ticket.id}/assignments`, next_offset: 3 } })
   expect([details.inputs.items.length, details.assignments.items.length]).toEqual([10, 3])
   // The earlier assignments read on, so a worker reaches every report it continues from.
@@ -413,10 +415,10 @@ it('shows a candidate with its thread\'s tickets open first, the tickets it reac
   await handBack(more.id)
   const followup = relaysOf('candidate').at(-1)!
   expect((followup.related_tickets as { ticket_id: string }[]).map(card => card.ticket_id)).toEqual([a.id, b.ticket_id])
-  expect(followup).toMatchObject({ tickets_total: 2, delivered_to: [a.id], thread: 'github:1' })
+  expect(followup).toMatchObject({ tickets_total: 2, delivered_to: [a.id], thread: 'github:acme/widgets:1' })
   expect(String(followup.next_action).length).toBeLessThanOrEqual(100)
   // A message elsewhere that names a pull request reads the tickets that follow it.
-  const thread = { key: 'github:123', ref: { source: 'github', id: '123' }, createdAt: '', subscriptions: [a.id], correlated: [], pending: [], meta: {} }
+  const thread = { key: 'github:acme/widgets:123', ref: { source: 'github', id: 'acme/widgets:123' }, createdAt: '', subscriptions: [a.id], correlated: [], pending: [], meta: {} }
   h.runtime.store.threads.save(thread)
   h.runtime.receive(event('4', '看看 #123 的进展', { thread: '9' })); await h.runtime.idle()
   expect(relaysOf('candidate').at(-1)).toMatchObject({ related_tickets: [], tickets_total: 0, referenced_tickets: [{ ticket_id: a.id }] })
@@ -455,7 +457,7 @@ it('tells the main Session of the settings, prompts, requeues and unsubscription
   h.runtime.receive(thanks); await h.runtime.idle()
   await h.route({ kind: 'ignore', trigger_id: thanks.id, reason: 'thanks' })
   expect(await h.runTool(h.runtime.masterId, 'orchestrator_trigger_requeue', { trigger_id: thanks.id })).toEqual({ queued: true })
-  expect(await h.runTool(h.runtime.masterId, 'orchestrator_thread_unsubscribe', { thread: 'github:1' })).toEqual({ removed: true, thread: 'github:1' })
+  expect(await h.runTool(h.runtime.masterId, 'orchestrator_thread_unsubscribe', { thread: 'github:acme/widgets:1' })).toEqual({ removed: true, thread: 'github:acme/widgets:1' })
   await h.runtime.idle()
   expect(notices().slice(before).filter(notice => !('ticket_ended' in notice))).toEqual([])
 })
@@ -467,7 +469,7 @@ it('shows an Executor Session no id it cannot read: no Decision, no other ticket
   await h.runTool(sessionId, 'orchestrator_trigger_handback', { trigger_id: another.id, reason: 'Another fix.' })
   const other = await h.acceptedTicket(another)
   const worker = (resource: string) => h.runTool(sessionId, 'orchestrator_read', { resource })
-  const thread = await worker('thread/github:1')
+  const thread = await worker('thread/github:acme/widgets:1')
   expect(thread).not.toHaveProperty('tickets')
   expect(thread).not.toHaveProperty('decisions')
   for (const page of [thread, await worker(`ticket/${ticket.id}`), await worker(`trigger/${trigger.id}`)]) {
@@ -475,17 +477,17 @@ it('shows an Executor Session no id it cannot read: no Decision, no other ticket
     expect(shown).not.toContain(ticket.decisionId)
     expect(shown).not.toContain(other.ticket.id)
   }
-  expect(await read('thread/github:1')).toMatchObject({ tickets: expect.arrayContaining([expect.objectContaining({ ticket_id: other.ticket.id })]),
+  expect(await read('thread/github:acme/widgets:1')).toMatchObject({ tickets: expect.arrayContaining([expect.objectContaining({ ticket_id: other.ticket.id })]),
     decisions: expect.arrayContaining([expect.objectContaining({ decision_id: ticket.decisionId })]) })
   expect(await read(`ticket/${ticket.id}`)).toMatchObject({ decision_id: ticket.decisionId })
 })
 
 it('marks the threads a worker follows for context apart from those a Source bound its ticket to', async () => {
   const { ticket, sessionId } = await h.acceptedTicket(event('1', '修一下回归', { thread: '1' }))
-  h.runtime.engine.bindThread(ticket.id, { source: 'github', id: '12' }, true)
-  await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:9', reason: 'The Issue it fixes.' })
+  h.runtime.engine.bindThread(ticket.id, { source: 'github', id: 'acme/widgets:12' }, true)
+  await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:acme/widgets:9', reason: 'The Issue it fixes.' })
   const { threads } = await read(`ticket/${ticket.id}`) as { threads: { thread: string }[] }
-  expect(threads).toEqual(expect.arrayContaining([{ thread: 'github:1' }, { thread: 'github:12', bound: true }, { thread: 'github:9', context: true }]))
+  expect(threads).toEqual(expect.arrayContaining([{ thread: 'github:acme/widgets:1' }, { thread: 'github:acme/widgets:12', bound: true }, { thread: 'github:acme/widgets:9', context: true }]))
   expect(threads).toHaveLength(3)
 })
 
