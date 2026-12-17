@@ -4,6 +4,6 @@
   config:
     host: 127.0.0.1
     port: 3082
-- id: dsh-superagent
+- id: vt-agents
   config:
-    stateDir: <absolute path, for example /home/me/.dsh/state/superagent>
+    stateDir: <absolute path, for example /home/me/.dsh/state/vt-agents>

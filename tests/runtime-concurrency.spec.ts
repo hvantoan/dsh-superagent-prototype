@@ -71,7 +71,7 @@ it('drops a delivery whose ticket a person stopped while it waited for the worke
 
 it('runs prepare commands in the background, side by side, while accepts, intake and passes go on', async () => {
   const settings = h.runtime.store.settings()
-  h.runtime.store.saveSettings({ ...settings, projects: settings.projects.map(project => ({ ...project, prepare: 'git -C /srv/widgets worktree add "$DSH_SUPERAGENT_DIR"' })) })
+  h.runtime.store.saveSettings({ ...settings, projects: settings.projects.map(project => ({ ...project, prepare: 'git -C /srv/widgets worktree add "$VT_AGENTS_DIR"' })) })
   const prepare = deferred()
   h.hooks.prepare = prepare.promise
   const prepares = () => h.subprocess.spawn.mock.calls.filter(([spec]) => spec.argv[0] === 'sh').length
@@ -543,7 +543,7 @@ describe('a worker whose work runs in the background', () => {
     await h.runtime.idle()
     expect(reports()).toBe(reported)
   })
-  it('collects the end of a job left to a person until dsh-superagent stopped its workers', async () => {
+  it('collects the end of a job left to a person until vt-agents stopped its workers', async () => {
     const one = await handsOff({ state: 'blocked', summary: 'Which color?' })
     const agent = h.agents.get(one.sessionId)!
     const server = h.jobs.run(one.sessionId, 'pnpm dev')
@@ -558,7 +558,7 @@ describe('a worker whose work runs in the background', () => {
     expect(agent.followup.mock.calls.length).toBe(woken)
     expect(agent.status).toBe('idle')
   })
-  it('stops every worker\'s jobs and subagents when dsh-superagent stops, before it releases their tool limits', async () => {
+  it('stops every worker\'s jobs and subagents when vt-agents stops, before it releases their tool limits', async () => {
     const one = await h.acceptedTicket(comment('1', '@bot 修一'))
     const job = h.jobs.run(one.sessionId), child = h.subagents.spawn(one.sessionId)
     await h.stop()
@@ -666,6 +666,19 @@ describe('what a worker read', () => {
     h.claim(one.sessionId); await h.runtime.idle(); await later()
     expect(input().readAt).toBe(null)
   })
+  it('counts an Input read when its worker Session takes a message delivered before the rename', async () => {
+    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const more = comment('2', '再改一下', { thread: '1' })
+    h.runtime.receive(more); await h.runtime.idle()
+    const input = () => h.runtime.store.tickets.get(one.ticket.id)!.inputs.find(item => item.kind === 'trigger' && item.triggerId === more.id) as
+      { readAt?: string | null }
+    await vi.waitFor(() => expect(input().readAt).toBe(null))
+    const delivered = h.deliveries.mock.calls.find(([call]) => call.sessionId === one.sessionId && call.text.includes('再改一下'))![0]
+    const legacy = { ...delivered, id: delivered.id.replace(/^vt-agents:/, 'dsh-superagent:'), source: { kind: 'dsh-superagent', form: 'relay' } }
+    h.ctx.emit('session/event', { id: one.sessionId } as never, { type: 'user/message', data: legacy } as never)
+    await vi.waitFor(() => expect(typeof input().readAt).toBe('string'))
+  })
+
   it('keeps a note waiting in a worker\'s Session across an in-process restart, for the next Assignment\'s first step', async () => {
     const one = await h.acceptedTicket(comment('1', '@bot 修一'))
     h.runtime.engine.note(one.ticket.id, 'Ticket B changes the same page.'); await h.runtime.idle()

@@ -7,26 +7,35 @@ import type {} from '@deepseek-ai/dsh-session-persistence'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
-    'dsh-superagent': { kind: 'dsh-superagent' } & ContextFormed
+    'vt-agents': { kind: 'vt-agents' } & ContextFormed
   }
 }
 
 type Seen = { ids: Set<string>; loaded?: Promise<void> }
 /** The id of the message delivered under `requestId`, the same on every retry. */
-export const messageId = (requestId: string) => MessageId(`dsh-superagent:${requestId}`)
-/** Extracts the idempotency key from current or legacy plugin message sources. */
-function deliveryId(message: UserMessage): string | undefined {
+export const messageId = (requestId: string) => MessageId(`vt-agents:${requestId}`)
+/** Returns the current id of a message this plugin produced, current or pre-rename, or undefined for another source. */
+export function pluginMessageId(message: Pick<UserMessage, 'id' | 'source'>): MessageId | undefined {
   // Persisted sources may predate the current producer-specific source map.
-  const source: { kind: string; plugin?: unknown; rpcId?: unknown } = message.source
-  if (source.kind === 'dsh-superagent' || (source.kind === 'plugin' && source.plugin === 'dsh-superagent')) return message.id
+  const source: { kind: string; plugin?: unknown } = message.source
+  if (source.kind === 'vt-agents' || (source.kind === 'plugin' && source.plugin === 'vt-agents')) return message.id
+  // Messages delivered before the project was renamed carry the old kind and id prefix; map them to the current id.
+  if (source.kind === 'dsh-superagent' || (source.kind === 'plugin' && source.plugin === 'dsh-superagent'))
+    return message.id.startsWith('dsh-superagent:') ? messageId(message.id.slice('dsh-superagent:'.length)) : undefined
+}
+/** Extracts the idempotency key from current or legacy plugin and user RPC message sources. */
+function deliveryId(message: UserMessage): string | undefined {
+  const plugin = pluginMessageId(message)
+  if (plugin) return plugin
   // Requests admitted by the former user RPC retain their original attribution.
+  const source: { kind: string; rpcId?: unknown } = message.source
   if (source.kind === 'user' && 'rpcId' in source && typeof source.rpcId === 'string') return messageId(source.rpcId)
 }
 
 /**
  * Delivers messages to DSH agents at most once per request ID across active and restored Sessions.
  * Tracks delivered message IDs from live Session events, persisted history, and pending inboxes so retries from `Sessions` do not duplicate messages,
- * and marks delivered messages with `dsh-superagent`'s own source (`dsh-superagent`) rather than user RPCs so they are never mistaken for messages written by a person.
+ * and marks delivered messages with `vt-agents`'s own source (`vt-agents`) rather than user RPCs so they are never mistaken for messages written by a person.
  */
 export class AgentDelivery {
   private readonly seen = new WeakMap<Session, Seen>()
@@ -73,8 +82,8 @@ export class AgentDelivery {
     const id = messageId(requestId)
     const pending = [...agent.inbox.nextTurn, ...agent.inbox.nextStep].some(message => deliveryId(message) === id)
     if (!seen.ids.has(id) && !pending) {
-      const source = typeof mode === 'object' ? { kind: 'dsh-superagent' as const, form: 'notice' as const, summary: mode.inject }
-        : { kind: 'dsh-superagent' as const, form: 'relay' as const }
+      const source = typeof mode === 'object' ? { kind: 'vt-agents' as const, form: 'notice' as const, summary: mode.inject }
+        : { kind: 'vt-agents' as const, form: 'relay' as const }
       const message = freezeMessage({ id, role: 'user' as const, content: [{ type: 'text' as const, text }], source })
       if (typeof mode === 'object') { agent.inject(message); seen.ids.add(id) }
       else if (mode === 'steer') agent.steer(message)

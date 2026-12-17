@@ -3,7 +3,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { expect, it, vi } from 'vitest'
-import { AgentDelivery } from '../src/app/delivery.ts'
+import { AgentDelivery, messageId, pluginMessageId } from '../src/app/delivery.ts'
 
 function fixture(history: UserMessage[] = []) {
   const ctx = new Context()
@@ -40,7 +40,7 @@ it.each(['queue', 'steer'] as const)('delivers %s as an orchestrator relay, dedu
   expect(target).toHaveBeenCalledOnce()
   const message = target.mock.calls[0]![0]
   expect(message.role).toBe('user')
-  expect(message.source).toEqual({ kind: 'dsh-superagent', form: 'relay' })
+  expect(message.source).toEqual({ kind: 'vt-agents', form: 'relay' })
   expect(Object.isFrozen(message)).toBe(true)
   await f.send('request', mode)
   f.consume(message)
@@ -56,7 +56,7 @@ it.each(['queue', 'steer'] as const)('delivers %s as an orchestrator relay, dedu
 
 it.each(['pending', 'consumed', 'live'] as const)('recognizes legacy plugin identity in %s input without rewriting it', async location => {
   // Bypass TypeScript's current source union to construct the retired serialized shape.
-  const old: UserMessage = JSON.parse(JSON.stringify({ id: 'dsh-superagent:request', role: 'user', content: [], source: { kind: 'plugin', plugin: 'dsh-superagent', form: 'relay' } }))
+  const old: UserMessage = JSON.parse(JSON.stringify({ id: 'vt-agents:request', role: 'user', content: [], source: { kind: 'plugin', plugin: 'vt-agents', form: 'relay' } }))
   const before = JSON.stringify(old)
   const f = fixture(location === 'consumed' ? [old] : [])
   if (location === 'pending') f.inbox.nextTurn.push(old)
@@ -68,8 +68,29 @@ it.each(['pending', 'consumed', 'live'] as const)('recognizes legacy plugin iden
   expect(f.steer).toHaveBeenCalledOnce()
 })
 
+it.each(['pending', 'consumed'] as const)('recognizes a message delivered before the rename in %s input', async location => {
+  const old: UserMessage = JSON.parse(JSON.stringify({ id: 'dsh-superagent:request', role: 'user', content: [], source: { kind: 'dsh-superagent', form: 'relay' } }))
+  const f = fixture(location === 'consumed' ? [old] : [])
+  if (location === 'pending') f.inbox.nextTurn.push(old)
+  await f.send()
+  expect(f.steer).not.toHaveBeenCalled()
+  await f.send('different-request')
+  expect(f.steer).toHaveBeenCalledOnce()
+})
+
+it('normalizes pre-rename plugin message ids to current ids and leaves other messages alone', () => {
+  const current = JSON.parse(JSON.stringify({ id: 'vt-agents:key', role: 'user', content: [], source: { kind: 'vt-agents', form: 'relay' } })) as UserMessage
+  const old = JSON.parse(JSON.stringify({ id: 'dsh-superagent:key', role: 'user', content: [], source: { kind: 'dsh-superagent', form: 'relay' } })) as UserMessage
+  const oldPlugin = JSON.parse(JSON.stringify({ id: 'dsh-superagent:key', role: 'user', content: [],
+    source: { kind: 'plugin', plugin: 'dsh-superagent', form: 'relay' } })) as UserMessage
+  expect(pluginMessageId(current)).toBe('vt-agents:key')
+  expect(pluginMessageId(old)).toBe(messageId('key'))
+  expect(pluginMessageId(oldPlugin)).toBe(messageId('key'))
+  expect(pluginMessageId(createUserMessage({ content: [], source: { kind: 'user' } }))).toBeUndefined()
+})
+
 it.each(['another-plugin', undefined])('does not treat a legacy plugin source %s as this producer', async plugin => {
-  const old: UserMessage = JSON.parse(JSON.stringify({ id: 'dsh-superagent:request', role: 'user', content: [], source: { kind: 'plugin', plugin, form: 'relay' } }))
+  const old: UserMessage = JSON.parse(JSON.stringify({ id: 'vt-agents:request', role: 'user', content: [], source: { kind: 'plugin', plugin, form: 'relay' } }))
   const f = fixture([old])
   await f.send()
   expect(f.steer).toHaveBeenCalledOnce()
@@ -125,12 +146,12 @@ it('does not dispatch when cancelled or disposed during history loading', async 
   expect(disposed.steer).not.toHaveBeenCalled()
 })
 
-it('injects a notice once, as dsh-superagent\'s notice with its summary, without waking the agent', async () => {
+it('injects a notice once, as vt-agents\'s notice with its summary, without waking the agent', async () => {
   const f = fixture()
   await f.inject('notice:settings', 'Settings saved')
   await f.inject('notice:settings', 'Settings saved')
   expect(f.injected).toHaveBeenCalledOnce()
-  expect(f.injected.mock.calls[0]![0]).toMatchObject({ role: 'user', source: { kind: 'dsh-superagent', form: 'notice', summary: 'Settings saved' } })
+  expect(f.injected.mock.calls[0]![0]).toMatchObject({ role: 'user', source: { kind: 'vt-agents', form: 'notice', summary: 'Settings saved' } })
   expect([f.steer, f.followup].map(spy => spy.mock.calls.length)).toEqual([0, 0])
 })
 

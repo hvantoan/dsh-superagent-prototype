@@ -48,7 +48,7 @@ it('keeps a Policy draft across remounts, and merges another save into it sender
   await click(zh.save)
   expect(server.settings.policy.sources.github!.allowed).toEqual([{ id: 'alice', name: 'Alice' }, { id: 'newperson' }, { id: 'bob' }])
   expect(server.settings.policy.rules.map(rule => rule.name)).toEqual(['文案'])
-  expect(sessionStorage.getItem('dsh-superagent/draft/master/policy')).toBeNull()
+  expect(sessionStorage.getItem('vt-agents/draft/master/policy')).toBeNull()
 })
 
 it('keeps the Policy to its rules and each Source\'s part, in that Source\'s own identities', async () => {

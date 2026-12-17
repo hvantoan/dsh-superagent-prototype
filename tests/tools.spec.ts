@@ -52,11 +52,11 @@ it('reads the lists, a ticket, a decision, the settings, the prompts and the mod
   }
   expect(JSON.parse((await read('settings/policy') as { text: string }).text).value.sources.github.allowed).toEqual([{ id: 'alice' }])
   await expect(read('settings/source:retired')).rejects.toThrow('Unknown settings block')
-  const skills = { built_in: ['dsh-superagent-github'], team: [] }
+  const skills = { built_in: ['vt-agents-github'], team: [] }
   expect(await read('prompts')).toMatchObject({ revision: 0, read: 'prompts/0', skills, items: [expect.objectContaining({ revision: 0 })], next_offset: null })
   const models = [{ id: 'm1', name: 'One' }, { id: 'm2', name: 'Two' }]
-  const catalog = { default: { provider: 'p', model: 'm1' }, groups: [{ id: 'p', name: 'Provider', models }], failures: [] }
-  Object.assign(h.controller, { modelCatalog: vi.fn(async () => catalog) })
+  const catalog = { default: { provider: 'p', model: 'm1' }, routableProviders: ['p'], groups: [{ id: 'p', name: 'Provider', models }], failures: [] }
+  vi.mocked(h.modelController.catalog).mockResolvedValue(catalog)
   expect(await read('models')).toMatchObject({ providers: [{ id: 'p', count: 2, read: 'models/p' }], roles: expect.any(Object) })
   expect(await read('models/p', { limit: 1 })).toEqual({ items: [models[0]], next_offset: 1 })
   await expect(read('ticket')).rejects.toThrow('Unknown context resource')
@@ -363,11 +363,16 @@ it('reads a ticket with the ids it is tied to, its reports by assignment, and it
   expect(await read(`ticket/${ticket.id}/input/text:long`)).toMatchObject({ text: page.text })
   expect(await read(`ticket/${ticket.id}/inputs`, { offset: 20 })).toMatchObject({ items: expect.objectContaining({ length: 4 }), next_offset: null })
   expect(await read(details.assignments.items[0]!.report.read)).toMatchObject({ text: report(7).summary.slice(0, 4000) })
-  vi.mocked(h.controller.inspect).mockResolvedValueOnce({ events: [{ type: 'assistant/message', data: { message: { role: 'assistant',
-    content: [{ type: 'text', text: `I fixed the margin. ${'Details. '.repeat(20)}` }] } } }] } as never)
+  h.sessionEvents.set(sessionId, [{ type: 'assistant/message', data: { message: { role: 'assistant',
+    content: [{ type: 'text', text: `I fixed the margin. ${'Details. '.repeat(20)}` }] } } }])
   const transcript = JSON.parse((await read(`ticket/${ticket.id}/transcript`) as { text: string }).text) as { preview: string; read: string }
   expect(transcript).toMatchObject({ preview: expect.stringMatching(/^I fixed the margin\./), read: `ticket/${ticket.id}/message/0` })
   expect(transcript.preview.length).toBeLessThanOrEqual(80)
+  // Transcripts longer than one persistence page are read to the end.
+  h.sessionEvents.set(sessionId, Array.from({ length: 513 }, (_, index) => ({ type: 'assistant/message', data: { message: { role: 'assistant',
+    content: [{ type: 'text', text: `message ${index}` }] } } })))
+  expect(((await read(`ticket/${ticket.id}/message/512`)) as { text: string }).text).toContain('message 512')
+  expect(((await read(`ticket/${ticket.id}/message/0`)) as { text: string }).text).toContain('message 0')
 })
 
 it('reads a trigger once with the messages around it on its thread, without the CI runs', async () => {
