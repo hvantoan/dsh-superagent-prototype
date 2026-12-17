@@ -42,16 +42,29 @@ export function machineOf(config: DeploymentConfig): Machine {
   return { stateDir, promptMaxChars, admissionContextMaxPages, admissionContextTimeoutMs }
 }
 
-export const GithubAccountsSchema = z.object({
+/** One manually declared repository and the GitHub activity observed across it. */
+export const GithubRepositorySchema = z.object({
   repository: z.string().trim().regex(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?$/, 'owner/name').default(''),
+  observeIssues: z.boolean().default(false), observePulls: z.boolean().default(false),
+  observeComments: z.boolean().default(false), observeCi: z.boolean().default(false),
+})
+export const GithubAccountsSchema = z.object({
+  repositories: z.array(GithubRepositorySchema).default([]),
   cli: z.string().trim().default(''),
 })
 /** Source configuration keys that affect deployment setup and trigger a restart when changed. */
 export const SETUP_FIELDS: Readonly<Record<string, readonly string[]>> = { github: Object.keys(GithubAccountsSchema.shape) }
 
 export interface Deployment extends Machine {
-  repository: string
+  repositories: string[]
+  /** Lowercased configured repository names mapped to the canonical names GitHub reports, including renamed repositories. */
+  repositoryNames?: Record<string, string>
   github: { cli: string; login: string; noreply: string }
+}
+/** The canonical deployment name for a configured repository name, keeping the name as-is when it is unknown. */
+export function canonicalRepository(deployment: Pick<Deployment, 'repositories' | 'repositoryNames'>, name: string): string {
+  if (!name) return ''
+  return deployment.repositoryNames?.[name.toLowerCase()] ?? deployment.repositories.find(repository => repository.toLowerCase() === name.toLowerCase()) ?? name
 }
 
 /** Resolve a command name or absolute path to an executable file, ignoring the worker shim directory. */
@@ -80,24 +93,31 @@ function parsed<T>(schema: z.ZodType<T>, text: string): T | undefined {
   const result = schema.safeParse(value)
   return result.success ? result.data : undefined
 }
-/** Verify the agent's GitHub CLI identity and push access to the configured repository. */
+/** Verify the agent's GitHub CLI identity and push access to every configured repository. */
 export async function resolveDeployment(machine: Machine, github: unknown, probe: Probe, path = process.env.PATH ?? ''): Promise<Deployment> {
   const { stateDir } = machine
   const accounts = GithubAccountsSchema.parse(github ?? {})
-  const remote = accounts.repository
-  if (!remote) throw new SetupError('repositoryUnset')
+  // Blank rows are ignored; a repeated name is kept once so setup reports one problem per repository.
+  const remotes = [...new Map(accounts.repositories.map(row => row.repository).filter(Boolean).map(name => [name.toLowerCase(), name])).values()]
+  if (!remotes.length) throw new SetupError('repositoryUnset')
   if (!accounts.cli) throw new SetupError('agentCliUnset')
   let cli: string
   try { cli = executable(accounts.cli, path, workerBin(stateDir)) } catch (error) { throw new SetupError('agentCliMissing', { output: reason(error) }) }
   const text = await probe([cli, 'api', 'user']).catch((error: unknown) => { throw new SetupError('agentCliSignedOut', { output: reason(error) }) })
   const agent = parsed(GithubUser, text)
   if (!agent) throw new SetupError('agentCliNoAccount')
-  // Use the canonical repository name returned by GitHub so renamed repositories match incoming notifications.
-  const access = parsed(RepositoryAccess, await probe([cli, 'api', `repos/${remote}`, '--jq', '{name: .full_name, push: .permissions.push}']).catch((error: unknown) => {
-    throw new SetupError('repositoryUnreadable', { account: agent.login, repository: remote, output: reason(error) })
-  }))
-  if (!access) throw new SetupError('repositoryUnreported', { repository: remote })
-  const repository = access.name
-  if (access.push !== true) throw new SetupError('repositoryReadOnly', { account: agent.login, repository })
-  return { ...machine, repository, github: { cli, login: agent.login, noreply: `${agent.id}+${agent.login}@users.noreply.github.com` } }
+  const repositories: string[] = []
+  const repositoryNames: Record<string, string> = {}
+  for (const remote of remotes) {
+    // Use the canonical repository name returned by GitHub so renamed repositories match incoming notifications.
+    const access = parsed(RepositoryAccess, await probe([cli, 'api', `repos/${remote}`, '--jq', '{name: .full_name, push: .permissions.push}']).catch((error: unknown) => {
+      throw new SetupError('repositoryUnreadable', { account: agent.login, repository: remote, output: reason(error) })
+    }))
+    if (!access) throw new SetupError('repositoryUnreported', { repository: remote })
+    if (access.push !== true) throw new SetupError('repositoryReadOnly', { account: agent.login, repository: access.name })
+    repositoryNames[remote.toLowerCase()] = access.name
+    repositoryNames[access.name.toLowerCase()] = access.name
+    if (!repositories.some(name => name.toLowerCase() === access.name.toLowerCase())) repositories.push(access.name)
+  }
+  return { ...machine, repositories, repositoryNames, github: { cli, login: agent.login, noreply: `${agent.id}+${agent.login}@users.noreply.github.com` } }
 }

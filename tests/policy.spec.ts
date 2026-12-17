@@ -4,13 +4,14 @@ import type { MandateBasis } from '../src/core/index.ts'
 import { migrateSettings } from '../src/app/migration.ts'
 import { SourceRegistry } from '../src/sources/registry.ts'
 import { githubKind } from '../src/sources/github.ts'
+import type { FieldSpec } from '../src/sources/kind.ts'
 import type { Thread, Ticket, Trigger } from '../src/core/index.ts'
 
 const MEMBER = 'Alice'
 const base = SettingsSchema.parse({
   policy: { sources: { github: { allowed: [{ id: MEMBER }] } } },
   eval: { mode: 'auto' },
-  sources: { github: { enabled: true, config: { repository: 'acme/widgets', cli: '/bin/gh', observeIssues: true } } },
+  sources: { github: { enabled: true, config: { repositories: [{ repository: 'acme/widgets', observeIssues: true }], cli: '/bin/gh' } } },
 })
 function setup(settings: Settings = base) {
   const sources = new SourceRegistry(() => settings)
@@ -18,17 +19,17 @@ function setup(settings: Settings = base) {
   return { sources, policy: settingsPolicy(settings, sources), version: policyVersion(settings) }
 }
 const { sources, policy } = setup()
-const thread = (subscriptions: string[] = []): Thread => ({ key: 'github:1', ref: { source: 'github', id: '1' }, createdAt: '', subscriptions, correlated: [], pending: [], meta: {} })
-const github = (overrides: Partial<Trigger> & { meta?: Record<string, unknown> } = {}): Trigger => ({ id: 't', source: 'github', threads: [{ source: 'github', id: '1' }], actor: { source: 'github', id: MEMBER }, human: true, at: '', text: 'hi', addressed: 'mention', meta: { number: 1, kind: 'issue' }, ...overrides })
+const thread = (subscriptions: string[] = []): Thread => ({ key: 'github:acme/widgets:1', ref: { source: 'github', id: 'acme/widgets:1' }, createdAt: '', subscriptions, correlated: [], pending: [], meta: {} })
+const github = ({ meta, ...overrides }: Partial<Trigger> & { meta?: Record<string, unknown> } = {}): Trigger => ({ id: 't', source: 'github', threads: [{ source: 'github', id: 'acme/widgets:1' }], actor: { source: 'github', id: MEMBER }, human: true, at: '', text: 'hi', addressed: 'mention', meta: meta === undefined ? { repository: 'acme/widgets', number: 1, kind: 'issue' } : { repository: 'acme/widgets', ...meta }, ...overrides })
 const unaddressed = (overrides: Partial<Trigger> = {}): Trigger => { const { addressed: _addressed, ...rest } = github(overrides); return rest }
 const ticket = { id: 'ticket', ended: { at: '', by: 'executor', reason: 'closed', outcome: 'closed' } } as Ticket
 
 describe('source scope', () => {
   it('receives the repository, and reads every message of a row only where its switch says so', () => {
-    expect(sources.scope(github())).toEqual({ listened: true, observed: true, row: 'issues' })
-    expect(sources.scope(github({ meta: { number: 1, kind: 'pull' } }))).toEqual({ listened: true, observed: false, row: 'pulls' })
-    expect(sources.scope(github({ meta: { number: 1, kind: 'conversation' } }))).toEqual({ listened: true, observed: false, row: 'comments' })
-    expect(sources.scope(github({ meta: { ci: true, branch: 'main' } }))).toEqual({ listened: true, observed: false, row: 'ci' })
+    expect(sources.scope(github())).toEqual({ listened: true, observed: true, row: 'acme/widgets:issue' })
+    expect(sources.scope(github({ meta: { number: 1, kind: 'pull' } }))).toEqual({ listened: true, observed: false, row: 'acme/widgets:pull' })
+    expect(sources.scope(github({ meta: { number: 1, kind: 'conversation' } }))).toEqual({ listened: true, observed: false, row: 'acme/widgets:comment' })
+    expect(sources.scope(github({ meta: { ci: true, branch: 'main' } }))).toEqual({ listened: true, observed: false, row: 'acme/widgets:ci' })
     // A notification without a receiving row is received only when it addresses the agent.
     expect(sources.scope(github({ meta: {} }))).toEqual({ listened: true, observed: false })
   })
@@ -46,7 +47,7 @@ describe('source scope', () => {
 })
 describe('gate', () => {
   it('grants explicit strength when the sender is allowed in its Source\'s part and the Source marked the Trigger addressed', () => {
-    expect(policy.gate(github(), thread(), [])).toMatchObject({ admissible: true, strength: 'explicit', basis: { via: 'addressed', source: 'github', sender: MEMBER, addressed: 'mention', scope: { number: 1, kind: 'issue' } } })
+    expect(policy.gate(github(), thread(), [])).toMatchObject({ admissible: true, strength: 'explicit', basis: { via: 'addressed', source: 'github', sender: MEMBER, addressed: 'mention', scope: { repository: 'acme/widgets', number: 1, kind: 'issue' } } })
     // GitHub logins compare without case.
     expect(policy.gate(github({ actor: { source: 'github', id: 'alice' } }), thread(), [])).toMatchObject({ admissible: true, strength: 'explicit', basis: { sender: MEMBER } })
   })
@@ -88,29 +89,29 @@ describe('admission table', () => {
     return rest
   }
   it('reproduces the behaviour before the table with every cell unset', () => {
-    expect(policy.gate(inRow('issues', MEMBER, false), thread(), [])).toMatchObject({ admissible: true, strength: 'inferred', basis: { via: 'admission', row: 'issues', cell: 'listedUnaddressed', observation: { mode: 'auto' } } })
+    expect(policy.gate(inRow('issues', MEMBER, false), thread(), [])).toMatchObject({ admissible: true, strength: 'inferred', basis: { via: 'admission', row: 'acme/widgets:issue', cell: 'listedUnaddressed', observation: { mode: 'auto' } } })
     expect(policy.gate(inRow('issues', STRANGER), thread(), [])).toEqual({ admissible: false, reason: 'not_a_member' })
     // A listed sender who addresses the agent makes an explicit request whatever the table says.
-    expect(setup(withTable({ issues: { unlistedAddressed: 'ignore' } })).policy.gate(inRow('issues'), thread(), [])).toMatchObject({ admissible: true, strength: 'explicit' })
+    expect(setup(withTable({ 'acme/widgets:issue': { unlistedAddressed: 'ignore' } })).policy.gate(inRow('issues'), thread(), [])).toMatchObject({ admissible: true, strength: 'explicit' })
   })
   it('makes an unlisted sender\'s mention explicit or inferred as the row says, and an inferred one waits for a mode that assesses', () => {
-    const explicit = setup(withTable({ issues: { unlistedAddressed: 'explicit' } })).policy.gate(inRow('issues', STRANGER), thread(), [])
-    expect(explicit).toEqual({ admissible: true, strength: 'explicit', basis: { source: 'github', scope: { number: 1, kind: 'issue' }, row: 'issues',
+    const explicit = setup(withTable({ 'acme/widgets:issue': { unlistedAddressed: 'explicit' } })).policy.gate(inRow('issues', STRANGER), thread(), [])
+    expect(explicit).toEqual({ admissible: true, strength: 'explicit', basis: { source: 'github', scope: { repository: 'acme/widgets', number: 1, kind: 'issue' }, row: 'acme/widgets:issue',
       via: 'admission', cell: 'unlistedAddressed', addressed: 'mention' } })
-    expect(setup(withTable({ issues: { unlistedAddressed: 'inferred' } })).policy.gate(inRow('issues', STRANGER), thread(), [])).toMatchObject({ admissible: true, strength: 'inferred', basis: { cell: 'unlistedAddressed' } })
-    expect(setup(withTable({ issues: { unlistedAddressed: 'inferred' } }, {}, 'off')).policy.gate(inRow('issues', STRANGER), thread(), [])).toEqual({ admissible: false, reason: 'not_a_member' })
+    expect(setup(withTable({ 'acme/widgets:issue': { unlistedAddressed: 'inferred' } })).policy.gate(inRow('issues', STRANGER), thread(), [])).toMatchObject({ admissible: true, strength: 'inferred', basis: { cell: 'unlistedAddressed' } })
+    expect(setup(withTable({ 'acme/widgets:issue': { unlistedAddressed: 'inferred' } }, {}, 'off')).policy.gate(inRow('issues', STRANGER), thread(), [])).toEqual({ admissible: false, reason: 'not_a_member' })
     // Another row's cell does not admit this one.
-    expect(setup(withTable({ pulls: { unlistedAddressed: 'explicit' } })).policy.gate(inRow('issues', STRANGER), thread(), [])).toEqual({ admissible: false, reason: 'not_a_member' })
+    expect(setup(withTable({ 'acme/widgets:pull': { unlistedAddressed: 'explicit' } })).policy.gate(inRow('issues', STRANGER), thread(), [])).toEqual({ admissible: false, reason: 'not_a_member' })
   })
   it('ignores a listed sender\'s unaddressed message where the row says so, and never reads the table for messages the Source does not receive', () => {
-    expect(setup(withTable({ issues: { listedUnaddressed: 'ignore' } })).policy.gate(inRow('issues', MEMBER, false), thread(), [])).toEqual({ admissible: false, reason: 'admission_ignored' })
+    expect(setup(withTable({ 'acme/widgets:issue': { listedUnaddressed: 'ignore' } })).policy.gate(inRow('issues', MEMBER, false), thread(), [])).toEqual({ admissible: false, reason: 'admission_ignored' })
     // A row whose switch is off receives no unaddressed message, so even an inferred cell does not admit one.
-    expect(setup(withTable({ pulls: { listedUnaddressed: 'inferred' } })).policy.gate(inRow('pulls', MEMBER, false), thread(), [])).toEqual({ admissible: false, reason: 'no_mention' })
-    expect(setup(withTable({ pulls: { unlistedUnaddressed: 'inferred' } })).policy.gate(inRow('pulls', STRANGER, false), thread(), [])).toEqual({ admissible: false, reason: 'not_a_member' })
+    expect(setup(withTable({ 'acme/widgets:pull': { listedUnaddressed: 'inferred' } })).policy.gate(inRow('pulls', MEMBER, false), thread(), [])).toEqual({ admissible: false, reason: 'no_mention' })
+    expect(setup(withTable({ 'acme/widgets:pull': { unlistedUnaddressed: 'inferred' } })).policy.gate(inRow('pulls', STRANGER, false), thread(), [])).toEqual({ admissible: false, reason: 'not_a_member' })
   })
   it('receives only mentions in a row whose switch is off, and the table still decides them', () => {
-    expect(sources.scope(inRow('pulls'))).toEqual({ listened: true, observed: false, row: 'pulls' })
-    expect(setup(withTable({ pulls: { unlistedAddressed: 'explicit' } })).policy.gate(inRow('pulls', STRANGER), thread(), [])).toMatchObject({ admissible: true, strength: 'explicit', basis: { row: 'pulls', cell: 'unlistedAddressed' } })
+    expect(sources.scope(inRow('pulls'))).toEqual({ listened: true, observed: false, row: 'acme/widgets:pull' })
+    expect(setup(withTable({ 'acme/widgets:pull': { unlistedAddressed: 'explicit' } })).policy.gate(inRow('pulls', STRANGER), thread(), [])).toMatchObject({ admissible: true, strength: 'explicit', basis: { row: 'acme/widgets:pull', cell: 'unlistedAddressed' } })
   })
   it('admits no inferred follow-up while Eval is off, as no other inferred candidate, and still a listed sender\'s', () => {
     const off = setup({ ...base, eval: { ...base.eval, mode: 'off' } }).policy
@@ -120,31 +121,31 @@ describe('admission table', () => {
   })
   it('makes an explicit request of an unlisted sender\'s message whose cell is explicit, also on a Thread with Tickets, in every mode', () => {
     for (const mode of ['auto', 'observe', 'off'] as const) {
-      const open = setup(withTable({ issues: { unlistedAddressed: 'explicit' } }, {}, mode))
+      const open = setup(withTable({ 'acme/widgets:issue': { unlistedAddressed: 'explicit' } }, {}, mode))
       expect(open.policy.gate(inRow('issues', STRANGER), thread(['ticket']), [])).toMatchObject({ admissible: true, strength: 'explicit',
         basis: { via: 'admission', cell: 'unlistedAddressed' } })
       // A cell that is not explicit leaves the follow-up inferred, while Eval is on.
-      const strict = setup(withTable({ issues: { unlistedAddressed: 'ignore' } }, {}, mode))
+      const strict = setup(withTable({ 'acme/widgets:issue': { unlistedAddressed: 'ignore' } }, {}, mode))
       expect(strict.policy.gate(inRow('issues', STRANGER), thread(['ticket']), [])).toMatchObject(mode === 'off'
         ? { admissible: false } : { admissible: true, strength: 'inferred', basis: { via: 'followup' } })
     }
   })
   it('keeps follow-ups on a Thread with Tickets outside the table', () => {
-    const strict = setup(withTable({ issues: { listedUnaddressed: 'ignore', unlistedUnaddressed: 'ignore' } }))
+    const strict = setup(withTable({ 'acme/widgets:issue': { listedUnaddressed: 'ignore', unlistedUnaddressed: 'ignore' } }))
     expect(strict.policy.gate(inRow('issues', MEMBER, false), thread(['ticket']), [])).toMatchObject({ admissible: true, strength: 'explicit', basis: { via: 'followup' } })
     expect(strict.policy.gate(inRow('issues', STRANGER, false), thread(['ticket']), [])).toMatchObject({ admissible: true, strength: 'inferred', basis: { via: 'followup' } })
   })
   it('invalidates a Mandate once its cell gives less than the strength it was accepted with, and keeps it while the cell holds', () => {
-    const open = withTable({ issues: { unlistedAddressed: 'explicit' } })
+    const open = withTable({ 'acme/widgets:issue': { unlistedAddressed: 'explicit' } })
     const gate = setup(open).policy.gate(inRow('issues', STRANGER), thread(), [])
     if (!gate.admissible) throw new Error('expected admission')
     const mandate = { strength: gate.strength, policyVersion: 'v', basis: gate.basis, actor: { source: 'github', id: STRANGER }, scope: '' }
     expect(setup(open).policy.revalidate(mandate)).toBe(true)
-    expect(setup(withTable({ issues: { unlistedAddressed: 'inferred' } })).policy.revalidate(mandate)).toBe(false)
+    expect(setup(withTable({ 'acme/widgets:issue': { unlistedAddressed: 'inferred' } })).policy.revalidate(mandate)).toBe(false)
     expect(setup(withTable({})).policy.revalidate(mandate)).toBe(false)
   })
   it('changes the Policy version when a cell changes', () => {
-    expect(setup(withTable({ issues: { unlistedAddressed: 'explicit' } })).version).not.toBe(setup().version)
+    expect(setup(withTable({ 'acme/widgets:issue': { unlistedAddressed: 'explicit' } })).version).not.toBe(setup().version)
     expect(setup(withTable({})).version).toBe(setup().version)
   })
 })
@@ -171,15 +172,15 @@ describe('revalidating a Mandate from the admission table', () => {
     const grant = (cell: Cell) => !item.holds ? 'ignore' : cell === 'unlistedAddressed' ? item.strength : 'inferred'
     const settings = SettingsSchema.parse({
       eval: { mode: item.mode },
-      sources: { github: { enabled: item.scope !== 'none', config: { repository: 'acme/widgets', cli: '/bin/gh', observeIssues: item.scope === 'all' } } },
+      sources: { github: { enabled: item.scope !== 'none', config: { repositories: [{ repository: 'acme/widgets', observeIssues: item.scope === 'all' }], cli: '/bin/gh' } } },
       policy: {
         rules: [{ id: 'copy', name: 'Copy', enabled: item.rule, instruction: 'x' }],
-        sources: { github: { allowed: item.listed ? [{ id: SENDER }] : [], admission: { issues: Object.fromEntries(cells.map(cell => [cell, grant(cell)])) } } },
+        sources: { github: { allowed: item.listed ? [{ id: SENDER }] : [], admission: { 'acme/widgets:issue': Object.fromEntries(cells.map(cell => [cell, grant(cell)])) } } },
       },
     })
     const addressed = item.cell === 'unlistedAddressed'
     const observed = item.strength === 'inferred' ? { observation: { mode: 'auto' as const }, rules: ['copy'] } : {}
-    const basis: MandateBasis = { via: 'admission', source: 'github', scope: { number: 1, kind: 'issue' }, row: 'issues', cell: item.cell,
+    const basis: MandateBasis = { via: 'admission', source: 'github', scope: { repository: 'acme/widgets', number: 1, kind: 'issue' }, row: 'acme/widgets:issue', cell: item.cell,
       ...addressed ? { addressed: 'mention' as const } : {}, ...observed }
     const mandate = { strength: item.strength, policyVersion: 'v', basis, actor: { source: 'github', id: SENDER }, scope: '' }
     expect(setup(settings).policy.revalidate(mandate)).toBe(expected(item))
@@ -187,7 +188,7 @@ describe('revalidating a Mandate from the admission table', () => {
 })
 describe('revalidate and version', () => {
   it('keeps explicit Mandates while the sender stays allowed and the Source still listens, and rule Mandates only while auto mode and the rules hold', () => {
-    const basis: MandateBasis = { via: 'addressed', source: 'github', scope: { number: 1, kind: 'issue' }, sender: MEMBER, addressed: 'mention' }
+    const basis: MandateBasis = { via: 'addressed', source: 'github', scope: { repository: 'acme/widgets', number: 1, kind: 'issue' }, sender: MEMBER, addressed: 'mention' }
     const mandate = { strength: 'explicit' as const, policyVersion: 'v', basis, actor: { source: 'github', id: MEMBER }, scope: '' }
     expect(policy.revalidate(mandate)).toBe(true)
     const nobody = { ...base, policy: { ...base.policy, sources: {} } }
@@ -195,7 +196,7 @@ describe('revalidate and version', () => {
     const silent = { ...base, sources: { ...base.sources, github: { enabled: false, config: base.sources.github!.config } } }
     expect(setup(silent).policy.revalidate(mandate)).toBe(false)
     // A Mandate from before the gate recorded how it admitted a Trigger holds while its sender is listed and the Source listens.
-    const listed: MandateBasis = { via: 'listed', source: 'github', scope: { number: 1, kind: 'issue' }, sender: MEMBER }
+    const listed: MandateBasis = { via: 'listed', source: 'github', scope: { repository: 'acme/widgets', number: 1, kind: 'issue' }, sender: MEMBER }
     expect(setup(silent).policy.revalidate({ ...mandate, basis: listed })).toBe(false)
     expect(policy.revalidate({ ...mandate, basis: listed })).toBe(true)
     const inferred = { ...mandate, strength: 'inferred' as const, basis: { via: 'listed', observation: {}, rules: ['copy'] } satisfies MandateBasis }
@@ -207,7 +208,7 @@ describe('revalidate and version', () => {
   it('changes the Policy version for rules, accept mode and the Sources\' parts, not for pause, concurrency, models or Source configuration', () => {
     const version = setup().version
     expect(setup({ ...base, paused: true, executor: { ...base.executor, maxWorkers: 9 }, eval: { ...base.eval, timeoutSeconds: 300 }, sources: { ...base.sources, github: { enabled: true, config: { pollSeconds: 600 } } } }).version).toBe(version)
-    expect(setup({ ...base, sources: { ...base.sources, github: { enabled: true, config: { ...base.sources.github!.config, observeIssues: false } } } }).version).toBe(version)
+    expect(setup({ ...base, sources: { ...base.sources, github: { enabled: true, config: { ...base.sources.github!.config, repositories: [{ repository: 'acme/widgets', observeIssues: false }] } } } }).version).toBe(version)
     expect(setup({ ...base, eval: { ...base.eval, mode: 'off' } }).version).not.toBe(version)
     expect(setup({ ...base, policy: { ...base.policy, sources: { ...base.policy.sources, github: { allowed: [], admission: {} } } } }).version).not.toBe(version)
   })
@@ -238,7 +239,7 @@ describe('settings migration', () => {
       policy: { rules: [], sources: { github: { allowed: [{ id: 'a' }], admission: {} } } },
       eval: { mode: 'auto', timeoutSeconds: 90, model: { provider: 'p', model: 'm' } },
       executor: { model: null, maxWorkers: 5, ramBudgetMb: 0, blockedCommands: [] },
-      projects: [{ id: 'default', enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: '', ramP90Mb: 0, model: null }],
+      projects: [{ id: 'default', enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: '', ramP90Mb: 0, model: null, githubRepository: '' }],
     })
     expect(migrateSettings(migrated)).toEqual(migrated)
   })
@@ -250,8 +251,8 @@ it('renames the variables a stored prepare command reads from earlier project na
 })
 
 it('reads a stored GitHub Source configuration that names a merge account without it', () => {
-  const settings = SettingsSchema.parse(migrateSettings({ sources: { github: { enabled: true, config: { repository: 'acme/widgets', cli: 'gh-agent', mergeCli: 'gh-merge-account', pollSeconds: 120 } } } }))
-  expect(settings.sources.github!.config).toEqual({ repository: 'acme/widgets', cli: 'gh-agent', pollSeconds: 120 })
+  const settings = SettingsSchema.parse(migrateSettings({ sources: { github: { enabled: true, config: { repositories: [{ repository: 'acme/widgets' }], cli: 'gh-agent', mergeCli: 'gh-merge-account', pollSeconds: 120 } } } }))
+  expect(settings.sources.github!.config).toEqual({ repositories: [{ repository: 'acme/widgets' }], cli: 'gh-agent', pollSeconds: 120 })
 })
 
 describe('assessment outcomes', () => {
@@ -285,12 +286,12 @@ describe('assessment outcomes', () => {
 describe('admission table settings', () => {
   it('refuses an explicit cell for messages that do not address the agent, in the settings and in a submitted Policy', () => {
     for (const cell of ['listedUnaddressed', 'unlistedUnaddressed']) {
-      const part = { allowed: [], admission: { issues: { [cell]: 'explicit' } } }
+      const part = { allowed: [], admission: { 'acme/widgets:issue': { [cell]: 'explicit' } } }
       expect(() => SettingsSchema.parse({ policy: { sources: { github: part } } })).toThrow()
       expect(() => sources.validatePolicy({ github: part })).toThrow()
     }
-    expect(sources.validatePolicy({ github: { allowed: [], admission: { issues: { unlistedAddressed: 'explicit' } } } }).github)
-      .toMatchObject({ admission: { issues: { unlistedAddressed: 'explicit' } } })
+    expect(sources.validatePolicy({ github: { allowed: [], admission: { 'acme/widgets:issue': { unlistedAddressed: 'explicit' } } } }).github)
+      .toMatchObject({ admission: { 'acme/widgets:issue': { unlistedAddressed: 'explicit' } } })
   })
   it('accepts an explicit candidate whatever the accept mode, which bears only on inferred ones', () => {
     const rules = SettingsSchema.parse({}).policy.rules.filter(rule => rule.enabled)
@@ -307,7 +308,7 @@ describe('admission table settings', () => {
     const listing = { ...base, policy: { ...base.policy, sources: { ...base.policy.sources, github: { ...base.policy.sources.github!, bots: [{ id: 'cli_alerts' }] } } } }
     const mention = github({ actor: { source: 'github', id: 'cli_alerts' }, human: false, meta: { number: 1, kind: 'pull' } })
     expect(setup(listing).policy.gate(mention, thread(), [])).toMatchObject({ admissible: true, strength: 'inferred',
-      basis: { via: 'bot', addressed: 'mention', row: 'pulls' } })
+      basis: { via: 'bot', addressed: 'mention', row: 'acme/widgets:pull' } })
   })
 })
 describe('rule judgements', () => {
@@ -323,7 +324,7 @@ describe('rule judgements', () => {
   })
 })
 describe('policy effects', () => {
-  const scope = () => ({ scope: () => ({ listened: true as const, observed: true, row: 'issues' }) })
+  const scope = () => ({ scope: () => ({ listened: true as const, observed: true, row: 'acme/widgets:issue' }) })
   const base = SettingsSchema.parse({ policy: { rules: [{ id: 'copy', name: 'Copy', enabled: true, instruction: 'Fix typos.' },
     { id: 'visual', name: 'Visual', enabled: true, instruction: 'Fix colors.' }],
     sources: { github: { allowed: [{ id: 'alice' }] } } } })
@@ -357,7 +358,7 @@ describe('policy effects', () => {
   })
   it('keeps an inferred follow-up\'s Mandate only while candidates become work and its rules are on, as any inferred one', () => {
     const followup = ticket('t5', { strength: 'inferred', actor: { source: 'github', id: 'guest' }, scope: '',
-      basis: { via: 'followup', source: 'github', scope: { number: 1, kind: 'issue' }, rules: ['copy'] } })
+      basis: { via: 'followup', source: 'github', scope: { repository: 'acme/widgets', number: 1, kind: 'issue' }, rules: ['copy'] } })
     const mode = (value: 'auto' | 'observe' | 'off') => ({ ...base, eval: { ...base.eval, mode: value } })
     const disabled = { ...mode('auto'), policy: { ...base.policy, rules: base.policy.rules.map(rule => ({ ...rule, enabled: rule.id !== 'copy' })) } }
     expect(settingsPolicy(mode('auto'), scope()).revalidate(followup.mandate)).toBe(true)
@@ -369,10 +370,10 @@ describe('policy effects', () => {
   })
   it('revokes an inferred ticket whose cell weakens or whose candidates no longer become work, and reports a deleted rule disabled', () => {
     const table = (cell: 'inferred' | 'ignore', mode: 'auto' | 'observe' = 'auto') => SettingsSchema.parse({ ...base, eval: { ...base.eval, mode },
-      policy: { ...base.policy, sources: { github: { ...base.policy.sources.github!, admission: { issues: { unlistedUnaddressed: cell } } } } } })
-    const observed = () => ({ scope: () => ({ listened: true as const, observed: true, row: 'issues' }) })
+      policy: { ...base.policy, sources: { github: { ...base.policy.sources.github!, admission: { 'acme/widgets:issue': { unlistedUnaddressed: cell } } } } } })
+    const observed = () => ({ scope: () => ({ listened: true as const, observed: true, row: 'acme/widgets:issue' }) })
     const proactive = ticket('t3', { strength: 'inferred', actor: { source: 'github', id: 'guest' }, scope: '',
-      basis: { via: 'admission', cell: 'unlistedUnaddressed', source: 'github', scope: { number: 1, kind: 'issue' }, row: 'issues', rules: ['copy'],
+      basis: { via: 'admission', cell: 'unlistedUnaddressed', source: 'github', scope: { repository: 'acme/widgets', number: 1, kind: 'issue' }, row: 'acme/widgets:issue', rules: ['copy'],
         observation: { mode: 'auto' } } })
     expect(policyEffects([proactive], table('inferred'), table('inferred'), observed).size).toBe(0)
     // A weaker cell takes the work from its sender, whom the effect names; a mode change only stops inferred work.
@@ -389,16 +390,16 @@ describe('bots and events without a sender', () => {
   const observing = (config: Record<string, unknown>, part: Record<string, unknown> = {},
     mode: 'auto' | 'off' = 'auto') => SettingsSchema.parse({
     policy: { sources: { github: { allowed: [{ id: 'Alice' }], bots: [{ id: 'dependabot[bot]' }], ...part } } }, eval: { mode },
-    sources: { github: { enabled: true, config: { repository: 'acme/widgets', cli: '/bin/gh', ...config } } } })
+    sources: { github: { enabled: true, config: { repositories: [{ repository: 'acme/widgets', ...config }], cli: '/bin/gh' } } } })
   const comment: Trigger = { id: 'b', source: 'github', threads: [{ source: 'github', id: '1' }],
     actor: { source: 'github', id: 'dependabot[bot]' }, human: false, at: '', text: 'Bump lodash',
-    meta: { number: 1, isPr: true, kind: 'conversation' } }
-  const ci = (meta: Record<string, unknown>): Trigger => ({ id: 'ci', source: 'github', threads: [{ source: 'github', id: 'ci:main' }],
-    actor: { source: 'github', id: '' }, human: false, at: '', text: 'CI failed 1/9 on main', meta: { ci: true, ...meta } })
+    meta: { repository: 'acme/widgets', number: 1, isPr: true, kind: 'conversation' } }
+  const ci = (meta: Record<string, unknown>): Trigger => ({ id: 'ci', source: 'github', threads: [{ source: 'github', id: 'acme/widgets:ci:main' }],
+    actor: { source: 'github', id: '' }, human: false, at: '', text: 'CI failed 1/9 on main', meta: { repository: 'acme/widgets', ci: true, ...meta } })
   it('admits a bot on its Source\'s list as an inferred candidate where the Source observes its scope, and no other bot', () => {
     const { policy } = setup(observing({ observeComments: true }))
     expect(policy.gate(comment, thread(), [])).toMatchObject({ admissible: true, strength: 'inferred',
-      basis: { via: 'bot', source: 'github', sender: 'dependabot[bot]', row: 'comments', observation: { mode: 'auto' } } })
+      basis: { via: 'bot', source: 'github', sender: 'dependabot[bot]', row: 'acme/widgets:comment', observation: { mode: 'auto' } } })
     // A bot that addresses the agent still makes no explicit request; on a Thread with tickets it is no follow-up either.
     expect(policy.gate({ ...comment, addressed: 'mention' }, thread(['ticket']), [ticket])).toMatchObject({ strength: 'inferred',
       basis: { via: 'bot', addressed: 'mention' } })
@@ -411,17 +412,17 @@ describe('bots and events without a sender', () => {
   it('keeps a bot candidate\'s Mandate while the bot stays on its list and candidates may become work', () => {
     const settings = observing({ observeComments: true })
     const mandate = { strength: 'inferred' as const, policyVersion: '', actor: comment.actor, scope: '',
-      basis: { via: 'bot' as const, source: 'github', scope: comment.meta, row: 'comments', sender: 'dependabot[bot]',
+      basis: { via: 'bot' as const, source: 'github', scope: comment.meta, row: 'acme/widgets:comment', sender: 'dependabot[bot]',
         observation: { mode: 'auto' as const } } }
     expect(setup(settings).policy.revalidate(mandate)).toBe(true)
     expect(setup(observing({ observeComments: true }, { bots: [] })).policy.revalidate(mandate)).toBe(false)
     expect(setup({ ...settings, eval: { ...settings.eval, mode: 'observe' } }).policy.revalidate(mandate)).toBe(false)
   })
   it('admits the default branch\'s CI through its row once observed and set, and never a PR\'s CI', () => {
-    const admission = { ci: { unlistedUnaddressed: 'inferred' } }
+    const admission = { 'acme/widgets:ci': { unlistedUnaddressed: 'inferred' } }
     const branch = setup(observing({ observeCi: true }, { admission })).policy.gate(ci({ branch: 'main' }), thread(), [])
     expect(branch).toMatchObject({ admissible: true, strength: 'inferred',
-      basis: { via: 'admission', cell: 'unlistedUnaddressed', row: 'ci', observation: { mode: 'auto' } } })
+      basis: { via: 'admission', cell: 'unlistedUnaddressed', row: 'acme/widgets:ci', observation: { mode: 'auto' } } })
     // The cell defaults to ignore, so observing the CI changes nothing until the table says so.
     expect(setup(observing({ observeCi: true })).policy.gate(ci({ branch: 'main' }), thread(), [])).toEqual({ admissible: false,
       reason: 'admission_ignored' })
@@ -430,24 +431,51 @@ describe('bots and events without a sender', () => {
   })
   it('says on the GitHub bot list when a listed bot\'s comment is received: when it mentions the agent, or comments are observed', () => {
     const field = githubKind.policy!.fields.find(item => item.key === 'bots')!
-    const comments = githubKind.fields.find(item => item.key === 'observeComments')!.label
+    const comments = (githubKind.fields.find(item => item.key === 'repositories') as Extract<FieldSpec, { type: 'rows' }>).columns.find(column => column.key === 'observeComments')!.label
     expect(field.hint!.en).toContain('mentions the agent')
-    expect(field.hint!.en).toContain(comments.en)
-    expect(field.hint!.zh).toContain(comments.zh)
+    expect(field.hint!.en).toContain('Comments reception on for its repository')
+    expect(field.hint!.zh).toContain('接收仓库里的评论')
   })
   it('names a GitHub Trigger\'s receiving scope, which the Source observes where its switch is on', () => {
     const { sources } = setup(observing({ observeIssues: true }))
-    const github = (meta: Record<string, unknown>) => ({ source: 'github', meta })
-    expect(sources.scope(github({ kind: 'issue', number: 3 }))).toEqual({ listened: true, observed: true, row: 'issues' })
-    expect(sources.scope(github({ kind: 'pull', number: 4, isPr: true }))).toEqual({ listened: true, observed: false, row: 'pulls' })
-    expect(sources.scope(github({ kind: 'inline', number: 4 }))).toEqual({ listened: true, observed: false, row: 'comments' })
-    expect(sources.scope(github({ ci: true, branch: 'main' }))).toEqual({ listened: true, observed: false, row: 'ci' })
+    const github = (meta: Record<string, unknown>) => ({ source: 'github', meta: { repository: 'acme/widgets', ...meta } })
+    expect(sources.scope(github({ kind: 'issue', number: 3 }))).toEqual({ listened: true, observed: true, row: 'acme/widgets:issue' })
+    expect(sources.scope(github({ kind: 'pull', number: 4, isPr: true }))).toEqual({ listened: true, observed: false, row: 'acme/widgets:pull' })
+    expect(sources.scope(github({ kind: 'inline', number: 4 }))).toEqual({ listened: true, observed: false, row: 'acme/widgets:comment' })
+    expect(sources.scope(github({ ci: true, branch: 'main' }))).toEqual({ listened: true, observed: false, row: 'acme/widgets:ci' })
     expect(sources.scope(github({ ci: true, number: 4 }))).toEqual({ listened: true, observed: false })
-    const rows = githubKind.policy!.rows!({ observeIssues: true })
+    expect(sources.scope(github({ kind: 'issue', number: 3, repository: 'acme/other' }))).toEqual({ listened: false, reason: 'repository_not_configured' })
+    const rows = githubKind.policy!.rows!({ repositories: [{ repository: 'acme/widgets', observeIssues: true }] })
     expect(rows.map(row => [row.id, row.cells])).toEqual([
-      ['issues', { listedUnaddressed: true, unlistedAddressed: true, unlistedUnaddressed: true }],
-      ['pulls', { listedUnaddressed: false, unlistedAddressed: true, unlistedUnaddressed: false }],
-      ['comments', { listedUnaddressed: false, unlistedAddressed: true, unlistedUnaddressed: false }],
-      ['ci', { listedUnaddressed: false, unlistedAddressed: false, unlistedUnaddressed: false }]])
+      ['acme/widgets:issue', { listedUnaddressed: true, unlistedAddressed: true, unlistedUnaddressed: true }],
+      ['acme/widgets:pull', { listedUnaddressed: false, unlistedAddressed: true, unlistedUnaddressed: false }],
+      ['acme/widgets:comment', { listedUnaddressed: false, unlistedAddressed: true, unlistedUnaddressed: false }],
+      ['acme/widgets:ci', { listedUnaddressed: false, unlistedAddressed: false, unlistedUnaddressed: false }]])
+  })
+
+  it('applies each repository\'s observe switches to its own scope and admission rows only', () => {
+    const config = { repositories: [
+      { repository: 'acme/widgets', observeIssues: true, observePulls: false },
+      { repository: 'acme/api', observeIssues: false, observePulls: true },
+    ], cli: '/bin/gh' }
+    const two = SettingsSchema.parse({ ...base, sources: { github: { enabled: true, config } } })
+    const { sources: scoped, policy: rowsPolicy } = setup(two)
+    expect(scoped.scope(github({ meta: { number: 1, kind: 'issue' } }))).toEqual({ listened: true, observed: true, row: 'acme/widgets:issue' })
+    expect(scoped.scope(github({ meta: { repository: 'acme/api', number: 1, kind: 'pull' } }))).toEqual({ listened: true, observed: true, row: 'acme/api:pull' })
+    expect(scoped.scope(github({ meta: { repository: 'acme/api', number: 1, kind: 'issue' } }))).toEqual({ listened: true, observed: false, row: 'acme/api:issue' })
+    expect(rowsPolicy.gate(unaddressed({ meta: { repository: 'acme/api', number: 1, kind: 'pull' } }), thread(), []))
+      .toMatchObject({ admissible: true, strength: 'inferred', basis: { via: 'admission', row: 'acme/api:pull', cell: 'listedUnaddressed' } })
+    expect(rowsPolicy.gate(unaddressed({ meta: { repository: 'acme/api', number: 1, kind: 'issue' } }), thread(), []))
+      .toEqual({ admissible: false, reason: 'no_mention' })
+    expect(githubKind.policy!.rows!(config).map(row => [row.id, row.cells])).toEqual([
+      ['acme/widgets:issue', { listedUnaddressed: true, unlistedAddressed: true, unlistedUnaddressed: true }],
+      ['acme/widgets:pull', { listedUnaddressed: false, unlistedAddressed: true, unlistedUnaddressed: false }],
+      ['acme/widgets:comment', { listedUnaddressed: false, unlistedAddressed: true, unlistedUnaddressed: false }],
+      ['acme/widgets:ci', { listedUnaddressed: false, unlistedAddressed: false, unlistedUnaddressed: false }],
+      ['acme/api:issue', { listedUnaddressed: false, unlistedAddressed: true, unlistedUnaddressed: false }],
+      ['acme/api:pull', { listedUnaddressed: true, unlistedAddressed: true, unlistedUnaddressed: true }],
+      ['acme/api:comment', { listedUnaddressed: false, unlistedAddressed: true, unlistedUnaddressed: false }],
+      ['acme/api:ci', { listedUnaddressed: false, unlistedAddressed: false, unlistedUnaddressed: false }],
+    ])
   })
 })

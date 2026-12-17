@@ -42,7 +42,7 @@ export class Tickets extends EnginePart {
     const origin = { triggerId: primary?.id ?? triggerIds[0]!, triggerIds }
     const deps = [...new Set(outcome.deps ?? [])]
     this.checkDeps(id, deps)
-    let ticket: Ticket = { id, title: outcome.title, decisionId, project: outcome.project ?? 'default', mandate, channels: [], assignments: [], inputs: [], undelivered: [],
+    let ticket: Ticket = { id, title: outcome.title, decisionId, project: outcome.project ?? this.options.projectFor?.(primary) ?? 'default', mandate, channels: [], assignments: [], inputs: [], undelivered: [],
       createdAt: at, updatedAt: at, origin, ...deps.length ? { deps } : {} }
     for (const triggerId of triggerIds) {
       const channel = this.repo.triggers.get(triggerId)?.channel

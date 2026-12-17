@@ -17,6 +17,8 @@ export function checkedImText(text: string): string {
 export const fill = (template: string, values: Record<string, string>): string => template.replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '')
 /** Case-insensitive comparison for GitHub logins and repository names. */
 export const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
+/** Stable lowercase key for repository-qualified threads, triggers, and KV records. */
+export const repoKey = (repository: string): string => repository.toLowerCase()
 export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const CREDENTIAL_VALUE = /\b(\w*(?:token|secret|password|passwd|api[_-]?key|credential)\w*)\s*[:=]\s*("[^"]*"|'[^']*'|[^\s,;]+)/gi
 const BEARER = /\b(Bearer)\s+[\w.~+/=-]+/gi

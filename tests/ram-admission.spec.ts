@@ -134,7 +134,7 @@ describe('in the runtime', () => {
     id: Number(id), body: text.replaceAll('@bot', '@agent-bot'), user: { login: sender, type: 'User' },
     html_url: `https://github.com/${REPOSITORY}/pull/${thread}#issuecomment-${id}`,
     created_at: new Date(Date.parse('2026-09-09T00:00:00Z') + Number(id) * 1000).toISOString(),
-  }, { number: Number(thread), isPr: true }, 'conversation', 'agent-bot')
+  }, { repository: REPOSITORY, number: Number(thread), isPr: true }, 'conversation', 'agent-bot')
   const saveSettings = (budgetMb: number, estimateMb: number, settings = h.runtime.store.settings()) =>
     h.runtime.store.saveSettings({ ...settings, executor: { ...settings.executor, ramBudgetMb: budgetMb },
       projects: settings.projects.map(project => ({ ...project, ramP90Mb: estimateMb })) })

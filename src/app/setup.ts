@@ -13,9 +13,19 @@ export interface SetupHost {
   restart(): void
 }
 
-const setupFields = (settings: Settings) =>
-  JSON.stringify(Object.entries(SETUP_FIELDS).map(([id, keys]) => keys.map(key => settings.sources[id]?.config[key] ?? '')))
-export const setupChanged = (before: Settings, after: Settings): boolean => setupFields(before) !== setupFields(after)
+const setupFields = (settings: Settings, names?: Record<string, string>) =>
+  JSON.stringify(Object.entries(SETUP_FIELDS).map(([id, keys]) => keys.map(key => {
+    const value = settings.sources[id]?.config[key]
+    // Observe flags are per-repository runtime behavior; only the repository names and CLI affect accounts and restart.
+    if (key === 'repositories' && Array.isArray(value)) return value.flatMap(row => {
+      const name = row && typeof row === 'object' && 'repository' in row ? (row as { repository?: unknown }).repository : undefined
+      const trimmed = typeof name === 'string' ? name.trim() : ''
+      return trimmed ? [names?.[trimmed.toLowerCase()] ?? trimmed] : []
+    })
+    return value ?? ''
+  })))
+export const setupChanged = (before: Settings, after: Settings, names?: Record<string, string>): boolean =>
+  setupFields(before, names) !== setupFields(after, names)
 
 /**
  * Resolves the target repository and GitHub account by probing CLIs, then writes and applies the isolated git and shim environment used by worker processes.
@@ -39,6 +49,8 @@ export class Setup {
     if (!this.resolved) throw new Error(`vt-agents is waiting for setup: ${this.problem?.detail ?? 'setup has not run'}`)
     return this.resolved
   }
+  /** Canonical repository names from the last successful setup, used to compare setup fields across renamed repositories. */
+  get repositoryNames(): Record<string, string> | undefined { return this.resolved?.repositoryNames }
   configured(): boolean { return this.resolved !== undefined }
   /** Resolve deployment accounts and apply the worker environment, recording `SetupError` failures in `problem` and rethrowing unexpected errors. */
   async run(settings: Settings): Promise<boolean> {

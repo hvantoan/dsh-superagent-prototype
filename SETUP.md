@@ -33,7 +33,7 @@ Ask in this order, one per message, following the flow of work in [docs/001-doma
 
 **Sources: where requests come from.**
 
-1. **Repository.** Which github.com repository should the agent work on, as `owner/name`?
+1. **Repositories.** Which github.com repositories should the agent work on, as `owner/name`? [One repository to start; more can be added later on the GitHub card.]
 2. **Agent account.** Which GitHub user account will the agent act as? [A dedicated account, never the operator's own: everything the agent writes appears under this name.] It may not exist yet; creating it is an operator step.
 
 **Policy: who may ask for work.**
@@ -42,7 +42,7 @@ Ask in this order, one per message, following the flow of work in [docs/001-doma
 
 **Execution: what the agent does with a Ticket.**
 
-4. **Checkout.** Which local clone of the repository should each Ticket check out from? [A new clone under `~/src/<name>`.]
+4. **Checkout.** Which local clone should each Ticket check out from, and which repository does each Project handle? [A clone per Project under `~/src/<name>`; a Project that names a repository receives that repository's Triggers, and others fall back to the `default` Project.]
 5. **Commit identity.** Who should the agent's commits name as author? [The agent account, so its work is visibly its own.] Another identity, such as the operator's, goes into the Delivery requirements prompt section.
 6. **Auto-merge.** Should the agent enable auto-merge on its own pull requests once they are ready and approved? [No: people merge until the agent's pull requests have been right for a while.] The agent never enables it as the agent account, so with yes it needs the GitHub CLI of another account that may merge: ask the operator to sign one in among the operator steps, and name it in Delivery requirements. With no, remove the auto-merge paragraph from Delivery requirements.
 
@@ -60,8 +60,8 @@ Send one message, under 300 words: what will be installed, the accounts and CLIs
 ## 4. Execute
 
 1. **Operator steps first.** Read the Accounts section of `docs/006-deployment.md`, write the CLI wrappers yourself, then send one message with what only the operator can do: create the agent account and, with auto-merge, sign a CLI in as the account that enables it, accept the repository invitation as the agent account, and run `auth login` for each wrapper. Wait until the operator says it is done, then check each login with `<wrapper> api user --jq .login`.
-2. **Install and start.** Follow the Install, Machine configuration, and Start and stop sections of `docs/006-deployment.md`. Skip the `git clone` of this repository: you are in its checkout. Clone the repository of question 1 if question 4 asked for a new clone. With an existing profile, skip the `dsh vt-agents --from-default-profile` command, which would replace the profile and delete its `cordis.patch.yml`, and edit that file instead of replacing it.
-3. **Settings.** Save them through the Management API of `docs/006-deployment.md`, in this order: the `github` Source, the `policy` block with the allowed lists, and a `projects` block whose Project names that clone as its repository root, with the prepare command from the answer to question 4 and a test command. Then save the prompts with the commit identity of question 5 and the auto-merge answer of question 6 in Delivery requirements. A save that returns `restarting: true` restarts vt-agents: wait until `scripts/vt-agents status` no longer exits 1 before the next request, and read the revisions again from `GET settings`.
+2. **Install and start.** Follow the Install, Machine configuration, and Start and stop sections of `docs/006-deployment.md`. Skip the `git clone` of this repository: you are in its checkout. Clone each repository of question 1 if question 4 asked for a new clone. With an existing profile, skip the `dsh vt-agents --from-default-profile` command, which would replace the profile and delete its `cordis.patch.yml`, and edit that file instead of replacing it.
+3. **Settings.** Save them through the Management API of `docs/006-deployment.md`, in this order: the `github` Source with its `repositories` list, the `policy` block with the allowed lists, and a `projects` block whose Projects name their clones as repository roots and, when a Project handles one repository, its `githubRepository`, with the prepare command from the answer to question 4 and a test command. Then save the prompts with the commit identity of question 5 and the auto-merge answer of question 6 in Delivery requirements. A save that returns `restarting: true` restarts vt-agents: wait until `scripts/vt-agents status` no longer exits 1 before the next request, and read the revisions again from `GET settings`.
 4. **Failures.** A refused save names the setup problem in its response body. Find it in the Troubleshooting table of `docs/006-deployment.md`, fix it, and continue. Ask the operator only for what you cannot fix yourself.
 
 ## 5. Verify and hand over
@@ -69,6 +69,6 @@ Send one message, under 300 words: what will be installed, the accounts and CLIs
 `scripts/vt-agents status` exits 0 with no setup problem. If you run in the operator's own DSH profile, create the hourly check of the Hourly check section of `docs/006-deployment.md` with your schedule tool; otherwise give the operator its prompt to schedule there. Then send one message, under 300 words:
 
 - The panel URL, and that the **vt-agents** entry in the sidebar is where to look.
-- How to try it: from an account on the allowed list, comment `@<agent login> <request>` on an issue in the repository. A Ticket appears on the overview within about a minute.
+- How to try it: from an account on the allowed list, comment `@<agent login> <request>` on an issue in a configured repository. A Ticket appears on the overview within about a minute.
 - Three rules for the operator, from the Responsibility section of `docs/000-philosophy.md`: start narrow, tune for less noise, own what the agent says.
 - Where to read more: the numbered documents in `docs/`, in order.

@@ -15,13 +15,14 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { lockSync } from 'proper-lockfile'
 import { Engine, key, reasonText, type EngineForSettings, type ReceiveResult, type Ticket, type Trigger } from '../core/index.ts'
-import { allowedSender, settingsPolicy } from '../policy.ts'
+import { allowedSender, projectForRepository, settingsPolicy } from '../policy.ts'
 import { SourceRegistry } from '../sources/registry.ts'
 import { Commands } from '../infra/commands.ts'
-import type { Deployment, Machine } from '../deployment.ts'
+import { canonicalRepository, type Deployment, type Machine } from '../deployment.ts'
 import { environmentOf, ticketEnvironment, type Variable } from './execution-environment.ts'
 import type { SetupProblem } from '../setup.ts'
 import { DshExecutor, sourceTrigger, triggerMessage, workerSessionId } from '../executor/dsh.ts'
+import { githubRepositoryOf } from '../sources/github-trigger.ts'
 import { ticketCard } from './cards.ts'
 import { MasterAssessor } from './assessment.ts'
 import { KV } from '../kv.ts'
@@ -108,11 +109,19 @@ export class Runtime extends Service implements SourceHost {
         if (kind.policy?.sync) void this.ready?.then(() => this.settings.syncable().includes(kind.kind) ? this.settings.sync(kind.kind) : undefined)
           .catch(() => { /* sync() records its failure in health. */ })
         return () => {}
-      })
+      }, () => setup.configured() ? setup.deployment : undefined)
       const links: LinkHost = { store, sources }
       const link = (trigger: Trigger, signal?: AbortSignal) => sourceLink(links, trigger)
       const environment = (ticket: Ticket) => this.ticketEnvironment(ticket)
       const resources: ResourceHost = { store, pages: new TextCache(4_000_000), prompts, commands, masterId, context: ctx,
+        ticketRepository: id => {
+          const ticket = store.tickets.get(id)
+          if (!ticket) return undefined
+          const project = store.settings().projects.find(item => item.id === ticket.project)
+          const repository = githubRepositoryOf(store.triggers.get(ticket.origin.triggerId), project)
+            || ticket.channels.find(channel => channel.source === 'github')?.address.repository || ''
+          return repository && setup.configured() ? canonicalRepository(setup.deployment, repository) : repository || undefined
+        },
         promptVersion: id => this.sessions.promptVersion(id), mayRead: (id, revision) => this.sessions.mayRead(id, revision),
         sourceLink: link }
       const sessions = this.sessions = new Sessions({ context: ctx, store, prompts, effects, health: board.claim('models'), masterId,
@@ -133,6 +142,16 @@ export class Runtime extends Service implements SourceHost {
       const { assessor, executor } = this
       const policy = () => settingsPolicy(store.settings(), sources)
       const engine = this.engine = new Engine({ repo: store, scope: sources, policy, assessor, executor,
+        projectFor: trigger => {
+          const repository = githubRepositoryOf(trigger)
+          if (!repository) return undefined
+          const settings = store.settings()
+          if (!setup.configured()) return projectForRepository(settings, repository)
+          const deployment = setup.deployment
+          return projectForRepository({ projects: settings.projects.map(project => project.githubRepository
+            ? { ...project, githubRepository: canonicalRepository(deployment, project.githubRepository) } : project) },
+            canonicalRepository(deployment, repository))
+        },
         outbox, prepareTicket: (ticket, outcome) => executor.prepare(ticket, outcome), emit: event => {
           // Notify the main Session only about domain events it did not initiate itself.
           const notice = this.quiet ? undefined : eventNotice(event, id => store.tickets.get(id))
@@ -150,7 +169,13 @@ export class Runtime extends Service implements SourceHost {
         health: this.runtimeHealth, lifetime: this.lifetime, configured: () => setup.configured(), closing: () => this.closing() })
       this.sourceDeps = { store, engine, outbox, commands, sources, get ready() { return runtime.ready },
         get deployment() { return setup.deployment }, configured: () => setup.configured(),
-        get setupProblem() { return setup.problem }, receive: trigger => passes.receive(trigger) }
+        get setupProblem() { return setup.problem }, receive: trigger => passes.receive(trigger),
+        ticketRepository: ticket => {
+          const settings = store.settings()
+          const project = settings.projects.find(item => item.id === ticket.project)
+          const repository = githubRepositoryOf(store.triggers.get(ticket.origin.triggerId), project)
+          return repository && setup.configured() ? canonicalRepository(setup.deployment, repository) : repository || undefined
+        } }
       this.toolHost = { context: ctx, engine, store, prompts, sessions, settings: this.settings, assessor, resources,
         get github() { return runtime.context({ kind: 'github', health: ['github'] }) },
         requestPass: () => { passes.request() }, sendReplies: () => outbox.sent(),
@@ -172,7 +197,7 @@ export class Runtime extends Service implements SourceHost {
   get setupProblem(): SetupProblem | undefined { return this.setup.problem }
   links(): LinkTarget {
     const resolved = this.setup.configured() ? this.setup.deployment : undefined
-    const links = resolved ? { repository: resolved.repository } : {}
+    const links = resolved ? { repositories: resolved.repositories } : {}
     return channel => this.sources.link(channel, links)
   }
   ticketEnvironment(ticket: Ticket): Variable[] {

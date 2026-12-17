@@ -160,7 +160,7 @@ export function ConfigHistory({ blocks, versions, focus }: { blocks: string[]; v
   </DisclosureRow>
 }
 
-type Row = Record<string, string>
+type Row = Record<string, string | boolean>
 type Column = Extract<FieldSpec, { type: 'rows' }>['columns'][number]
 const ROWS_SHOWN = 6
 const byName = ([, a]: [string, string], [, b]: [string, string]) => a.localeCompare(b)
@@ -181,17 +181,17 @@ function RowsField({ field, value, saved, onChange, labels, refreshLabels }: {
   const rows = Array.isArray(value) ? value as Row[] : []
   const set = (index: number, row: Row) => onChange(rows.map((item, position) => position === index ? row : item))
   const key = field.columns[0]!
-  const savedKeys = new Set((Array.isArray(saved) ? saved as Row[] : []).map(row => row[key.key]))
+  const savedKeys = new Set((Array.isArray(saved) ? saved as Row[] : []).map(row => String(row[key.key] ?? '')))
   const choose = key.type === 'text' && key.choose && Object.keys(labels).length ? localized(t, key.choose) : ''
   // Exclude options already selected in another row.
   const choices = (id: string) => Object.entries(labels).filter(([option]) => option === id
     || !rows.some(other => other[key.key] === option)).sort(byName)
-  const blank = Object.fromEntries(field.columns.map(column => [column.key, column.type === 'select' ? column.options[0]!.value : '']))
+  const blank = Object.fromEntries(field.columns.map(column => [column.key, column.type === 'switch' ? false : column.type === 'select' ? column.options[0]!.value : '']))
   // Summarize a row by its second column only when that column is free text (e.g., a display name), not a select option.
   const named = field.columns[1]?.type === 'text' ? field.columns[1] : undefined
-  const rowName = (row: Row) => (named && row[named.key]) || labels[row[key.key] ?? ''] || row[key.key] || ''
+  const rowName = (row: Row) => (named && typeof row[named.key] === 'string' && row[named.key]) || labels[String(row[key.key] ?? '')] || String(row[key.key] ?? '')
   const cell = (row: Row, index: number, column: Column) => {
-    const id = row[key.key] ?? '', change = (next: string) => set(index, { ...row, [column.key]: next })
+    const id = String(row[key.key] ?? ''), change = (next: string | boolean) => set(index, { ...row, [column.key]: next })
     if (column === key && (savedKeys.has(id) || (!choose && labels[id]))) {
       return <span key={column.key} className={labels[id] ? 'dt-row-label' : 'dt-row-label dt-mono'} title={id}>{labels[id] ?? id}</span>
     }
@@ -202,15 +202,19 @@ function RowsField({ field, value, saved, onChange, labels, refreshLabels }: {
         {choices(id).map(([option, name]) => <option key={option} value={option}>{name}</option>)}
       </select>
     }
+    if (column.type === 'switch') {
+      return <Switch key={column.key} checked={row[column.key] === true} label={localized(t, column.label)}
+        onChange={next => change(next)} />
+    }
     if (column.type === 'select') {
-      return <select key={column.key} className="dt-select" aria-label={localized(t, column.label)} value={row[column.key] ?? ''}
+      return <select key={column.key} className="dt-select" aria-label={localized(t, column.label)} value={String(row[column.key] ?? '')}
         onChange={event => change(event.target.value)}>
         {column.options.map(option => <option key={option.value} value={option.value}>{localized(t, option.label)}</option>)}
       </select>
     }
     return <Input key={column.key} className={column.optional ? undefined : 'dt-mono'} aria-label={localized(t, column.label)}
       placeholder={localized(t, column.label)}
-      required={!column.optional} pattern={column.pattern} spellCheck={false} value={row[column.key] ?? ''}
+      required={!column.optional} pattern={column.pattern} spellCheck={false} value={String(row[column.key] ?? '')}
         onChange={event => change(event.target.value)} />
   }
   return <div className="dt-field">
@@ -231,8 +235,8 @@ function RowsField({ field, value, saved, onChange, labels, refreshLabels }: {
     {(rows.length <= ROWS_SHOWN || open) && <ul className="dt-rows"
       style={{ ['--dt-columns' as string]: field.columns.length }}>{rows.map((row, index) => <li key={index} className="dt-rows-item">
       {field.columns.map(column => cell(row, index, column))}
-      <Button variant="ghost" size="sm" icon={<Icon name="trash" />} aria-label={t('removeRow', { name: labels[row[key.key] ?? '']
-        || row[key.key] || label })}
+      <Button variant="ghost" size="sm" icon={<Icon name="trash" />} aria-label={t('removeRow', { name: labels[String(row[key.key] ?? '')]
+        || String(row[key.key] ?? '') || label })}
         onClick={() => onChange(rows.filter((_, position) => position !== index))} />
     </li>)}</ul>}
   </div>
