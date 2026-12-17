@@ -104,7 +104,7 @@ it('writes a schema 10 database in its current shape once, so nothing reads an o
   expect(settings.sources.github!.config).not.toHaveProperty('mergeCli')
   expect(settings.policy.rules[0]).not.toHaveProperty('visual')
   expect(settings.executor).not.toHaveProperty('reviewer')
-  expect(settings.projects[0]!.prepare).toBe('echo $DSH_SUPERAGENT_DIR')
+  expect(settings.projects[0]!.prepare).toBe('echo $VT_AGENTS_DIR')
   expect(settings.executor).not.toHaveProperty('prepare')
   // The current settings are the newest revision, which the migration saved, since the newest saved one differs from them.
   const [current, , second, first] = store.settingsHistory()
@@ -114,7 +114,7 @@ it('writes a schema 10 database in its current shape once, so nothing reads an o
   expect(first!.settings.sources).not.toHaveProperty('feishu')
   expect(second).toMatchObject({ source: 'tool', settings: { sources: { 'github-issue': { enabled: true } } } })
   expect(store.get('prompt-version:1')).toMatchObject({ legacy: { config: { guides: { release: 'Use guide/github and dsh-tag-feishu.' } } },
-    config: { skills: { release: 'Use the github section and dsh-superagent-feishu.' } } })
+    config: { skills: { release: 'Use the github section and vt-agents-feishu.' } } })
   // An invalid historical prompt version keeps its raw value under legacy and falls back to the preceding version's config.
   expect(store.get('prompt-version:2')).toMatchObject({ legacy: { config: { communication: 1 } }, config: store.get<{ config: object }>('prompt-version:1')!.config })
   expect(store.get('settings-version:3')).toMatchObject({ source: 'panel', settings: { executor: { maxWorkers: 'many' } } })
@@ -206,7 +206,7 @@ it('changes nothing when one step fails: the database stays at schema 10 as it w
     updatedAt: '2', mandate: mandate({ via: 'listed' }), meta: { sourceTriggerId: 'trig-1', workspace: '/w/fix-1' } }
   // The current settings must validate; an invalid value aborts the migration transaction.
   schema10(path, { settings: { executor: { maxWorkers: 'many' } } }, { ticket: [ticket] })
-  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 13 failed: the settings: /)
+  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 14 failed: the settings: /)
   const db = new DatabaseSync(path)
   expect(db.prepare("SELECT value FROM kv WHERE key='schema'").get()).toEqual({ value: '10' })
   expect(JSON.parse(String(db.prepare("SELECT value FROM ticket WHERE id='t1'").get()!.value))).toMatchObject({ meta: { workspace: '/w/fix-1' } })
@@ -253,7 +253,7 @@ it('writes a prompt version saved before the team sections in them, keeping its 
   expect(config.delivery).not.toContain('fewer than 200 lines')
   // Guides that are now fixed or built-in are gone; the team's own skills stay, in current names.
   expect(Object.keys(config.skills)).toEqual(['identities', 'notes'])
-  expect(config.skills.notes).toBe('Call orchestrator_route (kind accept) with trigger_id, read trigger/<id>, follow the work section and skill dsh-superagent-release, load dsh-superagent-github, cd "$DSH_SUPERAGENT_DIR".')
+  expect(config.skills.notes).toBe('Call orchestrator_route (kind accept) with trigger_id, read trigger/<id>, follow the work section and skill vt-agents-release, load vt-agents-github, cd "$VT_AGENTS_DIR".')
   const prompt = composePrompt(config, 'orchestrator')
   expect(prompt).not.toContain('Legacy orchestrator')
   expect(prompt).toContain(masterPrompt)
@@ -269,8 +269,8 @@ it('writes saved team sections and skills under current names: earlier project n
       routing: 'Accept with orchestrator_ticket_accept; stop with orchestrator_ticket_stop, never orchestrator_trigger_ignore.' } }
   const store = opened({ 'prompt-version:1': { revision: 1, previousRevision: 0, savedAt: '', source: 'web', config }, 'prompt-revision': 1, 'prompt-settings-text': 1 })
   const { config: current } = new Prompts(store, () => 100000, () => undefined).current()
-  expect(current.delivery).toBe('Merge with --repo $DSH_SUPERAGENT_GITHUB_REPOSITORY.')
-  expect(current.skills.notes).toBe('Load dsh-superagent-github; cd "$DSH_SUPERAGENT_DIR". List with orchestrator_read tickets, then orchestrator_read ticket/<id>.')
+  expect(current.delivery).toBe('Merge with --repo $VT_AGENTS_GITHUB_REPOSITORY.')
+  expect(current.skills.notes).toBe('Load vt-agents-github; cd "$VT_AGENTS_DIR". List with orchestrator_read tickets, then orchestrator_read ticket/<id>.')
   // The four routing tools are one.
   expect(current.skills.routing).toBe('Accept with orchestrator_route (kind accept); stop with orchestrator_route (kind stop), never orchestrator_route (kind ignore).')
   store.close()
@@ -481,7 +481,7 @@ it('names the ticket it stopped at when a ticket does not read, and leaves the d
   const path = join(directory, 'db.sqlite')
   const { inputs: _inputs, ...broken } = ticket10('t9')
   schema10(path, {}, { ticket: [broken] })
-  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 13 failed: ticket t9: /)
+  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 14 failed: ticket t9: /)
   const db = new DatabaseSync(path)
   expect(db.prepare("SELECT value FROM kv WHERE key='schema'").get()).toEqual({ value: '10' })
   expect(JSON.parse(String(db.prepare("SELECT value FROM ticket WHERE id='t9'").get()!.value))).toEqual(broken)
@@ -572,4 +572,34 @@ it('removes the Feishu Source from a schema 11 database, keeping the history it 
   const again = new Store(path)
   expect(again.get(KV.store.schema)).toBe(SCHEMA_VERSION)
   again.close()
+})
+
+it('renames the project\'s stored identifiers to vt-agents, rewriting settings and prompts but not legacy copies', () => {
+  const path = join(directory, 'db.sqlite')
+  new Store(path).close()
+  const db = new DatabaseSync(path)
+  const set = (name: string, value: unknown) => db.prepare('INSERT INTO kv VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(name, JSON.stringify(value))
+  db.prepare("UPDATE kv SET value='13' WHERE key='schema'").run()
+  const settings = { sources: { github: { enabled: true, config: { repository: 'acme/widgets', cli: '/bin/gh' } } },
+    policy: { rules: [{ id: 'r1', name: 'Rule', enabled: true, instruction: 'Load skill dsh-superagent-github.' }] },
+    projects: [{ id: 'widgets', prepare: 'git worktree add "$DSH_SUPERAGENT_DIR" "agent/$DSH_SUPERAGENT_NAME"', testCommand: 'pnpm test' }] }
+  set('settings-revision', 1)
+  set('settings-version:1', { revision: 1, savedAt: '', source: 'panel', policyVersion: '', policyChanged: false, notified: [], settings })
+  set('prompt-revision', 1)
+  set('prompt-version:1', { revision: 1, previousRevision: 0, savedAt: '', source: 'panel', config: { ...defaultPrompts(),
+    delivery: 'Merge with --repo $DSH_SUPERAGENT_GITHUB_REPOSITORY.',
+    skills: { release: 'Load dsh-superagent-github and cd "$DSH_SUPERAGENT_DIR".' } }, legacy: { config: { delivery: '$DSH_SUPERAGENT_DIR' } } })
+  db.close()
+  const store = new Store(path)
+  expect(store.get(KV.store.schema)).toBe(SCHEMA_VERSION)
+  const migrated = store.settings()
+  expect(migrated.projects[0]!.prepare).toBe('git worktree add "$VT_AGENTS_DIR" "agent/$VT_AGENTS_NAME"')
+  expect(migrated.policy.rules[0]!.instruction).toBe('Load skill vt-agents-github.')
+  expect(store.settingsHistory()[0]!.settings.projects[0]!.prepare).toBe('git worktree add "$VT_AGENTS_DIR" "agent/$VT_AGENTS_NAME"')
+  const version = store.get<{ config: { delivery: string; skills: Record<string, string> }; legacy: { config: { delivery: string } } }>('prompt-version:1')!
+  expect(version.config.delivery).toBe('Merge with --repo $VT_AGENTS_GITHUB_REPOSITORY.')
+  expect(version.config.skills.release).toBe('Load vt-agents-github and cd "$VT_AGENTS_DIR".')
+  // Original configurations kept for history comparison are not rewritten.
+  expect(version.legacy.config.delivery).toBe('$DSH_SUPERAGENT_DIR')
+  store.close()
 })

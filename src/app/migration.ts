@@ -1,5 +1,5 @@
 /**
- * Migrates a schema 10 database to schema 13 in a single transaction so runtime readers never convert legacy shapes.
+ * Migrates a schema 10 database to schema 14 in a single transaction so runtime readers never convert legacy shapes.
  * Databases older than schema 10 are rejected: this version cannot migrate them.
  */
 import { basename } from 'node:path'
@@ -16,7 +16,7 @@ import type { SettingsVersion, Store } from './store.ts'
 import { Versions } from './versions.ts'
 import { KV, type Key } from '../kv.ts'
 
-export const SCHEMA_VERSION = 13
+export const SCHEMA_VERSION = 14
 /** The oldest database schema version this build can open and migrate directly. */
 export const OLDEST_SCHEMA = 10
 /** Returns an error message explaining why `version` cannot be opened: older schemas need a new state directory. */
@@ -25,13 +25,14 @@ export const tooOld = (version: number): string =>
 
 /**
  * Run every migration step from `version` (exclusive) up to `SCHEMA_VERSION`, in order. Each step upgrades its input by
- * exactly one version, so a schema 10 database runs 11, 12 then 13 and a schema 12 database runs only 13.
+ * exactly one version, so a schema 10 database runs 11, 12, 13 then 14 and a schema 13 database runs only 14.
  */
 export function migrate(store: Store, version: number): void {
   for (let to = version + 1; to <= SCHEMA_VERSION; to++) {
     if (to === 11) migrateTo11(store)
     else if (to === 12) migrateTo12(store)
     else if (to === 13) migrateTo13(store)
+    else if (to === 14) migrateTo14(store)
     else throw new Error(`No migration to schema ${to}`)
   }
 }
@@ -164,6 +165,30 @@ export function migrateTo13(store: Store): void {
     }
   })
 }
+/**
+ * Rename the project's identifiers in stored settings and prompts: `dsh-superagent` became `vt-agents` and the environment prefix
+ * `DSH_SUPERAGENT_` became `VT_AGENTS_`. Original prompt configs kept under `legacy` stay as saved.
+ */
+export function migrateTo14(store: Store): void {
+  const rename = (value: unknown): unknown => typeof value === 'string'
+    ? value.replaceAll('dsh-superagent', 'vt-agents').replaceAll('DSH_SUPERAGENT_', 'VT_AGENTS_')
+    : Array.isArray(value) ? value.map(rename)
+    : isObject(value) ? Object.fromEntries(Object.entries(value).map(([name, item]) => [name, rename(item)])) : value
+  step('the settings', () => {
+    const current = store.get<unknown>('settings')
+    if (current !== undefined) store.set('settings', rename(current))
+    for (const name of store.keys('settings-version:')) {
+      const version = store.get<{ settings: unknown }>(name)!
+      store.set(name, { ...version, settings: rename(version.settings) })
+    }
+  })
+  step('the prompt versions', () => {
+    for (const name of store.keys('prompt-version:')) {
+      const version = store.get<PromptVersion>(name)!
+      store.set(name, { ...version, config: rename(version.config) as PromptConfig })
+    }
+  })
+}
 
 /**
  * Normalize trigger and thread timestamps to fixed-width millisecond ISO strings so lexicographical text order matches
@@ -254,7 +279,7 @@ function settingsAsVersions(store: Store): void {
 
 /** Settings save origin names recorded by versions before schema 11, mapped to current `SettingsOrigin` values. */
 const ORIGINS: Readonly<Record<string, SettingsOrigin>> = { web: 'panel', 'orchestrator-tool': 'tool', 'policy-sync': 'sync', 'member-sync': 'sync' }
-/** Source kinds removed from dsh-superagent; the unified `github` Source now ingests Issues via notifications. */
+/** Source kinds removed from vt-agents; the unified `github` Source now ingests Issues via notifications. */
 const REMOVED_SOURCES: readonly string[] = ['github-issue', 'feishu']
 /**
  * Upgrade current and historical settings records to the schema 11 structure: strip removed source kinds from active
@@ -320,7 +345,7 @@ function withoutRemovedFields(value: Stored): Stored {
     return [id, 'config' in fields ? { ...fields, config: withoutMerge(id, fields.config) } : fields]
   })) : undefined
   // Rewrite environment variable prefixes from the project's earlier names in `prepare` commands.
-  if (typeof kept.prepare === 'string') kept.prepare = kept.prepare.replace(/\bDSH_(?:TAG|GO|FREELANCER)_/g, 'DSH_SUPERAGENT_')
+  if (typeof kept.prepare === 'string') kept.prepare = kept.prepare.replace(/\bDSH_(?:TAG|GO|FREELANCER|SUPERAGENT)_/g, 'VT_AGENTS_')
   return { ...rest, ...(typeof paused === 'boolean' ? { paused } : {}), ...(executor ? { executor: kept } : {}),
     ...(instances ? { sources: instances } : {}),
     ...(policy ? { policy: { ...policyRest, ...(rules ? { rules } : {}), ...(parts ? { sources: parts } : {}) } } : {}) }
@@ -345,10 +370,10 @@ const RENAMED_TOOLS: readonly (readonly [string, string])[] = [
 const READ_TOOLS: Readonly<Record<string, string>> = { orchestrator_tickets: 'tickets', orchestrator_threads: 'threads', orchestrator_decisions: 'decisions',
   orchestrator_settings_read: 'settings', orchestrator_prompts_read: 'prompts', orchestrator_models: 'models', orchestrator_ticket_inspect: 'ticket/<id>' }
 /**
- * Rewrites skill and variable prefixes from the project's earlier names (`dsh-tag`, `dsh-go`, `dsh-freelancer`), replaces retired
- * read tools with `orchestrator_read`, and the four routing tools with `orchestrator_route` and their kind.
+ * Rewrites skill and variable prefixes from the project's earlier names (`dsh-tag`, `dsh-go`, `dsh-freelancer`, `dsh-superagent`),
+ * replaces retired read tools with `orchestrator_read`, and the four routing tools with `orchestrator_route` and their kind.
  */
-const currentNames = (value: string): string => value.replace(/\bdsh-(?:tag|go|freelancer)-/g, 'dsh-superagent-').replace(/\bDSH_(?:TAG|GO|FREELANCER)_/g, 'DSH_SUPERAGENT_')
+const currentNames = (value: string): string => value.replace(/\bdsh-(?:tag|go|freelancer|superagent)-/g, 'vt-agents-').replace(/\bDSH_(?:TAG|GO|FREELANCER|SUPERAGENT)_/g, 'VT_AGENTS_')
   .replace(/\borchestrator_(?:tickets|threads|decisions|settings_read|prompts_read|models|ticket_inspect)\b/g, name => `orchestrator_read ${READ_TOOLS[name]}`)
   .replace(/\borchestrator_(?:ticket_(accept|attach|stop)|trigger_(ignore))\b/g, (_name, ticket?: string, trigger?: string) =>
     `orchestrator_route (kind ${ticket ?? trigger ?? ''})`)
@@ -358,7 +383,7 @@ function legacyText(value: string): string {
   for (const [from, to] of RENAMED_TOOLS) result = result.replace(new RegExp(`\\b${from}\\b`, 'g'), to)
   return currentNames(result.replaceAll('reply_to_event_id', 'reply_to_trigger_id').replace(/\bevent_id\b/g, 'trigger_id').replace(/\btask_id\b/g, 'ticket_id')
     .replaceAll('related_tasks', 'related_tickets').replace(/(?<![\w/-])event\//g, 'trigger/').replace(/(?<![\w/-])task\//g, 'ticket/').replaceAll('<event-id>', '<trigger-id>')
-    .replace(/\bguide\/([a-z][a-z0-9-]*)\b/g, (_match, name: string) => LEGACY_FIXED.has(name) ? `the ${name} section` : `skill dsh-superagent-${name}`))
+    .replace(/\bguide\/([a-z][a-z0-9-]*)\b/g, (_match, name: string) => LEGACY_FIXED.has(name) ? `the ${name} section` : `skill vt-agents-${name}`))
 }
 /**
  * Upgrade a stored prompt configuration to current sections, tool names, and skill references; legacy configurations take

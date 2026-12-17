@@ -33,12 +33,12 @@ Hai cách, cùng một cú pháp patch:
 
 ```yaml
 - insert:
-    - id: dsh-superagent
-      name: dsh-superagent                      # = export const name
+    - id: vt-agents
+      name: vt-agents                      # = export const name
       config:                                  # khớp Config schema
-        stateDir: /var/lib/dsh-superagent
-    - id: dsh-superagent-feishu
-      name: dsh-superagent/feishu-watch        # subpath export, xem package.json "exports"
+        stateDir: /var/lib/vt-agents
+    - id: vt-agents-feishu
+      name: vt-agents/feishu-watch        # subpath export, xem package.json "exports"
       disabled: true
 ```
 
