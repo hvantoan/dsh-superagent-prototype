@@ -22,11 +22,11 @@ export const TOOL_NAME = 'local_browser_open'
 export const TOOL_NAMES = ['local_browser_open', 'local_browser_snapshot', 'local_browser_act', 'local_browser_inspect']
 export const SKILL_NAME = 'local-browser-testing'
 const SESSION_PREFIX = 'abs-'
-const ACTIONS = new Set(['open', 'back', 'forward', 'reload', 'close', 'viewport'])
+const ACTIONS = new Set(['open', 'back', 'forward', 'reload', 'close', 'viewport', 'tab_new', 'tab_switch', 'tab_close'])
 const CONTROL_MODES = new Set(['idle', 'user'])
 const SCROLL_DIRECTIONS = new Set(['up', 'down', 'left', 'right'])
 const LOAD_STATES = new Set(['domcontentloaded', 'load', 'networkidle'])
-const INSPECT_KINDS = new Set(['console', 'errors', 'network', 'text', 'url', 'vitals', 'eval', 'screenshot'])
+const INSPECT_KINDS = new Set(['console', 'errors', 'network', 'text', 'url', 'vitals', 'eval', 'screenshot', 'tabs'])
 const MAX_BODY_BYTES = 64 * 1024
 const MAX_OUTPUT_CHARS = 24_000
 const MAX_ACT_STEPS = 15
@@ -104,6 +104,15 @@ function requireStringArray(value, field) {
     throw new InputError(`${field} must be a non-empty array of strings`)
   }
   return value
+}
+
+function requireTabId(value, field = 'tabId') {
+  if (typeof value !== 'string') throw new InputError(`${field} must be a string`)
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 128 || trimmed.startsWith('-') || /^\d+$/.test(trimmed)) {
+    throw new InputError(`${field} must be a stable tab id such as t1 or a tab label (not a number)`)
+  }
+  return trimmed
 }
 
 function formatOutput(data) {
@@ -295,6 +304,12 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
           }
         } else if (op === 'viewport') {
           data = await viewport(sessionId, tabId, step.width, step.height)
+        } else if (op === 'tab_new') {
+          data = await tabNew(sessionId, tabId, step.url)
+        } else if (op === 'tab_switch') {
+          data = await tabSwitch(sessionId, tabId, step.tabId)
+        } else if (op === 'tab_close') {
+          data = await tabClose(sessionId, tabId, step.tabId)
         } else if (op === 'back' || op === 'forward' || op === 'reload') {
           await navigate(sessionId, tabId, op)
         } else {
@@ -309,11 +324,56 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
     return results
   }
 
+  async function tabs(sessionId, tabId) {
+    const { name } = identity(sessionId, tabId)
+    const data = await run(name, ['tab'])
+    const list = Array.isArray(data?.tabs) ? data.tabs : []
+    return list
+      .filter((item) => item && typeof item.tabId === 'string')
+      .map((item) => ({
+        tabId: item.tabId,
+        active: Boolean(item.active),
+        title: typeof item.title === 'string' ? item.title : '',
+        url: typeof item.url === 'string' ? item.url : '',
+        ...(typeof item.label === 'string' && item.label ? { label: item.label } : {}),
+      }))
+  }
+
+  async function tabNew(sessionId, tabId, inputUrl) {
+    const { name } = identity(sessionId, tabId)
+    const url = typeof inputUrl === 'string' && inputUrl.trim() ? normalizeUrl(inputUrl) : undefined
+    const data = await run(name, url ? ['tab', 'new', '--', url] : ['tab', 'new'])
+    return {
+      ...(typeof data?.tabId === 'string' ? { tabId: data.tabId } : {}),
+      url: typeof data?.url === 'string' ? data.url : (url || 'about:blank'),
+      ...(typeof data?.total === 'number' ? { total: data.total } : {}),
+    }
+  }
+
+  async function tabSwitch(sessionId, tabId, targetTabId) {
+    const { name } = identity(sessionId, tabId)
+    const target = requireTabId(targetTabId)
+    await run(name, ['tab', '--', target])
+    return { tabId: target }
+  }
+
+  async function tabClose(sessionId, tabId, targetTabId) {
+    const { name } = identity(sessionId, tabId)
+    if (targetTabId !== undefined && targetTabId !== '') {
+      const target = requireTabId(targetTabId)
+      await run(name, ['tab', 'close', '--', target])
+      return { tabId: target }
+    }
+    await run(name, ['tab', 'close'])
+    return { ok: true }
+  }
+
   async function inspect(sessionId, tabId, opts = {}) {
     const { kind } = opts
     if (typeof kind !== 'string' || !INSPECT_KINDS.has(kind)) {
       throw new InputError(`inspect kind must be one of: ${[...INSPECT_KINDS].join(', ')}`)
     }
+    if (kind === 'tabs') return tabs(sessionId, tabId)
     const { name } = identity(sessionId, tabId)
     if (kind === 'console') return run(name, ['console', ...(opts.clear ? ['--clear'] : [])])
     if (kind === 'errors') return run(name, ['errors', ...(opts.clear ? ['--clear'] : [])])
@@ -417,7 +477,7 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
     })
   }
 
-  return { root, command, open, navigate, viewport, snapshot, act, inspect, status, proxy, closeName }
+  return { root, command, open, navigate, viewport, snapshot, act, inspect, tabs, tabNew, tabSwitch, tabClose, status, proxy, closeName }
 }
 
 async function readJson(req) {
@@ -483,8 +543,9 @@ const LOCAL_BROWSER_SKILL = {
     '2. Call `local_browser_snapshot` (`interactive: true`, `compact: true`) to get the accessibility tree and `@eN` element refs.',
     '3. Call `local_browser_act` with `steps` (batch related clicks, fills, selects, presses, scrolls, or waits in one call).',
     '4. Re-snapshot with `delta: true` or `diff: true` after page changes to verify the result.',
-    '5. Call `local_browser_inspect` with `kind: "errors"` and `kind: "console"` (and `"network"` or `"vitals"` when relevant) to catch runtime issues.',
-    '6. Only take `kind: "screenshot"` (optionally `annotate: true` or `fullPage: true`) when visual layout/canvas checks matter or when asked — screenshots are stored durably.',
+    '5. When multiple tabs open (popups, OAuth, `target="_blank"`), call `local_browser_inspect` with `kind: "tabs"` and use `local_browser_act` with `tab_new`, `tab_switch`, or `tab_close` using stable tab IDs (`t1`, `t2`, ...).',
+    '6. Call `local_browser_inspect` with `kind: "errors"` and `kind: "console"` (and `"network"` or `"vitals"` when relevant) to catch runtime issues.',
+    '7. Only take `kind: "screenshot"` (optionally `annotate: true` or `fullPage: true`) when visual layout/canvas checks matter or when asked — screenshots are stored durably.',
     '',
     '## Human takeover & safety',
     '- If a site requires login, 2FA, or a CAPTCHA, stop and ask the user to click **Take over** in the Local web sidebar (or interact directly in the canvas), complete the step, then click **Hand back**.',
@@ -507,6 +568,15 @@ export function createLocalBrowserTools({ browser, pending, opened, withAgentCon
     name: TOOL_NAME,
     host: 'independent',
     description: 'Open any HTTP or HTTPS website in the user\'s live right-sidebar Local web browser so they can watch while you test it. Accepts localhost:3000 (assumes http://) or full URLs. Follow with local_browser_snapshot, local_browser_act, and local_browser_inspect to read and test the page.',
+    guidance: {
+      section: 'tool:local_browser_open',
+      order: 'TOOL_COMPUTER_USE',
+      text: [
+        'When the user asks to test, verify, inspect, or debug a website or web UI flow, use the local_browser_* tools (starting with local_browser_open) so the user can watch live in the right-sidebar Local web tab; keep using bash, curl, or test runners for pure API checks and unit tests.',
+        'When multiple tabs are open (such as OAuth popups or target="_blank" links), inspect tabs with local_browser_inspect(kind="tabs") and manage them with local_browser_act(tab_new/tab_switch/tab_close) using stable tabId values like t1, t2.',
+        'Before logging in, solving 2FA/CAPTCHA, paying, or submitting forms that create real external data, pause and ask the user to click Take over in the Local web sidebar and Hand back when done.',
+      ].join('\n'),
+    },
     parameters: {
       type: 'object',
       properties: {
@@ -601,15 +671,23 @@ export function createLocalBrowserTools({ browser, pending, opened, withAgentCon
       const sessionId = getSessionId('local_browser_snapshot', exec)
       const opts = args && typeof args === 'object' ? args : {}
       const label = opts.diff ? 'diff-snapshot' : 'snapshot'
-      const data = await runControlled(sessionId, opts.diff ? 'diff' : 'snapshot', () => browser.snapshot(sessionId, SIDEBAR_CONTENT_ID, opts))
-      return { text: wrapUntrusted(label, data) }
+      const data = await runControlled(sessionId, opts.diff ? 'diff' : 'snapshot', async () => {
+        const snap = await browser.snapshot(sessionId, SIDEBAR_CONTENT_ID, opts)
+        const tabList = await browser.tabs(sessionId, SIDEBAR_CONTENT_ID).catch(() => [])
+        return { snap, tabList }
+      })
+      const active = data.tabList.find((item) => item.active)
+      const header = active?.tabId
+        ? `Active tab: ${active.tabId}${active.url ? ` — ${active.url}` : ''}${data.tabList.length > 1 ? ` (${data.tabList.length} tabs open)` : ''}\n`
+        : ''
+      return { text: `${header}${wrapUntrusted(label, data.snap)}` }
     },
   }
 
   const actTool = {
     name: 'local_browser_act',
     host: 'independent',
-    description: 'Execute 1–15 sequential actions in the live Local web browser (click, dblclick, hover, check, uncheck, fill, type, select, press, scroll, wait, viewport, back, forward, reload). Use @eN refs from local_browser_snapshot. All actions stream live to the user\'s sidebar.',
+    description: 'Execute 1–15 sequential actions in the live Local web browser (click, dblclick, hover, check, uncheck, fill, type, select, press, scroll, wait, viewport, back, forward, reload, tab_new, tab_switch, tab_close). Use @eN refs from local_browser_snapshot and stable tab IDs (t1, t2). All actions stream live to the user\'s sidebar.',
     parameters: {
       type: 'object',
       properties: {
@@ -621,9 +699,10 @@ export function createLocalBrowserTools({ browser, pending, opened, withAgentCon
             properties: {
               op: {
                 type: 'string',
-                enum: ['click', 'dblclick', 'hover', 'check', 'uncheck', 'fill', 'type', 'select', 'press', 'scroll', 'wait', 'viewport', 'back', 'forward', 'reload'],
+                enum: ['click', 'dblclick', 'hover', 'check', 'uncheck', 'fill', 'type', 'select', 'press', 'scroll', 'wait', 'viewport', 'back', 'forward', 'reload', 'tab_new', 'tab_switch', 'tab_close'],
               },
               target: { type: 'string', description: 'Element @eN ref or CSS selector.' },
+              tabId: { type: 'string', description: 'Stable tab id (e.g. t1, t2) or label for tab_switch/tab_close.' },
               text: { type: 'string', description: 'Text for fill/type, or text to wait for.' },
               key: { type: 'string', description: 'Key name for press (e.g. Enter, Tab).' },
               values: { type: 'array', items: { type: 'string' }, description: 'Option values/labels for select.' },
@@ -678,13 +757,13 @@ export function createLocalBrowserTools({ browser, pending, opened, withAgentCon
   const inspectTool = {
     name: 'local_browser_inspect',
     host: 'independent',
-    description: 'Inspect the live Local web browser for verification and debugging: console logs, page errors, network requests, readable text, URL/title, Web Vitals, eval JavaScript, or a screenshot (returned as an image when attachments are enabled).',
+    description: 'Inspect the live Local web browser for verification and debugging: console logs, page errors, network requests, readable text, URL/title, open browser tabs, Web Vitals, eval JavaScript, or a screenshot (returned as an image when attachments are enabled).',
     parameters: {
       type: 'object',
       properties: {
         kind: {
           type: 'string',
-          enum: ['console', 'errors', 'network', 'text', 'url', 'vitals', 'eval', 'screenshot'],
+          enum: ['console', 'errors', 'network', 'text', 'url', 'vitals', 'eval', 'screenshot', 'tabs'],
           description: 'What to inspect.',
         },
         selector: { type: 'string', description: 'Optional CSS selector for kind="text".' },
@@ -838,6 +917,19 @@ export function apply(ctx, config = {}) {
           }
           if (action === 'viewport') {
             sendJson(res, 200, await browser.viewport(sessionId, tabId, body.width, body.height))
+            return
+          }
+          if (action === 'tab_new') {
+            sendJson(res, 200, await browser.tabNew(sessionId, tabId, body.url))
+            return
+          }
+          if (action === 'tab_switch') {
+            sendJson(res, 200, await browser.tabSwitch(sessionId, tabId, body.targetTabId))
+            return
+          }
+          if (action === 'tab_close') {
+            await browser.tabClose(sessionId, tabId, body.targetTabId)
+            sendJson(res, 200, { ok: true })
             return
           }
           await browser.navigate(sessionId, tabId, action)

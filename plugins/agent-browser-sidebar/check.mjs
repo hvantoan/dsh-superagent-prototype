@@ -238,6 +238,12 @@ try {
   const actTool = registeredTools.get('local_browser_act')
   const inspectTool = registeredTools.get('local_browser_inspect')
 
+  // ToolGuidance auto-routing metadata on local_browser_open.
+  assert.equal(openTool.guidance?.order, 'TOOL_COMPUTER_USE')
+  assert.equal(openTool.guidance?.section, 'tool:local_browser_open')
+  assert.match(openTool.guidance?.text || '', /local_browser_/)
+  assert.match(openTool.guidance?.text || '', /Take over/)
+
   const toolSession = `tool-session-${Date.now()}`
   const toolExec = { agent: { session: { id: toolSession } }, signal: new AbortController().signal }
   const toolResult = await openTool.execute({ url: siteUrl.replace(/^http:\/\//, '') }, toolExec)
@@ -281,6 +287,29 @@ try {
   assert.equal(renderedShot[1]?.attachment?.attachmentId, shot.attachment.attachmentId)
   assert.equal(savedImages.length, 1)
 
+  // Multi-tab flow: open t2, inspect tabs, verify Active tab header in snapshot, switch to t1, validate API, close t2.
+  const tabNewResult = await actTool.execute({ steps: [{ op: 'tab_new', url: `${siteUrl}two.html` }] }, toolExec)
+  assert.equal(tabNewResult.stepsCompleted, 1)
+  await sleep(250)
+  const tabsOut = await inspectTool.execute({ kind: 'tabs' }, toolExec)
+  assert.match(tabsOut.text, /"tabId": "t1"/)
+  assert.match(tabsOut.text, /"tabId": "t2"/)
+  assert.match(tabsOut.text, /two\.html/)
+  const snapT2 = await snapshotTool.execute({}, toolExec)
+  assert.match(snapT2.text, /^Active tab: t2 — .*two\.html \(2 tabs open\)/)
+  await actTool.execute({ steps: [{ op: 'tab_switch', tabId: 't1' }] }, toolExec)
+  await sleep(200)
+  assert.match((await inspectTool.execute({ kind: 'url' }, toolExec)).text, new RegExp(siteUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.equal((await request('POST', '/agent-browser-sidebar/api', {
+    sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'tab_switch', targetTabId: '2',
+  })).status, 400)
+  assert.equal((await request('POST', '/agent-browser-sidebar/api', {
+    sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'tab_close', targetTabId: 't2',
+  })).status, 200)
+  await sleep(200)
+  const tabsAfterClose = await inspectTool.execute({ kind: 'tabs' }, toolExec)
+  assert.doesNotMatch(tabsAfterClose.text, /"tabId": "t2"/)
+
   // Single-writer takeover lock via /agent-browser-sidebar/control.
   const controlUrl = `/agent-browser-sidebar/control?session=${encodeURIComponent(toolSession)}`
   assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'idle', action: null })
@@ -288,6 +317,7 @@ try {
   assert.equal((await request('POST', '/agent-browser-sidebar/control', { sessionId: toolSession, mode: 'user' })).status, 200)
   assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'user', action: null })
   await assert.rejects(() => actTool.execute({ steps: [{ op: 'reload' }] }, toolExec), /manual control/)
+  await assert.rejects(() => actTool.execute({ steps: [{ op: 'tab_switch', tabId: 't1' }] }, toolExec), /manual control/)
   assert.equal((await request('POST', '/agent-browser-sidebar/control', { sessionId: toolSession, mode: 'idle' })).status, 200)
   assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'idle', action: null })
 

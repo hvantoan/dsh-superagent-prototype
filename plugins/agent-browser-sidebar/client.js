@@ -234,6 +234,10 @@ window.__ModuleLoader__.load({
 			"control.manual": "Manual control",
 			"control.takeover": "Take over",
 			"control.handback": "Hand back",
+			"tabs.list": "Browser tabs",
+			"tabs.new": "New tab",
+			"tabs.close": "Close tab",
+			"tabs.untitled": "Untitled",
 			"viewport.label": "Browser viewport",
 			"viewport.hint": "Click the view to control the page. Press Esc to leave the view.",
 			"stream.lost": "The live stream disconnected. Press Reload to reconnect.",
@@ -279,6 +283,10 @@ window.__ModuleLoader__.load({
 			"control.manual": "Đang điều khiển",
 			"control.takeover": "Chiếm quyền",
 			"control.handback": "Trả cho agent",
+			"tabs.list": "Các tab trình duyệt",
+			"tabs.new": "Tab mới",
+			"tabs.close": "Đóng tab",
+			"tabs.untitled": "Chưa đặt tên",
 			"viewport.label": "Khung xem trình duyệt",
 			"viewport.hint": "Click vào khung để điều khiển trang. Nhấn Esc để rời khỏi khung.",
 			"stream.lost": "Mất kết nối stream. Nhấn Tải lại để kết nối lại.",
@@ -787,6 +795,75 @@ window.__ModuleLoader__.load({
 .abs-console-row-warning,
 .abs-console-row-warn { color: var(--abs-warn); }
 .abs-console-row-info { color: var(--abs-text); }
+.abs-tabs {
+  flex: none;
+  height: 24px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-bottom: 0.5px solid var(--abs-border);
+  background: var(--abs-bg);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.abs-tabs::-webkit-scrollbar { display: none; }
+.abs-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 150px;
+  height: 18px;
+  padding: 0 4px 0 7px;
+  border: 0.5px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--abs-text-subtle);
+  font-family: var(--abs-mono);
+  font-size: 10px;
+  flex: none;
+}
+.abs-tab:hover { background: var(--abs-surface-hover); color: var(--abs-text-muted); }
+.abs-tab-active {
+  background: var(--abs-surface);
+  border-color: var(--abs-border);
+  color: var(--abs-text);
+}
+.abs-tab-btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.abs-tab-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; border-radius: 2px; }
+.abs-tab-close,
+.abs-tab-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--abs-text-subtle);
+  font-family: var(--abs-mono);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+.abs-tab-close { width: 14px; height: 14px; }
+.abs-tab-new { width: 18px; height: 18px; margin-left: 1px; }
+.abs-tab-close:hover,
+.abs-tab-new:hover { background: var(--abs-surface-hover); color: var(--abs-text); }
+.abs-tab-close:focus-visible,
+.abs-tab-new:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
 `;
 		function GuideIcon(props) {
 			const size = props?.size ?? 20;
@@ -1036,6 +1113,21 @@ window.__ModuleLoader__.load({
 			if (!response.ok) throw new Error(payload?.error || `Request failed (HTTP ${response.status})`);
 			return payload;
 		}
+		function tabLabel(item, fallback) {
+			if (item && typeof item.title === "string") {
+				const title = item.title.trim();
+				if (title && title !== "about:blank") return title;
+			}
+			if (item && typeof item.url === "string" && item.url && item.url !== "about:blank") try {
+				const parsed = new URL(item.url);
+				const path = parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "";
+				const shortPath = path.length > 18 ? `${path.slice(0, 17)}…` : path;
+				return `${parsed.host}${shortPath}`;
+			} catch {
+				return item.url;
+			}
+			return item?.tabId || fallback;
+		}
 		function apiUrl(sessionId, tabId) {
 			const search = new URLSearchParams({
 				session: sessionId,
@@ -1071,6 +1163,7 @@ window.__ModuleLoader__.load({
 			});
 			const [consoleOpen, setConsoleOpen] = (0, react.useState)(false);
 			const [consoleLogs, setConsoleLogs] = (0, react.useState)([]);
+			const [tabs, setTabs] = (0, react.useState)([]);
 			const wsRef = (0, react.useRef)(void 0);
 			const consoleIdRef = (0, react.useRef)(0);
 			const canvasRef = (0, react.useRef)(void 0);
@@ -1139,7 +1232,9 @@ window.__ModuleLoader__.load({
 					}
 					if (message.type === "status") setLive(message.connected !== false);
 					else if (message.type === "tabs") {
-						const active = Array.isArray(message.tabs) ? message.tabs.find((item) => item.active) : void 0;
+						const list = Array.isArray(message.tabs) ? message.tabs.filter((item) => item && typeof item.tabId === "string" && (!item.type || item.type === "page")) : [];
+						setTabs(list);
+						const active = list.find((item) => item.active);
 						if (active && typeof active.url === "string" && !editingRef.current) setAddress(active.url);
 					} else if (message.type === "url") {
 						if (typeof message.url === "string" && !editingRef.current) setAddress(message.url);
@@ -1369,6 +1464,7 @@ window.__ModuleLoader__.load({
 						mode: "idle",
 						action: null
 					});
+					setTabs([]);
 					return;
 				}
 				let cancelled = false;
@@ -1390,6 +1486,29 @@ window.__ModuleLoader__.load({
 					window.clearInterval(timer);
 				};
 			}, [opened, sessionId]);
+			const performTabAction = (0, react.useCallback)(async (action, extra = {}) => {
+				setError(void 0);
+				if (control.mode === "agent") setControlMode("user");
+				try {
+					await requestJson(API, {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({
+							sessionId,
+							tabId,
+							action,
+							...extra
+						})
+					});
+				} catch (failure) {
+					setError(errorText(failure));
+				}
+			}, [
+				sessionId,
+				tabId,
+				control.mode,
+				setControlMode
+			]);
 			const onMouseDown = (event) => {
 				event.currentTarget.focus({ preventScroll: true });
 				if (control.mode === "agent") setControlMode("user");
@@ -1646,6 +1765,43 @@ window.__ModuleLoader__.load({
 								]
 							})
 						]
+					}),
+					tabs.length >= 2 && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: "abs-tabs",
+						role: "tablist",
+						"aria-label": t("tabs.list"),
+						children: [tabs.map((item) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: `abs-tab${item.active ? " abs-tab-active" : ""}`,
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								role: "tab",
+								"aria-selected": Boolean(item.active),
+								className: "abs-tab-btn",
+								title: item.url || item.title || item.tabId,
+								onClick: () => {
+									performTabAction("tab_switch", { targetTabId: item.tabId });
+								},
+								children: tabLabel(item, t("tabs.untitled"))
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								className: "abs-tab-close",
+								title: t("tabs.close"),
+								"aria-label": `${t("tabs.close")}: ${tabLabel(item, item.tabId)}`,
+								onClick: () => {
+									performTabAction("tab_close", { targetTabId: item.tabId });
+								},
+								children: "×"
+							})]
+						}, item.tabId)), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: "abs-tab-new",
+							title: t("tabs.new"),
+							"aria-label": t("tabs.new"),
+							onClick: () => {
+								performTabAction("tab_new");
+							},
+							children: "+"
+						})]
 					}),
 					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 						className: "abs-viewport",
