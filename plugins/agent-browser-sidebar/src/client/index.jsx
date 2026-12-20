@@ -8,7 +8,9 @@ const CONTENT_ID = 'sidebar://agent-browser'
 const NAMESPACE = 'agentBrowserSidebar'
 const API = '/agent-browser-sidebar/api'
 const PENDING = '/agent-browser-sidebar/pending'
+const CONTROL = '/agent-browser-sidebar/control'
 const STREAM = '/agent-browser-sidebar/stream'
+const MAX_CONSOLE_ENTRIES = 100
 const VIEWPORT_PRESETS = [
   { id: 'desktop', width: 1280, height: 800 },
   { id: 'tablet', width: 768, height: 1024 },
@@ -16,6 +18,9 @@ const VIEWPORT_PRESETS = [
 ]
 const MIN_VIEWPORT = { width: 240, height: 240 }
 const MAX_VIEWPORT = { width: 3840, height: 2400 }
+const QUICK_URLS = ['localhost:3000', 'localhost:5173', 'localhost:8080']
+const THEME_KEY = 'dsh.agentBrowserSidebar.theme'
+const THEMES = ['auto', 'graphite', 'paper']
 
 export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs']
 
@@ -41,6 +46,24 @@ const EN = {
   opening: 'Opening…',
   connecting: 'Connecting…',
   start: 'Enter a local site address to start',
+  'empty.title': 'Local web preview',
+  'empty.subtitle': 'Enter a local address or wait for agent',
+  'status.live': 'Live',
+  'status.esc': 'Esc to exit',
+  'status.idle': 'Idle',
+  'status.waiting': 'Waiting for URL',
+  'theme.label': 'Theme',
+  'theme.auto': 'Auto',
+  'theme.graphite': 'Graphite',
+  'theme.paper': 'Paper',
+  'error.dismiss': 'Dismiss',
+  'console.toggle': 'Console',
+  'console.clear': 'Clear',
+  'console.empty': 'No console messages yet',
+  'control.agent': 'Agent',
+  'control.manual': 'Manual control',
+  'control.takeover': 'Take over',
+  'control.handback': 'Hand back',
   'viewport.label': 'Browser viewport',
   'viewport.hint': 'Click the view to control the page. Press Esc to leave the view.',
   'stream.lost': 'The live stream disconnected. Press Reload to reconnect.',
@@ -69,6 +92,24 @@ const VI = {
   opening: 'Đang mở…',
   connecting: 'Đang kết nối…',
   start: 'Nhập địa chỉ website local để bắt đầu',
+  'empty.title': 'Xem trước web local',
+  'empty.subtitle': 'Nhập địa chỉ local hoặc chờ agent mở',
+  'status.live': 'Trực tiếp',
+  'status.esc': 'Esc để thoát',
+  'status.idle': 'Chờ',
+  'status.waiting': 'Chưa mở URL',
+  'theme.label': 'Giao diện',
+  'theme.auto': 'Tự động',
+  'theme.graphite': 'Graphite',
+  'theme.paper': 'Paper',
+  'error.dismiss': 'Đóng',
+  'console.toggle': 'Console',
+  'console.clear': 'Xóa',
+  'console.empty': 'Chưa có log console',
+  'control.agent': 'Agent',
+  'control.manual': 'Đang điều khiển',
+  'control.takeover': 'Chiếm quyền',
+  'control.handback': 'Trả cho agent',
   'viewport.label': 'Khung xem trình duyệt',
   'viewport.hint': 'Click vào khung để điều khiển trang. Nhấn Esc để rời khỏi khung.',
   'stream.lost': 'Mất kết nối stream. Nhấn Tải lại để kết nối lại.',
@@ -77,21 +118,87 @@ const VI = {
 
 const CSS = `
 .abs-root {
+  --abs-bg: var(--dsw-alias-bg-base);
+  --abs-stage: color-mix(in srgb, var(--dsw-alias-bg-base) 94%, #000);
+  --abs-surface: var(--dsw-alias-bg-layer-1);
+  --abs-surface-hover: var(--dsw-alias-interactive-bg-hover);
+  --abs-surface-active: var(--dsw-alias-interactive-bg-active, var(--dsw-alias-bg-layer-2));
+  --abs-popover-bg: var(--dsw-alias-bg-layer-1);
+  --abs-border: var(--dsw-alias-border-l3);
+  --abs-border-strong: var(--dsw-alias-border-l2);
+  --abs-text: var(--dsw-alias-label-primary);
+  --abs-text-muted: var(--dsw-alias-label-secondary);
+  --abs-text-subtle: var(--dsw-alias-label-tertiary);
+  --abs-text-disabled: var(--dsw-alias-label-quaternary);
+  --abs-accent: var(--dsw-alias-state-business-primary);
+  --abs-live: var(--dsw-alias-state-success-primary);
+  --abs-warn: var(--dsw-alias-state-warn-primary);
+  --abs-error: var(--dsw-alias-state-error-primary);
+  --abs-shadow: var(--dsw-elevation-soft, 0 8px 24px rgba(0, 0, 0, 0.22));
+  --abs-radius: var(--dsw-radius-sm, 6px);
+  --abs-radius-frame: 8px;
+  --abs-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
+  background: var(--abs-bg);
+  color: var(--abs-text);
   font: var(--dsw-font-xxs-12);
 }
-.abs-bar {
+.abs-root[data-abs-theme="graphite"] {
+  --abs-bg: #16181C;
+  --abs-stage: #111316;
+  --abs-surface: #1E2127;
+  --abs-surface-hover: #252931;
+  --abs-surface-active: #2A2F38;
+  --abs-popover-bg: #1E2127;
+  --abs-border: rgba(255, 255, 255, 0.07);
+  --abs-border-strong: rgba(255, 255, 255, 0.12);
+  --abs-text: #E4E6EB;
+  --abs-text-muted: #8E95A2;
+  --abs-text-subtle: #6B7280;
+  --abs-text-disabled: rgba(228, 230, 235, 0.28);
+  --abs-accent: #6E8BFF;
+  --abs-live: #4CAF7D;
+  --abs-warn: #D4A054;
+  --abs-error: #E06C75;
+  --abs-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+}
+.abs-root[data-abs-theme="paper"] {
+  --abs-bg: #F8F8F6;
+  --abs-stage: #EFEFEC;
+  --abs-surface: #F1F1EE;
+  --abs-surface-hover: #E7E7E2;
+  --abs-surface-active: #DFDFDA;
+  --abs-popover-bg: #FAF9F7;
+  --abs-border: rgba(20, 22, 26, 0.08);
+  --abs-border-strong: rgba(20, 22, 26, 0.14);
+  --abs-text: #1C1E21;
+  --abs-text-muted: #636973;
+  --abs-text-subtle: #7A808B;
+  --abs-text-disabled: rgba(28, 30, 33, 0.30);
+  --abs-accent: #4B6BDB;
+  --abs-live: #2E8B57;
+  --abs-warn: #B87D29;
+  --abs-error: #C84B52;
+  --abs-shadow: 0 8px 24px rgba(20, 22, 26, 0.10);
+}
+.abs-header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 6px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
-  background: var(--dsw-alias-bg-base);
+  height: 38px;
+  padding: 0 8px;
+  border-bottom: 0.5px solid var(--abs-border);
+  background: var(--abs-bg);
+  flex: none;
+}
+.abs-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
   flex: none;
 }
 .abs-tool {
@@ -99,86 +206,193 @@ const CSS = `
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--abs-radius);
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--abs-text-muted);
   cursor: pointer;
 }
-.abs-tool:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.abs-tool:disabled { color: var(--dsw-alias-label-quaternary); cursor: default; }
-.abs-tool:focus-visible { outline: 1px solid var(--dsw-alias-state-business-primary); outline-offset: 0; }
+.abs-tool:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }
+.abs-tool:disabled { color: var(--abs-text-disabled); cursor: default; }
+.abs-tool:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
+.abs-url-form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 8px;
+  border: 0.5px solid var(--abs-border);
+  border-radius: var(--abs-radius);
+  background: var(--abs-surface);
+}
+.abs-url-form:focus-within { border-color: var(--abs-accent); }
+.abs-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--abs-text-disabled);
+}
+.abs-dot-live { background: var(--abs-live); }
+.abs-dot-warn { background: var(--abs-warn); }
+.abs-dot-agent { background: var(--abs-accent); }
+.abs-dot-idle { background: var(--abs-text-disabled); }
 .abs-address {
   flex: 1;
   min-width: 0;
-  height: 28px;
-  padding: 0 9px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--abs-text);
+  font-family: var(--abs-mono);
+  font-size: 11.5px;
   outline: none;
 }
-.abs-address:focus { outline: 1px solid var(--dsw-alias-state-business-primary); outline-offset: -1px; }
-.abs-address::placeholder { color: var(--dsw-alias-label-tertiary); }
-.abs-go {
+.abs-address::placeholder { color: var(--abs-text-subtle); }
+.abs-go-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  height: 28px;
-  padding: 0 9px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-foreground);
-  font: inherit;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--abs-text-muted);
   cursor: pointer;
 }
-.abs-go:disabled { opacity: 0.5; cursor: default; }
-.abs-go:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
-.abs-go:focus-visible { outline: 1px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
-.abs-responsive {
+.abs-go-inline:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }
+.abs-go-inline:disabled { color: var(--abs-text-disabled); cursor: default; }
+.abs-go-inline:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
+.abs-viewport-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 26px;
+  padding: 0 7px;
+  border: 0.5px solid var(--abs-border);
+  border-radius: var(--abs-radius);
+  background: transparent;
+  color: var(--abs-text-muted);
+  font-family: var(--abs-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.abs-viewport-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); }
+.abs-viewport-btn[aria-expanded="true"] {
+  background: var(--abs-surface);
+  border-color: var(--abs-accent);
+  color: var(--abs-text);
+}
+.abs-viewport-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
+.abs-popover {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 8px;
+  z-index: 20;
+  width: 226px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 0.5px solid var(--abs-border-strong);
+  background: var(--abs-popover-bg);
+  box-shadow: var(--abs-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.abs-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 0.5px solid var(--abs-border);
+  background: var(--abs-bg);
+}
+.abs-seg-btn {
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--abs-text-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.abs-seg-btn:hover:not(:disabled) { color: var(--abs-text); }
+.abs-seg-btn[aria-pressed="true"] {
+  background: var(--abs-surface-active);
+  color: var(--abs-text);
+}
+.abs-seg-btn:disabled { color: var(--abs-text-disabled); cursor: default; }
+.abs-seg-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
+.abs-size-form {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex: none;
-  padding: 4px 6px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
-  background: var(--dsw-alias-bg-base);
+  gap: 5px;
 }
-.abs-preset,
 .abs-size {
+  flex: none;
+  width: 56px;
   height: 26px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
+  padding: 0 6px;
+  border: 0.5px solid var(--abs-border);
+  border-radius: var(--abs-radius);
+  background: var(--abs-bg);
+  color: var(--abs-text);
+  font-family: var(--abs-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   outline: none;
 }
-.abs-preset { flex: 1; min-width: 0; padding: 0 6px; }
-.abs-size { flex: none; width: 46px; padding: 0 6px; }
-.abs-preset:focus-visible,
-.abs-size:focus-visible { outline: 1px solid var(--dsw-alias-state-business-primary); outline-offset: -1px; }
-.abs-preset:disabled,
-.abs-size:disabled { color: var(--dsw-alias-label-quaternary); cursor: default; }
-.abs-times { flex: none; color: var(--dsw-alias-label-tertiary); }
+.abs-size:focus-visible { border-color: var(--abs-accent); }
+.abs-size:disabled { color: var(--abs-text-disabled); cursor: default; }
+.abs-times { flex: none; color: var(--abs-text-subtle); font-size: 11px; }
 .abs-apply {
-  flex: none;
+  flex: 1;
+  min-width: 0;
   height: 26px;
   padding: 0 8px;
-  border: 0;
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
+  border: 0.5px solid var(--abs-border);
+  border-radius: var(--abs-radius);
+  background: var(--abs-surface-hover);
+  color: var(--abs-text);
   font: inherit;
+  font-size: 11px;
   cursor: pointer;
 }
-.abs-apply:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
-.abs-apply:disabled { color: var(--dsw-alias-label-quaternary); cursor: default; }
-.abs-apply:focus-visible { outline: 1px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
+.abs-apply:hover:not(:disabled) { background: var(--abs-surface-active); border-color: var(--abs-border-strong); }
+.abs-apply:disabled { color: var(--abs-text-disabled); background: transparent; cursor: default; }
+.abs-apply:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
+.abs-popover-divider {
+  height: 0.5px;
+  background: var(--abs-border);
+}
+.abs-theme-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.abs-theme-label {
+  color: var(--abs-text-subtle);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
 .abs-viewport {
   position: relative;
   flex: 1;
@@ -186,8 +400,9 @@ const CSS = `
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 10px;
   overflow: hidden;
-  background: var(--dsw-alias-bg-base);
+  background: var(--abs-stage);
 }
 .abs-canvas {
   display: block;
@@ -196,16 +411,63 @@ const CSS = `
   width: auto;
   height: auto;
   background: #fff;
+  border-radius: var(--abs-radius-frame);
+  box-shadow: 0 0 0 0.5px var(--abs-border-strong), 0 2px 12px rgba(0, 0, 0, 0.14);
   outline: none;
   cursor: default;
 }
-.abs-canvas:focus-visible { outline: 1px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+.abs-canvas:focus-visible {
+  box-shadow: 0 0 0 1px var(--abs-accent), 0 2px 12px rgba(0, 0, 0, 0.14);
+}
 .abs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
   padding: 16px;
-  color: var(--dsw-alias-label-tertiary);
   text-align: center;
   user-select: none;
 }
+.abs-empty-icon {
+  color: var(--abs-text-subtle);
+  margin-bottom: 4px;
+}
+.abs-empty-title {
+  color: var(--abs-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.abs-empty-sub {
+  color: var(--abs-text-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.abs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.abs-chip {
+  height: 24px;
+  padding: 0 9px;
+  border: 0.5px solid var(--abs-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--abs-text-muted);
+  font-family: var(--abs-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+.abs-chip:hover:not(:disabled) {
+  background: var(--abs-surface-hover);
+  border-color: var(--abs-accent);
+  color: var(--abs-text);
+}
+.abs-chip:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; }
 .abs-notice {
   position: absolute;
   inset: 0;
@@ -213,19 +475,150 @@ const CSS = `
   align-items: center;
   justify-content: center;
   padding: 16px;
-  color: var(--dsw-alias-label-secondary);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 78%, transparent);
+  color: var(--abs-text-muted);
+  background: color-mix(in srgb, var(--abs-stage) 82%, transparent);
   pointer-events: none;
   text-align: center;
 }
 .abs-error {
   flex: none;
-  padding: 6px 8px;
-  border-top: 0.5px solid var(--dsw-alias-border-l3);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
-  color: var(--dsw-alias-state-error-primary);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  border-top: 0.5px solid var(--abs-border);
+  background: color-mix(in srgb, var(--abs-error) 10%, var(--abs-bg));
+  color: var(--abs-error);
+  font-size: 11.5px;
   overflow-wrap: anywhere;
 }
+.abs-error-text { flex: 1; min-width: 0; }
+.abs-error-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--abs-error);
+  cursor: pointer;
+}
+.abs-error-close:hover { background: color-mix(in srgb, var(--abs-error) 16%, transparent); }
+.abs-error-close:focus-visible { outline: 1px solid var(--abs-error); outline-offset: -1px; }
+.abs-status-bar {
+  flex: none;
+  height: 24px;
+  padding: 0 8px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 0.5px solid var(--abs-border);
+  background: var(--abs-bg);
+  color: var(--abs-text-subtle);
+  font-family: var(--abs-mono);
+  font-size: 10.5px;
+  user-select: none;
+}
+.abs-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.abs-status-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.abs-status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border: 0.5px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--abs-text-muted);
+  font-family: var(--abs-mono);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.abs-status-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); border-color: var(--abs-border); }
+.abs-status-btn[aria-pressed="true"] { background: var(--abs-surface); color: var(--abs-text); border-color: var(--abs-border-strong); }
+.abs-status-btn-active { border-color: var(--abs-accent); color: var(--abs-accent); }
+.abs-status-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
+.abs-console-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--abs-error) 20%, transparent);
+  color: var(--abs-error);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+.abs-console {
+  flex: none;
+  max-height: 148px;
+  display: flex;
+  flex-direction: column;
+  border-top: 0.5px solid var(--abs-border);
+  background: var(--abs-bg);
+}
+.abs-console-head {
+  flex: none;
+  height: 24px;
+  padding: 0 8px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 0.5px solid var(--abs-border);
+  color: var(--abs-text-subtle);
+  font-family: var(--abs-mono);
+  font-size: 10px;
+}
+.abs-console-list {
+  flex: 1;
+  min-height: 40px;
+  overflow-y: auto;
+  padding: 4px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--abs-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.abs-console-empty {
+  padding: 8px 0;
+  color: var(--abs-text-subtle);
+  text-align: center;
+}
+.abs-console-row {
+  word-break: break-word;
+  white-space: pre-wrap;
+  color: var(--abs-text-muted);
+}
+.abs-console-row-error { color: var(--abs-error); }
+.abs-console-row-warning,
+.abs-console-row-warn { color: var(--abs-warn); }
+.abs-console-row-info { color: var(--abs-text); }
 `
 
 function GuideIcon(props) {
@@ -244,18 +637,87 @@ function GuideIcon(props) {
 function ArrowIcon({ direction }) {
   const d = direction === 'back' ? 'M12 4.5 6.5 10l5.5 5.5M6.8 10H16' : 'M8 4.5 13.5 10 8 15.5M13.2 10H4'
   return (
-    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden>
-      <path d={d} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden>
+      <path d={d} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
 function ReloadIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden>
-      <path d="M16 10a6 6 0 1 1-1.76-4.24M16 4.5v3.2h-3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden>
+      <path d="M16 10a6 6 0 1 1-1.76-4.24M16 4.5v3.2h-3.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
+}
+
+function EnterIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path d="M12.5 3.5v4.5a1.5 1.5 0 0 1-1.5 1.5H3.5M6.25 6.75 3.5 9.5l2.75 2.75" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function DeviceIcon({ presetId }) {
+  if (presetId === 'mobile') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden>
+        <rect x="4.5" y="1.75" width="7" height="12.5" rx="1.4" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M7.2 12.25h1.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    )
+  }
+  if (presetId === 'tablet') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden>
+        <rect x="3" y="2" width="10" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+        <circle cx="8" cy="11.9" r="0.65" fill="currentColor" />
+      </svg>
+    )
+  }
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <rect x="1.75" y="2.5" width="12.5" height="8.75" rx="1.4" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M5.5 13.25h5M8 11.25v2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function EmptyBrowserIcon() {
+  return (
+    <svg className="abs-empty-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden>
+      <rect x="3.5" y="5" width="21" height="18" rx="3" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M3.5 10h21" stroke="currentColor" strokeWidth="1.25" />
+      <circle cx="7" cy="7.5" r="0.9" fill="currentColor" />
+      <circle cx="10" cy="7.5" r="0.9" fill="currentColor" />
+    </svg>
+  )
+}
+
+function CloseIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function readSavedTheme() {
+  try {
+    const value = window.localStorage?.getItem(THEME_KEY)
+    return THEMES.includes(value) ? value : 'auto'
+  } catch {
+    return 'auto'
+  }
+}
+
+function saveTheme(next) {
+  try {
+    window.localStorage?.setItem(THEME_KEY, next)
+  } catch {
+    // Ignore storage quota or privacy-mode failures.
+  }
 }
 
 function readInitialUrl(tab) {
@@ -313,10 +775,18 @@ function BrowserPane(props) {
   const [viewport, setViewport] = useState({ width: 1280, height: 800 })
   const [widthDraft, setWidthDraft] = useState('1280')
   const [heightDraft, setHeightDraft] = useState('800')
+  const [popoverOpen, setPopoverOpen] = useState(false)
+  const [theme, setTheme] = useState(readSavedTheme)
+  const [control, setControl] = useState({ mode: 'idle', action: null })
+  const [consoleOpen, setConsoleOpen] = useState(false)
+  const [consoleLogs, setConsoleLogs] = useState([])
 
   const wsRef = useRef(undefined)
+  const consoleIdRef = useRef(0)
   const canvasRef = useRef(undefined)
   const addressRef = useRef(undefined)
+  const popoverRef = useRef(undefined)
+  const triggerRef = useRef(undefined)
   const frameMetaRef = useRef(undefined)
   const openedRef = useRef(false)
   const mountedRef = useRef(false)
@@ -383,6 +853,22 @@ function BrowserPane(props) {
         if (active && typeof active.url === 'string' && !editingRef.current) setAddress(active.url)
       } else if (message.type === 'url') {
         if (typeof message.url === 'string' && !editingRef.current) setAddress(message.url)
+      } else if (message.type === 'console') {
+        const rawLevel = String(message.level || message.kind || 'log').toLowerCase()
+        const level = rawLevel === 'err' ? 'error' : (rawLevel === 'warning' ? 'warn' : rawLevel)
+        const text = typeof message.text === 'string'
+          ? message.text
+          : (Array.isArray(message.args)
+            ? message.args.map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg))).join(' ')
+            : JSON.stringify(message.message ?? message.data ?? message))
+        if (text) {
+          consoleIdRef.current += 1
+          const entry = { id: consoleIdRef.current, level, text }
+          setConsoleLogs((prev) => {
+            const next = [...prev, entry]
+            return next.length > MAX_CONSOLE_ENTRIES ? next.slice(next.length - MAX_CONSOLE_ENTRIES) : next
+          })
+        }
       } else if (message.type === 'frame') {
         const metadata = message.metadata
         frameMetaRef.current = metadata
@@ -513,21 +999,58 @@ function BrowserPane(props) {
       return
     }
     viewportEditingRef.current = true
+    setPopoverOpen(false)
     void perform('viewport', size)
   }
 
-  const choosePreset = (event) => {
-    const preset = VIEWPORT_PRESETS.find((item) => item.id === event.target.value)
+  const choosePreset = (preset) => {
     if (!preset) return
     viewportEditingRef.current = true
     setWidthDraft(String(preset.width))
     setHeightDraft(String(preset.height))
+    setPopoverOpen(false)
     void perform('viewport', preset)
+  }
+
+  const openQuickUrl = (url) => {
+    editingRef.current = false
+    setAddress(url)
+    void perform('open', url)
+  }
+
+  const selectTheme = (next) => {
+    if (!THEMES.includes(next)) return
+    setTheme(next)
+    saveTheme(next)
   }
 
   const onSizeBlur = (event) => {
     if (!event.relatedTarget?.classList?.contains('abs-size')) viewportEditingRef.current = false
   }
+
+  useEffect(() => {
+    if (!popoverOpen) {
+      viewportEditingRef.current = false
+      return undefined
+    }
+    const onPointerDown = (event) => {
+      if (popoverRef.current?.contains(event.target) || triggerRef.current?.contains(event.target)) return
+      setPopoverOpen(false)
+    }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setPopoverOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [popoverOpen])
 
   const point = (event) => {
     const canvas = canvasRef.current
@@ -535,8 +1058,48 @@ function BrowserPane(props) {
     return pointerPosition(canvas.getBoundingClientRect(), frameMetaRef.current, event.clientX, event.clientY)
   }
 
+  const setControlMode = useCallback(async (mode) => {
+    try {
+      const payload = await requestJson(CONTROL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId, mode }),
+      })
+      setControl(payload && typeof payload.mode === 'string' ? payload : { mode, action: null })
+    } catch {
+      // Keep UI usable even if control sync fails transiently.
+    }
+  }, [sessionId])
+
+  useEffect(() => {
+    if (!opened) {
+      setControl({ mode: 'idle', action: null })
+      return undefined
+    }
+    let cancelled = false
+    const poll = async () => {
+      try {
+        const payload = await requestJson(`${CONTROL}?${new URLSearchParams({ session: sessionId })}`, { cache: 'no-store' })
+        if (!cancelled && payload && typeof payload.mode === 'string') {
+          setControl((prev) => (prev.mode === payload.mode && prev.action === (payload.action ?? null)
+            ? prev
+            : { mode: payload.mode, action: payload.action ?? null }))
+        }
+      } catch {
+        // Retry on the next interval.
+      }
+    }
+    void poll()
+    const timer = window.setInterval(() => { void poll() }, 1000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [opened, sessionId])
+
   const onMouseDown = (event) => {
     event.currentTarget.focus({ preventScroll: true })
+    if (control.mode === 'agent') void setControlMode('user')
     const position = point(event)
     if (position) send(mouseMessage('mousePressed', position, event, Math.max(1, event.detail || 1)))
   }
@@ -598,81 +1161,159 @@ function BrowserPane(props) {
   const sizeDisabled = !opened || busy || sizing
   const preset = VIEWPORT_PRESETS.find((item) => item.width === viewport.width && item.height === viewport.height)
   const presetId = preset ? preset.id : 'custom'
+  const errorCount = consoleLogs.filter((entry) => entry.level === 'error').length
+  const dotState = control.mode === 'agent'
+    ? 'agent'
+    : (control.mode === 'user' ? 'warn' : (live && hasFrame ? 'live' : (busy || opened ? 'warn' : 'idle')))
+  const statusLeft = control.mode === 'agent'
+    ? `${t('control.agent')}${control.action ? `: ${control.action}` : ''}`
+    : (control.mode === 'user'
+      ? t('control.manual')
+      : (live && hasFrame
+        ? t('status.live')
+        : (busy ? t('opening') : (opened ? t('connecting') : t('status.idle')))))
 
   return (
-    <div className="abs-root">
+    <div className="abs-root" data-abs-theme={theme === 'auto' ? undefined : theme}>
       <style>{CSS}</style>
-      <form className="abs-bar" onSubmit={submit}>
-        <button type="button" className="abs-tool" title={t('back')} aria-label={t('back')} disabled={controlsDisabled} onClick={() => { void perform('back') }}>
-          <ArrowIcon direction="back" />
-        </button>
-        <button type="button" className="abs-tool" title={t('forward')} aria-label={t('forward')} disabled={controlsDisabled} onClick={() => { void perform('forward') }}>
-          <ArrowIcon direction="forward" />
-        </button>
-        <button type="button" className="abs-tool" title={t('reload')} aria-label={t('reload')} disabled={!opened || busy} onClick={() => { void perform('reload') }}>
-          <ReloadIcon />
-        </button>
-        <input
-          ref={addressRef}
-          className="abs-address"
-          value={address}
-          aria-label={t('address.label')}
-          placeholder={t('address.placeholder')}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          onFocus={() => { editingRef.current = true }}
-          onBlur={() => { editingRef.current = false }}
-          onChange={(event) => { editingRef.current = true; setAddress(event.target.value) }}
-        />
-        <button type="submit" className="abs-go" disabled={busy || !address.trim()}>{t('go')}</button>
-      </form>
-      <form className="abs-responsive" onSubmit={submitSize}>
-        <select
-          className="abs-preset"
-          value={presetId}
-          aria-label={t('size.preset')}
-          disabled={sizeDisabled}
-          onChange={choosePreset}
+      <div className="abs-header">
+        <div className="abs-nav">
+          <button type="button" className="abs-tool" title={t('back')} aria-label={t('back')} disabled={controlsDisabled} onClick={() => { void perform('back') }}>
+            <ArrowIcon direction="back" />
+          </button>
+          <button type="button" className="abs-tool" title={t('forward')} aria-label={t('forward')} disabled={controlsDisabled} onClick={() => { void perform('forward') }}>
+            <ArrowIcon direction="forward" />
+          </button>
+          <button type="button" className="abs-tool" title={t('reload')} aria-label={t('reload')} disabled={!opened || busy} onClick={() => { void perform('reload') }}>
+            <ReloadIcon />
+          </button>
+        </div>
+        <form className="abs-url-form" onSubmit={submit}>
+          <span className={`abs-dot abs-dot-${dotState}`} aria-hidden="true" />
+          <input
+            ref={addressRef}
+            className="abs-address"
+            value={address}
+            aria-label={t('address.label')}
+            placeholder={t('address.placeholder')}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            onFocus={() => { editingRef.current = true }}
+            onBlur={() => { editingRef.current = false }}
+            onChange={(event) => { editingRef.current = true; setAddress(event.target.value) }}
+          />
+          <button
+            type="submit"
+            className="abs-go-inline"
+            title={t('go')}
+            aria-label={t('go')}
+            disabled={busy || !address.trim()}
+          >
+            <EnterIcon />
+          </button>
+        </form>
+        <button
+          ref={triggerRef}
+          type="button"
+          className="abs-viewport-btn"
+          title={t('size.preset')}
+          aria-label={`${t('size.preset')}: ${viewport.width}×${viewport.height}`}
+          aria-haspopup="dialog"
+          aria-expanded={popoverOpen}
+          onClick={() => { setPopoverOpen((prev) => !prev) }}
         >
-          {VIEWPORT_PRESETS.map((item) => (
-            <option key={item.id} value={item.id}>{`${t(`size.${item.id}`)} · ${item.width}×${item.height}`}</option>
-          ))}
-          <option value="custom" disabled>{`${t('size.custom')} · ${viewport.width}×${viewport.height}`}</option>
-        </select>
-        <input
-          className="abs-size"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          spellCheck={false}
-          value={widthDraft}
-          aria-label={t('size.width')}
-          title={t('size.width')}
-          disabled={sizeDisabled}
-          onFocus={() => { viewportEditingRef.current = true }}
-          onBlur={onSizeBlur}
-          onChange={(event) => { viewportEditingRef.current = true; setWidthDraft(event.target.value) }}
-        />
-        <span className="abs-times" aria-hidden="true">×</span>
-        <input
-          className="abs-size"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          spellCheck={false}
-          value={heightDraft}
-          aria-label={t('size.height')}
-          title={t('size.height')}
-          disabled={sizeDisabled}
-          onFocus={() => { viewportEditingRef.current = true }}
-          onBlur={onSizeBlur}
-          onChange={(event) => { viewportEditingRef.current = true; setHeightDraft(event.target.value) }}
-        />
-        <button type="submit" className="abs-apply" disabled={sizeDisabled}>{t('size.apply')}</button>
-      </form>
+          <DeviceIcon presetId={presetId} />
+          <span>{`${viewport.width}×${viewport.height}`}</span>
+        </button>
+        {popoverOpen && (
+          <div ref={popoverRef} className="abs-popover" role="dialog" aria-label={t('size.preset')}>
+            <div className="abs-segmented" role="group" aria-label={t('size.preset')}>
+              {VIEWPORT_PRESETS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="abs-seg-btn"
+                  aria-pressed={presetId === item.id}
+                  disabled={sizeDisabled}
+                  onClick={() => { choosePreset(item) }}
+                >
+                  {t(`size.${item.id}`)}
+                </button>
+              ))}
+            </div>
+            <form className="abs-size-form" onSubmit={submitSize}>
+              <input
+                className="abs-size"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                spellCheck={false}
+                value={widthDraft}
+                aria-label={t('size.width')}
+                title={t('size.width')}
+                disabled={sizeDisabled}
+                onFocus={() => { viewportEditingRef.current = true }}
+                onBlur={onSizeBlur}
+                onChange={(event) => { viewportEditingRef.current = true; setWidthDraft(event.target.value) }}
+              />
+              <span className="abs-times" aria-hidden="true">×</span>
+              <input
+                className="abs-size"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                spellCheck={false}
+                value={heightDraft}
+                aria-label={t('size.height')}
+                title={t('size.height')}
+                disabled={sizeDisabled}
+                onFocus={() => { viewportEditingRef.current = true }}
+                onBlur={onSizeBlur}
+                onChange={(event) => { viewportEditingRef.current = true; setHeightDraft(event.target.value) }}
+              />
+              <button type="submit" className="abs-apply" disabled={sizeDisabled}>{t('size.apply')}</button>
+            </form>
+            <div className="abs-popover-divider" />
+            <div className="abs-theme-row">
+              <span className="abs-theme-label">{t('theme.label')}</span>
+              <div className="abs-segmented" role="group" aria-label={t('theme.label')}>
+                {THEMES.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className="abs-seg-btn"
+                    aria-pressed={theme === item}
+                    onClick={() => { selectTheme(item) }}
+                  >
+                    {t(`theme.${item}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
       <div className="abs-viewport">
-        {!opened && !busy && <div className="abs-empty">{t('start')}</div>}
+        {!opened && !busy && (
+          <div className="abs-empty">
+            <EmptyBrowserIcon />
+            <div className="abs-empty-title">{t('empty.title')}</div>
+            <div className="abs-empty-sub">{t('empty.subtitle')}</div>
+            <div className="abs-chips">
+              {QUICK_URLS.map((url) => (
+                <button
+                  key={url}
+                  type="button"
+                  className="abs-chip"
+                  onClick={() => { openQuickUrl(url) }}
+                >
+                  {url}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <canvas
           ref={canvasRef}
           className="abs-canvas"
@@ -691,7 +1332,72 @@ function BrowserPane(props) {
         />
         {notice && <div className="abs-notice" role="status">{notice}</div>}
       </div>
-      {error && <div className="abs-error" role="alert">{error}</div>}
+      {error && (
+        <div className="abs-error" role="alert">
+          <span className="abs-error-text">{error}</span>
+          <button
+            type="button"
+            className="abs-error-close"
+            title={t('error.dismiss')}
+            aria-label={t('error.dismiss')}
+            onClick={() => { setError(undefined) }}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+      )}
+      {consoleOpen && (
+        <div className="abs-console" role="region" aria-label={t('console.toggle')}>
+          <div className="abs-console-head">
+            <span>{`${t('console.toggle')} (${consoleLogs.length})`}</span>
+            <button type="button" className="abs-status-btn" onClick={() => { setConsoleLogs([]) }}>
+              {t('console.clear')}
+            </button>
+          </div>
+          <div className="abs-console-list">
+            {consoleLogs.length === 0 ? (
+              <div className="abs-console-empty">{t('console.empty')}</div>
+            ) : consoleLogs.map((entry) => (
+              <div key={entry.id} className={`abs-console-row abs-console-row-${entry.level}`}>{entry.text}</div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="abs-status-bar">
+        <span className="abs-status-group" title={live && hasFrame ? t('status.esc') : t('status.waiting')}>
+          {statusLeft}
+        </span>
+        <div className="abs-status-actions">
+          {opened && (
+            control.mode === 'user' ? (
+              <button
+                type="button"
+                className="abs-status-btn abs-status-btn-active"
+                onClick={() => { void setControlMode('idle') }}
+              >
+                {t('control.handback')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="abs-status-btn"
+                onClick={() => { void setControlMode('user') }}
+              >
+                {t('control.takeover')}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            className="abs-status-btn"
+            aria-pressed={consoleOpen}
+            onClick={() => { setConsoleOpen((prev) => !prev) }}
+          >
+            <span>{t('console.toggle')}</span>
+            {errorCount > 0 && <span className="abs-console-badge">{errorCount}</span>}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { apply, identityOf, normalizeUrl, parseViewportSize, TOOL_NAME } from './index.js'
+import { apply, identityOf, normalizeUrl, parseViewportSize, SKILL_NAME, TOOL_NAME, TOOL_NAMES } from './index.js'
 import { insertTextMessage, keyboardMessages, modifierMask, mouseMessage, pointerPosition, virtualKey } from './src/client/input.js'
 
 const exec = promisify(execFile)
@@ -63,7 +63,9 @@ const siteUrl = `http://127.0.0.1:${site.address().port}/`
 
 const routes = new Map()
 const stream = { handler: undefined }
-let registeredTool
+const registeredTools = new Map()
+const registeredSkills = new Map()
+const savedImages = []
 const cleanups = []
 const ctx = {
   effect(fn) {
@@ -72,10 +74,29 @@ const ctx = {
     return dispose
   },
   logger: { warn: (...args) => console.warn(...args) },
+  attachments: {
+    async saveImage(input) {
+      savedImages.push(input)
+      return {
+        attachmentId: `att-${savedImages.length}`,
+        mediaType: input.mediaType,
+        bytes: input.data.length,
+        width: 1280,
+        height: 800,
+        name: input.name,
+      }
+    },
+  },
+  skills: {
+    register(skill) {
+      registeredSkills.set(skill.name, skill)
+      return () => { if (registeredSkills.get(skill.name) === skill) registeredSkills.delete(skill.name) }
+    },
+  },
   tools: {
     register(tool) {
-      registeredTool = tool
-      return () => { if (registeredTool === tool) registeredTool = undefined }
+      registeredTools.set(tool.name, tool)
+      return () => { if (registeredTools.get(tool.name) === tool) registeredTools.delete(tool.name) }
     },
   },
   webServer: {
@@ -209,29 +230,81 @@ try {
   assert.equal((await action('close')).status, 200)
   assert.deepEqual((await status()).json, { opened: false })
 
-  // The agent-facing tool opens the same one-per-session browser and queues a sidebar reveal.
-  assert.equal(registeredTool?.name, TOOL_NAME)
+  // All 4 agent-facing tools and the embedded skill are registered.
+  for (const name of TOOL_NAMES) assert.ok(registeredTools.has(name), `missing tool ${name}`)
+  assert.ok(registeredSkills.has(SKILL_NAME), `missing skill ${SKILL_NAME}`)
+  const openTool = registeredTools.get(TOOL_NAME)
+  const snapshotTool = registeredTools.get('local_browser_snapshot')
+  const actTool = registeredTools.get('local_browser_act')
+  const inspectTool = registeredTools.get('local_browser_inspect')
+
   const toolSession = `tool-session-${Date.now()}`
   const toolExec = { agent: { session: { id: toolSession } }, signal: new AbortController().signal }
-  const toolResult = await registeredTool.execute({ url: siteUrl.replace(/^http:\/\//, '') }, toolExec)
+  const toolResult = await openTool.execute({ url: siteUrl.replace(/^http:\/\//, '') }, toolExec)
   assert.deepEqual(toolResult, { url: siteUrl, opened: true })
-  assert.match(registeredTool.output.render({}, toolResult)[0].text, /Local web/)
-  await assert.rejects(() => registeredTool.execute({ url: siteUrl }, { signal: toolExec.signal }), /active session/)
-  await assert.rejects(() => registeredTool.execute({ url: 'file:///etc/passwd' }, toolExec), /Only http and https/)
+  assert.match(openTool.output.render({}, toolResult)[0].text, /Local web/)
+  await assert.rejects(() => openTool.execute({ url: siteUrl }, { signal: toolExec.signal }), /active session/)
+  await assert.rejects(() => openTool.execute({ url: 'file:///etc/passwd' }, toolExec), /Only http and https/)
   const toolPending = `/agent-browser-sidebar/pending?session=${encodeURIComponent(toolSession)}`
   assert.equal((await request('GET', toolPending)).json.url, siteUrl)
   assert.equal((await request('GET', toolPending, undefined, { 'x-test-peer': 'user' })).status, 403)
   assert.equal((await request('POST', '/agent-browser-sidebar/pending', { sessionId: toolSession })).status, 200)
   assert.deepEqual((await request('GET', toolPending)).json, { url: null })
+
+  // Snapshot -> Act -> Inspect (text, url, console, errors, screenshot) round-trip.
+  const snap = await snapshotTool.execute({ interactive: true, compact: true }, toolExec)
+  assert.match(snap.text, /\[UNTRUSTED PAGE DATA: snapshot/)
+  assert.match(snap.text, /\[ref=e\d+\]/)
+  const inputMatch = snap.text.match(/textbox.*?\[ref=(e\d+)\]|\[ref=(e\d+)\].*?textbox/i)
+  const inputRef = inputMatch?.[1] || inputMatch?.[2]
+  const buttonMatch = snap.text.match(/button.*?Go.*?\[ref=(e\d+)\]|\[ref=(e\d+)\].*?button/i)
+  const buttonRef = buttonMatch?.[1] || buttonMatch?.[2]
+  const actResult = await actTool.execute({
+    steps: [
+      { op: 'fill', target: inputRef ? `@${inputRef}` : '#q', text: 'xyz' },
+      { op: 'click', target: buttonRef ? `@${buttonRef}` : '#go' },
+    ],
+  }, toolExec)
+  assert.equal(actResult.stepsCompleted, 2)
+  await sleep(250)
+  const textOut = await inspectTool.execute({ kind: 'text', selector: '#out' }, toolExec)
+  assert.match(textOut.text, /clicked/)
+  const urlOut = await inspectTool.execute({ kind: 'url' }, toolExec)
+  assert.match(urlOut.text, new RegExp(siteUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match((await inspectTool.execute({ kind: 'console' }, toolExec)).text, /\[UNTRUSTED PAGE DATA: console/)
+  assert.match((await inspectTool.execute({ kind: 'errors' }, toolExec)).text, /\[UNTRUSTED PAGE DATA: errors/)
+  const shot = await inspectTool.execute({ kind: 'screenshot' }, toolExec)
+  assert.equal(shot.kind, 'screenshot')
+  assert.ok(shot.attachment?.attachmentId)
+  const renderedShot = inspectTool.output.render({ kind: 'screenshot' }, shot)
+  assert.equal(renderedShot[1]?.type, 'image')
+  assert.equal(renderedShot[1]?.attachment?.attachmentId, shot.attachment.attachmentId)
+  assert.equal(savedImages.length, 1)
+
+  // Single-writer takeover lock via /agent-browser-sidebar/control.
+  const controlUrl = `/agent-browser-sidebar/control?session=${encodeURIComponent(toolSession)}`
+  assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'idle', action: null })
+  assert.equal((await request('GET', controlUrl, undefined, { 'x-test-peer': 'user' })).status, 403)
+  assert.equal((await request('POST', '/agent-browser-sidebar/control', { sessionId: toolSession, mode: 'user' })).status, 200)
+  assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'user', action: null })
+  await assert.rejects(() => actTool.execute({ steps: [{ op: 'reload' }] }, toolExec), /manual control/)
+  assert.equal((await request('POST', '/agent-browser-sidebar/control', { sessionId: toolSession, mode: 'idle' })).status, 200)
+  assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'idle', action: null })
+
   assert.equal((await request('POST', '/agent-browser-sidebar/api', {
     sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'close',
   })).status, 200)
   console.log('agent-browser-sidebar check: PASS')
+} catch (error) {
+  console.error('agent-browser-sidebar check FAILED:', error)
+  throw error
 } finally {
   if (ws) ws.close()
   await action('close').catch(() => {})
   for (const dispose of cleanups.reverse()) await dispose()
   await new Promise((resolve) => host.close(resolve))
   await new Promise((resolve) => site.close(resolve))
-  await rm(temp, { recursive: true, force: true })
+  await rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 250 }).catch((err) => {
+    console.warn('cleanup warning:', err?.message || err)
+  })
 }
