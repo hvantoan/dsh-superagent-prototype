@@ -1,0 +1,3 @@
+- insert:
+    - id: context-voice-input
+      name: '@local/dsh-context-voice-input'
