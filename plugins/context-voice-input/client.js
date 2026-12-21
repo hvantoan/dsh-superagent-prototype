@@ -861,19 +861,26 @@ window.__ModuleLoader__.load({
 		* Uses `@deepseek-ai/dsh-client-ui-primitives/client` and reuses DSH providers.
 		*/
 		const API_BASE = "/context-voice";
+		function asStr(value, fallback) {
+			return typeof value === "string" && value.length > 0 ? value : fallback;
+		}
+		function asOptStr(value) {
+			return typeof value === "string" ? value : "";
+		}
 		function toFormState(cfg) {
+			const safe = cfg && typeof cfg === "object" ? cfg : {};
 			return {
-				sttSource: cfg.sttSource === "dsh-provider" ? "dsh-provider" : "custom",
-				sttProviderId: cfg.sttProviderId || "",
-				proxyBaseUrl: cfg.proxyBaseUrl || "https://9router.henmio.com/v1",
-				sttMode: cfg.sttMode || "auto",
-				sttModel: cfg.sttModel || "groq/whisper-large-v3-turbo",
-				chatAudioModel: cfg.chatAudioModel || "google/gemini-2.5-flash-lite",
-				fixerModel: cfg.fixerModel || "flash",
-				language: cfg.language || "vi",
-				autoFix: cfg.autoFix !== false,
-				sendContext: cfg.sendContext !== false,
-				glossaryText: Array.isArray(cfg.glossary) ? cfg.glossary.join(", ") : ""
+				sttSource: safe.sttSource === "dsh-provider" ? "dsh-provider" : "custom",
+				sttProviderId: asOptStr(safe.sttProviderId),
+				proxyBaseUrl: asStr(safe.proxyBaseUrl, "https://9router.henmio.com/v1"),
+				sttMode: asStr(safe.sttMode, "auto"),
+				sttModel: asStr(safe.sttModel, "groq/whisper-large-v3-turbo"),
+				chatAudioModel: asStr(safe.chatAudioModel, "google/gemini-2.5-flash-lite"),
+				fixerModel: asStr(safe.fixerModel, "flash"),
+				language: asStr(safe.language, "vi"),
+				autoFix: typeof safe.autoFix === "boolean" ? safe.autoFix : true,
+				sendContext: typeof safe.sendContext === "boolean" ? safe.sendContext : true,
+				glossaryText: Array.isArray(safe.glossary) ? safe.glossary.filter((x) => typeof x === "string").join(", ") : ""
 			};
 		}
 		function VoiceSettings({ t }) {
