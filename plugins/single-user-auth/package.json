@@ -1,0 +1,23 @@
+{
+  "name": "@local/dsh-single-user-auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Single-account browser login for DSH Web and a remote MCP endpoint that sends tasks to Sessions.",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./src/host/account.js": "./src/host/account.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "src/host", "cordis.patch.yml", "README.md"],
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "manifestVersion": 1
+  },
+  "engines": { "dsh": "^0.3.0-rc.3" }
+}
