@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
 		let _deepseek_ai_dsh_client_ui_primitives_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
 		let react_jsx_runtime = require("react/jsx-runtime");
 		//#region src/client/styles.css?raw
-		var styles_default = ".cvi-root {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font: var(--dsw-font-xxs-12, 12px/1.3 system-ui, sans-serif);\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-icon-btn {\n  min-width: 28px;\n  padding-inline: 6px;\n}\n.cvi-bar {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  padding: 0 6px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.1));\n}\n.cvi-wave {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  height: 16px;\n}\n.cvi-wave-bar {\n  width: 2px;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-business-primary, #4f7cff);\n  transition: height 70ms linear;\n}\n.cvi-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  max-width: 196px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-pill {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 24px;\n  padding: 0 4px 0 8px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 11px;\n}\n.cvi-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.cvi-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.cvi-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-row-grow {\n  flex: 1 1 220px;\n  min-width: 0;\n}\n.cvi-switch-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 4px 0;\n}\n.cvi-select,\n.cvi-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.cvi-select:focus-visible,\n.cvi-textarea:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary, #4f7cff);\n  outline-offset: -1px;\n}\n.cvi-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-error {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n\n.cvi-models-status {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 12px;\n  line-height: 18px;\n}\n.cvi-status-ok {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-status-warn {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #f59e0b) 40%, transparent);\n  color: var(--dsw-alias-state-warning-primary, #f59e0b);\n}\n.cvi-status-loading {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-field {\n  position: relative;\n}\n.cvi-combo-head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n.cvi-combo-meta {\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-box {\n  position: relative;\n  display: flex;\n  align-items: center;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-base, transparent);\n}\n.cvi-combo-box:focus-within,\n.cvi-combo-box[data-open=\"true\"] {\n  border-color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-input {\n  width: 100%;\n  box-sizing: border-box;\n  border: 0;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 18px;\n  padding: 8px 34px 8px 10px;\n  outline: none;\n}\n.cvi-combo-input::placeholder {\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-chevron {\n  position: absolute;\n  right: 2px;\n  top: 2px;\n  bottom: 2px;\n  width: 28px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n}\n.cvi-combo-chevron:hover {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-combo-chevron:disabled {\n  cursor: default;\n  opacity: 0.5;\n}\n.cvi-combo-chevron svg {\n  transition: transform 120ms ease;\n}\n.cvi-combo-box[data-open=\"true\"] .cvi-combo-chevron svg {\n  transform: rotate(180deg);\n}\n.cvi-combo-pop {\n  position: absolute;\n  top: calc(100% + 5px);\n  left: 0;\n  right: 0;\n  z-index: 30;\n  max-height: 290px;\n  overflow-y: auto;\n  padding: 6px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #161a22));\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.18);\n}\n.cvi-combo-group-label {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 8px 8px 4px;\n  font-size: 10.5px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n  text-transform: uppercase;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-opt {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 7px 9px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  text-align: left;\n  cursor: pointer;\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n}\n.cvi-combo-opt:hover,\n.cvi-combo-opt[data-active=\"true\"] {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.14));\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-opt[aria-selected=\"true\"] {\n  font-weight: 600;\n}\n.cvi-combo-opt-id {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.cvi-combo-opt-tags {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-shrink: 0;\n}\n.cvi-pill-mini {\n  padding: 1px 6px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-family: var(--dsw-font-sans, inherit);\n  font-size: 10px;\n  font-weight: 600;\n}\n.cvi-pill-audio {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-pill-dsh {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-note {\n  margin-top: 4px;\n  padding: 7px 9px;\n  border-top: 1px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  color: var(--dsw-alias-label-tertiary, inherit);\n  font-size: 11.5px;\n}\n.cvi-combo-note-empty {\n  margin-top: 0;\n  border-top: 0;\n}\n.cvi-combo-hint {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-custom-hint {\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n";
+		var styles_default = ".cvi-root {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font: var(--dsw-font-xxs-12, 12px/1.3 system-ui, sans-serif);\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-mic-icon {\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  border: 0;\n  border-radius: 999px;\n  corner-shape: round;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease;\n}\n.cvi-mic-icon:hover:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(171, 178, 191, 0.08));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-mic-icon:active:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-active, rgba(171, 178, 191, 0.14));\n}\n.cvi-mic-icon:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n.cvi-mic-icon:focus-visible {\n  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #528bff));\n  outline-offset: 2px;\n}\n.cvi-icon-btn {\n  min-width: 26px;\n  height: 26px;\n  padding-inline: 5px;\n  border-radius: 999px;\n  corner-shape: round;\n}\n.cvi-bar {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 6px;\n  border-radius: 999px;\n  corner-shape: round;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.1));\n}\n.cvi-wave {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  height: 16px;\n}\n.cvi-wave-bar {\n  width: 2px;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-business-primary, #4f7cff);\n  transition: height 70ms linear;\n}\n.cvi-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  max-width: 196px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-pill {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 24px;\n  padding: 0 4px 0 8px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 11px;\n}\n.cvi-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.cvi-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.cvi-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-row-grow {\n  flex: 1 1 220px;\n  min-width: 0;\n}\n.cvi-switch-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 4px 0;\n}\n.cvi-select,\n.cvi-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.cvi-select:focus-visible,\n.cvi-textarea:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary, #4f7cff);\n  outline-offset: -1px;\n}\n.cvi-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-error {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n\n.cvi-models-status {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 12px;\n  line-height: 18px;\n}\n.cvi-status-ok {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-status-warn {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #f59e0b) 40%, transparent);\n  color: var(--dsw-alias-state-warning-primary, #f59e0b);\n}\n.cvi-status-loading {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-field {\n  position: relative;\n}\n.cvi-combo-head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n.cvi-combo-meta {\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-box {\n  position: relative;\n  display: flex;\n  align-items: center;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-base, transparent);\n}\n.cvi-combo-box:focus-within,\n.cvi-combo-box[data-open=\"true\"] {\n  border-color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-input {\n  width: 100%;\n  box-sizing: border-box;\n  border: 0;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 18px;\n  padding: 8px 34px 8px 10px;\n  outline: none;\n}\n.cvi-combo-input::placeholder {\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-chevron {\n  position: absolute;\n  right: 2px;\n  top: 2px;\n  bottom: 2px;\n  width: 28px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n}\n.cvi-combo-chevron:hover {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-combo-chevron:disabled {\n  cursor: default;\n  opacity: 0.5;\n}\n.cvi-combo-chevron svg {\n  transition: transform 120ms ease;\n}\n.cvi-combo-box[data-open=\"true\"] .cvi-combo-chevron svg {\n  transform: rotate(180deg);\n}\n.cvi-combo-pop {\n  position: absolute;\n  top: calc(100% + 5px);\n  left: 0;\n  right: 0;\n  z-index: 30;\n  max-height: 290px;\n  overflow-y: auto;\n  padding: 6px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #161a22));\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.18);\n}\n.cvi-combo-group-label {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 8px 8px 4px;\n  font-size: 10.5px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n  text-transform: uppercase;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-opt {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 7px 9px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  text-align: left;\n  cursor: pointer;\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n}\n.cvi-combo-opt:hover,\n.cvi-combo-opt[data-active=\"true\"] {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.14));\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-opt[aria-selected=\"true\"] {\n  font-weight: 600;\n}\n.cvi-combo-opt-id {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.cvi-combo-opt-tags {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-shrink: 0;\n}\n.cvi-pill-mini {\n  padding: 1px 6px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-family: var(--dsw-font-sans, inherit);\n  font-size: 10px;\n  font-weight: 600;\n}\n.cvi-pill-audio {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-pill-dsh {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-note {\n  margin-top: 4px;\n  padding: 7px 9px;\n  border-top: 1px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  color: var(--dsw-alias-label-tertiary, inherit);\n  font-size: 11.5px;\n}\n.cvi-combo-note-empty {\n  margin-top: 0;\n  border-top: 0;\n}\n.cvi-combo-hint {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-custom-hint {\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n";
 		//#endregion
 		//#region src/client/locales.js
 		const NAMESPACE = "contextVoiceInput";
@@ -474,24 +474,6 @@ window.__ModuleLoader__.load({
 				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M18 6L6 18M6 6l12 12" })
 			});
 		}
-		function GearIcon() {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "14",
-				height: "14",
-				viewBox: "0 0 24 24",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.8",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-					cx: "12",
-					cy: "12",
-					r: "3"
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" })]
-			});
-		}
 		function Waveform({ recording }) {
 			const [levels, setLevels] = (0, react.useState)([
 				3,
@@ -533,7 +515,7 @@ window.__ModuleLoader__.load({
 				};
 			}
 		}
-		function createVoiceActivity({ onOpenSettings, canOpenSettings }) {
+		function createVoiceActivity() {
 			return function VoiceActivity({ sessionId, useInput, inputActions, locked, onActiveChange, t }) {
 				const inputSnap = useInput((s) => s);
 				const inputSnapRef = (0, react.useRef)(inputSnap);
@@ -542,7 +524,6 @@ window.__ModuleLoader__.load({
 				const [message, setMessage] = (0, react.useState)("");
 				const [pendingText, setPendingText] = (0, react.useState)("");
 				const [revertInfo, setRevertInfo] = (0, react.useState)(null);
-				const [settingsAvailable, setSettingsAvailable] = (0, react.useState)(() => canOpenSettings());
 				const [limits, setLimits] = (0, react.useState)({
 					maxDurationSeconds: 120,
 					maxAudioBytes: 8388608,
@@ -556,12 +537,6 @@ window.__ModuleLoader__.load({
 				const cancelRef = (0, react.useRef)(null);
 				const lockedRef = (0, react.useRef)(locked);
 				lockedRef.current = locked;
-				(0, react.useEffect)(() => {
-					const sync = () => setSettingsAvailable(canOpenSettings());
-					sync();
-					window.addEventListener("dsh:vt-agents-settings-ready", sync);
-					return () => window.removeEventListener("dsh:vt-agents-settings-ready", sync);
-				}, [sessionId]);
 				const expanded = phase !== "idle";
 				(0, react.useLayoutEffect)(() => {
 					onActiveChange?.(expanded);
@@ -814,46 +789,28 @@ window.__ModuleLoader__.load({
 				};
 				return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
 					className: "cvi-root",
-					children: !expanded ? /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [
-						revertInfo && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-							className: "cvi-pill",
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: t("revert.fixed") }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								variant: "ghost",
-								size: "sm",
-								onClick: toggleRevert,
-								children: t(revertInfo.showingRaw ? "revert.restore" : "revert.raw")
-							})]
-						}),
-						/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
-							label: t("mic.label"),
-							side: "top",
-							portal: true,
-							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								variant: "toolbar",
-								size: "sm",
-								className: "cvi-icon-btn",
-								disabled: locked,
-								"aria-label": t("mic.label"),
-								onMouseDown: (e) => e.preventDefault(),
-								onClick: () => void start(),
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(MicIcon, {})
-							})
-						}),
-						settingsAvailable && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
-							label: t("mic.settings"),
-							side: "top",
-							portal: true,
-							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								variant: "toolbar",
-								size: "sm",
-								className: "cvi-icon-btn",
-								"aria-label": t("mic.settings"),
-								onMouseDown: (e) => e.preventDefault(),
-								onClick: () => onOpenSettings(),
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(GearIcon, {})
-							})
+					children: !expanded ? /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [revertInfo && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+						className: "cvi-pill",
+						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: t("revert.fixed") }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+							variant: "ghost",
+							size: "sm",
+							onClick: toggleRevert,
+							children: t(revertInfo.showingRaw ? "revert.restore" : "revert.raw")
+						})]
+					}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
+						label: t("mic.label"),
+						side: "top",
+						portal: true,
+						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: "cvi-mic-icon",
+							disabled: locked,
+							"aria-label": t("mic.label"),
+							onMouseDown: (e) => e.preventDefault(),
+							onClick: () => void start(),
+							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(MicIcon, {})
 						})
-					] }) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+					})] }) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
 						className: "cvi-bar",
 						"data-cvi-phase": phase,
 						children: [
@@ -1843,9 +1800,6 @@ window.__ModuleLoader__.load({
 			style.textContent = styles_default;
 			document.head.appendChild(style);
 		}
-		function getRegistry(ctx) {
-			return (typeof ctx.get === "function" ? ctx.get("vtAgentsSettings") : ctx.vtAgentsSettings) || globalThis.__vtAgentsSettings__;
-		}
 		function apply(ctx) {
 			ensureStyle();
 			ctx.effect(() => ctx.locale.register(NAMESPACE, {
@@ -1853,12 +1807,7 @@ window.__ModuleLoader__.load({
 				vi: VI
 			}), "context-voice-input: locale");
 			const t = ctx.locale.bind(NAMESPACE);
-			const VoiceActivity = createVoiceActivity({
-				canOpenSettings: () => Boolean(getRegistry(ctx)),
-				onOpenSettings: () => {
-					getRegistry(ctx)?.open("voice");
-				}
-			});
+			const VoiceActivity = createVoiceActivity();
 			ctx.effect(() => ctx.slots.inject("conversation.input.activity", () => ctx.slots.register({
 				name: "conversation.input.activity",
 				locale: NAMESPACE

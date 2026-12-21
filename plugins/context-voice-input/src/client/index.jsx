@@ -23,22 +23,12 @@ function ensureStyle() {
   document.head.appendChild(style)
 }
 
-function getRegistry(ctx) {
-  const fromCtx = typeof ctx.get === 'function' ? ctx.get('vtAgentsSettings') : ctx.vtAgentsSettings
-  return fromCtx || globalThis.__vtAgentsSettings__
-}
-
 export function apply(ctx) {
   ensureStyle()
   ctx.effect(() => ctx.locale.register(NAMESPACE, { en: EN, vi: VI }), 'context-voice-input: locale')
   const t = ctx.locale.bind(NAMESPACE)
 
-  const VoiceActivity = createVoiceActivity({
-    canOpenSettings: () => Boolean(getRegistry(ctx)),
-    onOpenSettings: () => {
-      getRegistry(ctx)?.open('voice')
-    },
-  })
+  const VoiceActivity = createVoiceActivity()
 
   ctx.effect(
     () => ctx.slots.inject('conversation.input.activity', () =>

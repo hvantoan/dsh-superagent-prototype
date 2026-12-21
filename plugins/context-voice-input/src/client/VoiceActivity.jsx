@@ -36,15 +36,6 @@ function CloseIcon() {
   )
 }
 
-function GearIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  )
-}
-
 function Waveform({ recording }) {
   const [levels, setLevels] = useState([3, 5, 4, 6, 4, 5, 3])
   useEffect(() => {
@@ -77,7 +68,7 @@ function readDraftMeta(snap) {
   }
 }
 
-export function createVoiceActivity({ onOpenSettings, canOpenSettings }) {
+export function createVoiceActivity() {
   return function VoiceActivity({ sessionId, useInput, inputActions, locked, onActiveChange, t }) {
     const inputSnap = useInput((s) => s)
     const inputSnapRef = useRef(inputSnap)
@@ -87,7 +78,6 @@ export function createVoiceActivity({ onOpenSettings, canOpenSettings }) {
     const [message, setMessage] = useState('')
     const [pendingText, setPendingText] = useState('')
     const [revertInfo, setRevertInfo] = useState(null)
-    const [settingsAvailable, setSettingsAvailable] = useState(() => canOpenSettings())
     const [limits, setLimits] = useState({ maxDurationSeconds: 120, maxAudioBytes: 8 * 1024 * 1024, autoFix: true })
 
     const activeRef = useRef(null)
@@ -98,13 +88,6 @@ export function createVoiceActivity({ onOpenSettings, canOpenSettings }) {
     const cancelRef = useRef(null)
     const lockedRef = useRef(locked)
     lockedRef.current = locked
-
-    useEffect(() => {
-      const sync = () => setSettingsAvailable(canOpenSettings())
-      sync()
-      window.addEventListener('dsh:vt-agents-settings-ready', sync)
-      return () => window.removeEventListener('dsh:vt-agents-settings-ready', sync)
-    }, [sessionId])
 
     const expanded = phase !== 'idle'
     useLayoutEffect(() => {
@@ -364,32 +347,17 @@ export function createVoiceActivity({ onOpenSettings, canOpenSettings }) {
               </span>
             )}
             <Tooltip label={t('mic.label')} side="top" portal>
-              <Button
-                variant="toolbar"
-                size="sm"
-                className="cvi-icon-btn"
+              <button
+                type="button"
+                className="cvi-mic-icon"
                 disabled={locked}
                 aria-label={t('mic.label')}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => void start()}
               >
                 <MicIcon />
-              </Button>
+              </button>
             </Tooltip>
-            {settingsAvailable && (
-              <Tooltip label={t('mic.settings')} side="top" portal>
-                <Button
-                  variant="toolbar"
-                  size="sm"
-                  className="cvi-icon-btn"
-                  aria-label={t('mic.settings')}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => onOpenSettings()}
-                >
-                  <GearIcon />
-                </Button>
-              </Tooltip>
-            )}
           </>
         ) : (
           <span className="cvi-bar" data-cvi-phase={phase}>
