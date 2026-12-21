@@ -36,13 +36,13 @@ const TICKET = {
   id: 't1', title: 'Sửa lỗi hồi quy', project: 'widgets', deps: [], state: 'open', actions: { retry: false, stop: true }, strength: 'explicit', ended: undefined,
   attention: undefined, assignments: 1, inputs: 2, undelivered: 0, deliveryError: undefined, sessionId: 'worker-t1', directory: '/w/t1',
   summary: 'working on it', createdAt: '2026-09-22T00:00:00Z', updatedAt: '2026-09-23T00:00:00Z',
-  threads: [{ key: 'github:42', source: 'github', title: '#42 Fix login', url: 'https://github.com/acme/widgets/pull/42',
+  threads: [{ key: 'github:acme/widgets:42', source: 'github', title: '#42 Fix login', url: 'https://github.com/acme/widgets/pull/42',
     facts: { number: { value: '#42' }, ci: { label: { vi: 'CI lỗi', en: 'CI failed' }, value: '1', problem: true } } }],
 } satisfies TicketFields
 export const ticketSummary = (fields: Partial<TicketFields> = {}, stage: TicketStage = { stage: 'working' }): TicketRow =>
   ({ ...TICKET, ...fields, ...stage })
 export const threadSummary = (fields: Partial<ThreadRow> = {}): ThreadRow => ({
-  key: 'github:42', source: 'github', title: '#42 Fix login', stage: 'subscribed', latest: undefined, lastAt: '2026-09-23T00:00:00Z',
+  key: 'github:acme/widgets:42', source: 'github', title: '#42 Fix login', stage: 'subscribed', latest: undefined, lastAt: '2026-09-23T00:00:00Z',
   createdAt: '2026-09-22T00:00:00Z', subscriptions: 1, tickets: [{ id: 't1', title: 'Sửa lỗi hồi quy', state: 'open' }], evaluating: undefined,
   pending: 0, pollError: undefined, url: 'https://github.com/acme/widgets/pull/42', facts: { number: { value: '#42' } }, ...fields,
 })
@@ -50,7 +50,7 @@ type TriggerFields = Partial<Omit<TriggerRow, 'disposition' | 'actions'>> & { di
 /** Build a trigger row on the default thread and compute `actions.requeue` using the host's eligibility rules. */
 export function trigger(id: string, at: string, { disposition, ...fields }: TriggerFields = {}): TriggerRow {
   const row = { id, source: 'github', actor: actor('github', MEMBER), human: true, at, text: `message ${id}`, preview: `message ${id}`,
-    url: undefined, threads: ['github:42'], ...fields,
+    url: undefined, threads: ['github:acme/widgets:42'], ...fields,
     disposition: { queued: false, evaluating: false, delivered: false, filtered: undefined, fanout: [], handbacks: [], decision: undefined,
       ...disposition } }
   return { ...row, actions: { requeue: requeueable(row) } }
@@ -69,9 +69,9 @@ export const promptVersion = (revision: number, config: PromptsView['current']['
 export const droppedReply = (id: string, hoursAgo: number, reason: DroppedReply['dropped']['reason'],
   { ticket, thread }: { ticket?: DroppedReply['ticket']; thread?: false } = {}): DroppedReply => ({
   id, preview: `Reply ${id}`, kind: 'reply',
-  channel: githubChannel(42),
+  channel: githubChannel('acme/widgets', 42),
   dropped: { at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), reason }, ...ticket ? { ticket } : {},
-  ...thread === false ? {} : { thread: 'github:42' },
+  ...thread === false ? {} : { thread: 'github:acme/widgets:42' },
 })
 const dayAgo = () => new Date(Date.now() - 86_400_000).toISOString()
 export const problemOf = (code: SetupCode, values: Record<string, string> = {}) => new SetupError(code, values).problem
@@ -110,7 +110,7 @@ export let server: PanelServer
 
 function resolved() {
   const accounts = server.setup.accounts
-  return accounts ? testDeployment({ repository: accounts.repository, github: { cli: '/bin/false', login: accounts.agent, noreply: '' } }) : undefined
+  return accounts ? testDeployment({ repositories: accounts.repositories, github: { cli: '/bin/false', login: accounts.agent, noreply: '' } }) : undefined
 }
 /** Default source health: paused during setup, otherwise ready. */
 function healthOf(name: string): Health {
@@ -197,7 +197,7 @@ const overviewView = (): ApiResponse<'GET overview'> => {
 }
 export const acceptDecision = (): NonNullable<TicketPageView['decision']> => ({ id: 'd1', kind: 'accept', outcome: 'accept',
   reason: [{ code: 'explicitRouted' }], at: '2026-09-22T00:00:00Z', strength: 'explicit', ticketId: undefined,
-  triggerIds: ['e1'], thread: 'github:42', rules: [], preview: 'fix it', ticketTitle: undefined })
+  triggerIds: ['e1'], thread: 'github:acme/widgets:42', rules: [], preview: 'fix it', ticketTitle: undefined })
 const ticketDetail = (): TicketPageView => ({
   ...ticketSummary(), dependencies: [], verify: null, verifying: false, questions: [], orchestratorAnswers: [], paused: false, decision: acceptDecision(), threads: [threadSummary()],
   mandate: { strength: 'explicit', policyVersion: 'abcdef1234567890', basis: { via: 'addressed', sender: 'Alice', addressed: 'mention' },
@@ -210,12 +210,12 @@ const ticketDetail = (): TicketPageView => ({
     startedAt: '2026-09-22T00:01:00Z',
     report: { state: 'progress', summary: 'working', at: '2026-09-22T00:02:00Z' } }],
   inputs: [{ id: 'i1', kind: 'trigger', triggerId: 'e2', at: '2026-09-22T00:03:00Z', delivered: false,
-    trigger: { id: 'e2', actor: actor('github', MEMBER), human: true, preview: 'Tiện thể sửa tiêu đề', thread: 'github:42' } },
+    trigger: { id: 'e2', actor: actor('github', MEMBER), human: true, preview: 'Tiện thể sửa tiêu đề', thread: 'github:acme/widgets:42' } },
   { id: 'i2', kind: 'policy-changed', at: '2026-09-22T00:04:00Z', delivered: true, from: 'aaaaaaaaaaaaaaaa', to: 'bbbbbbbbbbbbbbbb' }],
 })
 function threadPage(key: string, { before, around }: { before?: string; around?: string }): ThreadPageView | undefined {
   if (key !== threadSummary().key) return undefined
-  const base = { ...threadSummary(), tickets: [ticketSummary()], correlated: [{ key: 'github:42', title: 'PR 42' }], decisions: [],
+  const base = { ...threadSummary(), tickets: [ticketSummary()], correlated: [{ key: 'github:acme/widgets:42', title: 'PR 42' }], decisions: [],
     url: 'https://example.test/thread', context: [] }
   const decision = { id: 'd1', outcome: 'accept' as const, reason: [{ code: 'said', values: { text: 'x' } }], ticketId: 't1' }
   if (before === 'cursor-1' || around === 'e1') return { ...base, timeline: [trigger('e1', '2026-09-20T00:00:00Z',
@@ -227,7 +227,7 @@ function initial(): PanelServer {
   const settings = SettingsSchema.parse({
     policy: { sources: { github: { allowed: [{ id: 'alice', name: 'Alice' }] } },
       rules: [{ id: 'copy', name: 'Sửa nội dung', enabled: true, instruction: 'Sửa các lỗi câu chữ rõ ràng' }] },
-    sources: { github: { enabled: true, config: { repository: 'acme/widgets', cli: 'gh-agent' } } },
+    sources: { github: { enabled: true, config: { repositories: [{ repository: 'acme/widgets' }], cli: 'gh-agent' } } },
     executor: { blockedCommands: ['gh-personal'] },
     projects: [{ id: 'widgets', testCommand: 'pnpm test' }],
   })
@@ -238,7 +238,7 @@ function initial(): PanelServer {
   return {
     health: {}, down: false, pending: 0, opened: [], requests: [], misuse: [], queued: new Set(), dropped: [], failing: [],
     setup: { machine: MACHINE, problem: null,
-      accounts: { repository: 'acme/widgets', agent: 'agent-bot' } },
+      accounts: { repositories: ['acme/widgets'], agent: 'agent-bot' } },
     settings, revisions: { policy: 3, eval: 1, executor: 0 },
     prompts: { masterId: 'master', sections: TEAM_SECTIONS, skillName: SKILL_NAME.source, builtin: ['github'],
       skillPrefix: SKILL_PREFIX, revision: 0, current: { ...defaults, config: defaultPrompts() },

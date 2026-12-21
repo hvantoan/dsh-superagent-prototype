@@ -57,7 +57,7 @@ For an unlisted person, an explicit admission cell takes precedence even on a Th
 
 Each Source's Policy has an admission table. Its rows are receiving scopes:
 
-- **GitHub:** new Issues, new pull requests, comments and the default branch's CI.
+- **GitHub:** new Issues, new pull requests, comments and the default branch's CI, separately for each configured repository.
 
 A row has up to three cells. Each cell decides whether a message becomes an explicit request, an inferred candidate or nothing:
 

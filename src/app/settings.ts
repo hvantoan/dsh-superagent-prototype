@@ -28,7 +28,7 @@ const environment = ({ executor, projects }: SettingsValue) => JSON.stringify([e
 interface Block {
   parse(value: unknown, sources: SourceRegistry, id: string): unknown
   merge(settings: SettingsValue, value: unknown, id: string): SettingsValue
-  guard?(current: SettingsValue, candidate: SettingsValue, origin: SettingsOrigin): void
+  guard?(current: SettingsValue, candidate: SettingsValue, origin: SettingsOrigin, names?: Record<string, string>): void
 }
 const BLOCKS: Record<'policy' | 'eval' | 'executor' | 'projects' | 'source', Block> = {
   policy: {
@@ -55,7 +55,7 @@ const BLOCKS: Record<'policy' | 'eval' | 'executor' | 'projects' | 'source', Blo
     parse: (value, sources, id) => sources.validate(id, z.object({ enabled: z.boolean(), config: z.unknown() }).parse(value)),
     merge: (settings, value, id) => ({ ...settings, sources: { ...settings.sources, [id]: value as SettingsValue['sources'][string] } }),
     // Only the management panel may switch source accounts.
-    guard: (current, candidate, origin) => { if (origin !== 'panel' && setupChanged(current, candidate)) throw new UserError('panelOnlyAccounts') },
+    guard: (current, candidate, origin, names) => { if (origin !== 'panel' && setupChanged(current, candidate, names)) throw new UserError('panelOnlyAccounts') },
   },
 }
 
@@ -75,7 +75,7 @@ export interface SettingsHost {
   /** Source host passed to source kinds' policy syncs and label refreshes. */
   readonly sourceHost: SourceHost
   /** Setup state, account/command checks, and restart trigger when setup-read fields change. */
-  readonly setup: Pick<Setup, 'configured' | 'checkAccounts' | 'blockCommands' | 'restart'>
+  readonly setup: Pick<Setup, 'configured' | 'checkAccounts' | 'blockCommands' | 'restart' | 'repositoryNames'>
   /** Triggers an immediate pass so work newly allowed by a settings save runs right away. */
   requestPass(): void
 }
@@ -174,7 +174,7 @@ export class Settings {
       try { await resolveRoleModel(this.host.context, model) }
       catch (error) { throw new UserError('modelUnavailable', { block: where, error: error instanceof Error ? error.message : String(error) }) }
     }
-    rules.guard?.(current, candidate, origin)
+    rules.guard?.(current, candidate, origin, this.host.setup.repositoryNames)
     // A removed project would strand its open Tickets, which no longer resolve a root, command or model.
     if (block === 'projects') {
       const removed = current.projects.filter(project => !candidate.projects.some(item => item.id === project.id))
@@ -182,7 +182,7 @@ export class Settings {
       const stranded = removed.find(project => inUse.includes(project.id))
       if (stranded) throw new UserError('projectInUse', { project: stranded.id })
     }
-    if (setupChanged(current, candidate)) await this.host.setup.checkAccounts(block, candidate)
+    if (setupChanged(current, candidate, this.host.setup.repositoryNames)) await this.host.setup.checkAccounts(block, candidate)
     if (stale()) throw new SettingsConflict('Settings changed during the checks. Reload before saving.')
     // Re-read current settings after async checks in case unrelated blocks were saved concurrently.
     const old = store.settings()
@@ -191,7 +191,7 @@ export class Settings {
       const delivery = await sessions.delivery(`settings:${block}`)
       return { saved: true, revision: store.blockRevision(block), policy_changed: false, restarting: false, context_delivery: delivery }
     }
-    const restarting = setupChanged(old, settings) || !this.host.setup.configured()
+    const restarting = setupChanged(old, settings, this.host.setup.repositoryNames) || !this.host.setup.configured()
     const before = policyVersion(old), after = policyVersion(settings)
     const scope = (version: SettingsValue) => ({
       scope: (input: { source: string; meta: Record<string, unknown> }) => this.host.sources.scope(input, version) })

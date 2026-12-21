@@ -550,9 +550,10 @@ const opener = (channel: ChannelRef): boolean => channel.source === 'github' && 
 function followsOf(meta: Stored, channels: ChannelRef[], closed: (number: number) => Follow['closed']): Follow[] {
   const opened = channels.filter(opener).map(channel => Number(channel.address.number))
   const bound = typeof meta.prNumber === 'number' ? [meta.prNumber] : []
+  const threadOf = (number: number) => channels.find(channel => channel.source === 'github' && Number(channel.address.number) === number)?.thread ?? `github:${number}`
   return [...new Set([...opened.filter(number => !bound.includes(number)), ...bound])].map(number => {
     const end = closed(number)
-    return { thread: `github:${number}`, own: opened.includes(number), ...end ? { closed: end } : {} }
+    return { thread: threadOf(number), own: opened.includes(number), ...end ? { closed: end } : {} }
   })
 }
 /** Parse a schema 10 `github-ended:<number>` record into a followed PR's `closed` state when valid. */
@@ -679,24 +680,59 @@ function migrateSourceRecords(store: Store): void {
  */
 function issueSourceRecords(store: Store): void {
   store.db.exec(`UPDATE trigger SET value = json_set(value, '$.source', 'github') WHERE value ->> '$.source' = 'github-issue'`)
+  const repository = legacyRepository(store)
   const pending = store.get('github-issue-pending' as Key<Record<string, { number: number; at: string }>>) ?? {}
-  const retries = { ...store.get(KV.github.retries) }
+  const retries: Record<string, { since: string; pr: boolean }> = {}
+  if (repository) {
+    const stored = store.get(KV.github.retries(repository)) ?? {}
+    for (const [number, retry] of Object.entries(stored)) retries[number] = retry
+  }
   for (const { number, at } of Object.values(pending)) {
     if (!(Date.now() - Date.parse(at) < POLL_HORIZON_MS)) continue
     const retry = retries[number]
     retries[number] = { ...retry, since: retry && retry.since < at ? retry.since : at, pr: retry?.pr ?? false }
   }
-  if (Object.keys(retries).length) store.set(KV.github.retries, retries)
+  if (repository && Object.keys(retries).length) store.set(KV.github.retries(repository), retries)
   const kept = ['github-issue-pending', 'github-issues-since', 'github-issues-started-at', ...store.keys('github-issue-eligibility:')]
   for (const name of kept) store.delete(name)
 }
+/** The single repository a schema 10 GitHub Source configuration named, when it named one. */
+function legacyRepository(store: Store): string | undefined {
+  const settings = store.get<{ sources?: { github?: { config?: { repository?: unknown; repositories?: { repository?: unknown }[] } } } }>('settings')
+  const config = settings?.sources?.github?.config
+  if (typeof config?.repository === 'string' && config.repository) return config.repository.toLowerCase()
+  const names = (Array.isArray(config?.repositories) ? config.repositories : [])
+    .map(item => typeof item?.repository === 'string' ? item.repository.toLowerCase() : '').filter(Boolean)
+  if (names.length === 1) return names[0]
+  const found = new Set<string>()
+  const add = (id: unknown) => {
+    if (typeof id !== 'string') return
+    const cut = id.lastIndexOf(':')
+    if (cut > 0 && /^\d+$/.test(id.slice(cut + 1))) found.add(id.slice(0, cut).toLowerCase())
+  }
+  for (const row of store.db.prepare('SELECT value FROM trigger').all()) {
+    const trigger = JSON.parse(String(row.value)) as { source?: string; threads?: { source?: string; id?: string }[] }
+    if (trigger.source === 'github') for (const thread of trigger.threads ?? []) if (thread.source === 'github') add(thread.id)
+  }
+  for (const row of store.db.prepare('SELECT value FROM thread').all()) {
+    const thread = JSON.parse(String(row.value)) as { ref?: { source?: string; id?: string } }
+    if (thread.ref?.source === 'github') add(thread.ref.id)
+  }
+  return found.size === 1 ? [...found][0] : undefined
+}
 /** Consolidate per-issue/PR notification and thread subscription cursors into a single cursor holding the later timestamp. */
 function githubCursors(store: Store): void {
+  const fallback = legacyRepository(store)
   for (const name of [...store.keys('github-thread:'), ...store.keys('thread-since:github:')]) {
     const at = store.get<string>(name as Key<string>)
-    const cursor = KV.github.cursor(Number(name.slice(name.lastIndexOf(':') + 1)))
-    const current = store.get(cursor)
-    if (at && !(current && current >= at)) store.set(cursor, at)
+    const body = name.replace(/^(thread-since:github:|github-thread:)/, '')
+    const number = Number(body.slice(body.lastIndexOf(':') + 1))
+    const repository = body.includes(':') ? body.slice(0, body.lastIndexOf(':')).toLowerCase() : fallback
+    if (at && repository && Number.isFinite(number)) {
+      const cursor = KV.github.cursor(repository, number)
+      const current = store.get(cursor)
+      if (!(current && current >= at)) store.set(cursor, at)
+    }
     store.delete(name)
   }
 }

@@ -11,47 +11,48 @@ const sources = new SourceRegistry(() => SettingsSchema.parse({}))
 sources.register(githubKind)
 const send = (commands: Commands, message: OutboundMessage) => sources.send(message, commands)
 const deployment = testDeployment({ github: { ...testDeployment().github, cli: '/path/agent-gh' } })
-const REPOSITORY = deployment.repository
-const reply = { id: 'stable-operation', channel: githubChannel(8), text: 'Done', kind: 'reply' as const }
+const REPOSITORY = deployment.repositories[0]!
+const bound = () => new Commands(() => deployment, {}, new AbortController().signal).forRepository(REPOSITORY)
+const reply = { id: 'stable-operation', channel: githubChannel('acme/widgets', 8), text: 'Done', kind: 'reply' as const }
 describe('account-isolated operations', () => {
   it('uses the agent account\'s GitHub CLI and preserves literal shell metacharacters in argv', async () => {
-    const commands = new Commands(() => deployment, {}, new AbortController().signal); const run = vi.spyOn(commands,'run').mockResolvedValue('{}')
+    const commands = bound(); const run = vi.spyOn(commands,'run').mockResolvedValue('{}')
     await commands.gh(['api','some-path','-f','body=`whoami` $(touch x)'])
     expect(run).toHaveBeenCalledWith('/path/agent-gh', ['api','some-path','-f','body=`whoami` $(touch x)'])
   })
   it('runs every command with its environment over the process environment, where undefined removes a variable', async () => {
     process.env.GH_TOKEN = 'personal'
     try {
-      const output = await new Commands(() => deployment, { GH_TOKEN: undefined, VT_AGENTS_PROBE: 'agent' }, new AbortController().signal).run('env', [])
+      const output = await new Commands(() => deployment, { GH_TOKEN: undefined, VT_AGENTS_PROBE: 'agent' }, new AbortController().signal).forRepository(REPOSITORY).run('env', [])
       expect(output).toContain('VT_AGENTS_PROBE=agent')
       expect(output).not.toContain('GH_TOKEN=')
     } finally { delete process.env.GH_TOKEN }
   })
   it('reconciles an uncertain GitHub send with its stable marker', async () => {
-    const commands = new Commands(() => deployment, {}, new AbortController().signal)
+    const commands = bound()
     vi.spyOn(commands,'pages').mockResolvedValue([{ body:'<!-- vt-agents:stable-operation -->',user:{login:'agent-bot'} }])
     const gh = vi.spyOn(commands,'gh')
     await send(commands, reply); expect(gh).not.toHaveBeenCalled()
   })
   it('posts the reply as the model wrote it, only to the fixed repository', async () => {
-    const commands = new Commands(() => deployment, {}, new AbortController().signal); vi.spyOn(commands,'pages').mockResolvedValue([])
+    const commands = bound(); vi.spyOn(commands,'pages').mockResolvedValue([])
     const gh = vi.spyOn(commands,'gh').mockResolvedValue({})
     await send(commands, reply)
     // The disclosure line is prompt text: the model writes it, and the host adds nothing.
     expect(gh).toHaveBeenCalledWith(['api',`repos/${REPOSITORY}/issues/8/comments`,'--method','POST','-f',expect.stringMatching(/^body=Done\n\n<!-- vt-agents:stable-operation -->$/)])
-    await expect(new Commands(() => deployment, {}, new AbortController().signal).pages(z.unknown(),
+    await expect(bound().pages(z.unknown(),
       '../../someone/else/issues')).rejects.toThrow()
   })
   it('routes review-comment replies to the root review comment', async () => {
-    const commands = new Commands(() => deployment, {}, new AbortController().signal); vi.spyOn(commands,'pages').mockResolvedValue([])
+    const commands = bound(); vi.spyOn(commands,'pages').mockResolvedValue([])
     const gh = vi.spyOn(commands,'gh').mockResolvedValueOnce({ id: 7, in_reply_to_id: 3 }).mockResolvedValueOnce({})
-    await send(commands, { ...reply, channel: githubChannel(8, `https://github.com/${REPOSITORY}/pull/8#discussion_r7`) })
+    await send(commands, { ...reply, channel: githubChannel('acme/widgets', 8, `https://github.com/${REPOSITORY}/pull/8#discussion_r7`) })
     expect(gh.mock.calls[1]![0]).toEqual(['api', `repos/${REPOSITORY}/pulls/8/comments/3/replies`, '--method', 'POST', '-f', expect.stringContaining('Done')])
   })
 })
 
 describe('Channels', () => {
-  const commands = () => new Commands(() => deployment, {}, new AbortController().signal)
+  const commands = () => bound()
   it('drop a GitHub reply to an Issue that is deleted or locked, and keep others for a retry', async () => {
     const value = commands()
     vi.spyOn(value, 'pages').mockResolvedValue([])
@@ -71,24 +72,25 @@ describe('Channels', () => {
     const pages = vi.spyOn(value, 'pages').mockResolvedValue([])
     const gh = vi.spyOn(value, 'gh')
       .mockRejectedValueOnce(commandError({ stderr: 'gh: Not Found (HTTP 404)', code: 1 })).mockResolvedValueOnce({})
-    expect(await send(value, { ...reply, channel: githubChannel(8, `https://github.com/${REPOSITORY}/pull/8#discussion_r7`) })).toBe('sent')
+    expect(await send(value, { ...reply, channel: githubChannel('acme/widgets', 8, `https://github.com/${REPOSITORY}/pull/8#discussion_r7`) })).toBe('sent')
     expect((pages.mock.calls[0] as unknown[])[1]).toBe('issues/8/comments')
     const post = ['api', `repos/${REPOSITORY}/issues/8/comments`, '--method', 'POST', '-f', expect.stringContaining('Done')]
     expect(gh.mock.calls[1]![0]).toEqual(post)
   })
   it('link each address to its page with its label', () => {
-    const links = { repository: REPOSITORY }
-    expect(githubKind.channel!.link(githubChannel(8).address, links)).toEqual({ url: `https://github.com/${REPOSITORY}/issues/8`,
+    const links = { repositories: deployment.repositories }
+    expect(githubKind.channel!.link(githubChannel('acme/widgets', 8).address, links)).toEqual({ url: `https://github.com/${REPOSITORY}/issues/8`,
       label: { vi: 'GitHub #8', en: 'GitHub #8' } })
     const review = `https://github.com/${REPOSITORY}/pull/8#discussion_r7`
-    expect(githubKind.channel!.link(githubChannel(8, review).address, links))
+    expect(githubKind.channel!.link(githubChannel('acme/widgets', 8, review).address, links))
       .toEqual({ url: review, label: { vi: 'Thảo luận review trên GitHub #8', en: 'Review discussion on GitHub #8' } })
-    expect(githubKind.channel!.link(githubChannel(8).address, {}).url).toBe('')
+    expect(githubKind.channel!.link({ number: '8' }, {}).url).toBe('')
+    expect(githubKind.channel!.link({ repository: 'acme/api', number: '8' }, links).url).toBe('https://github.com/acme/api/issues/8')
   })
 })
 
 describe('GitHub calls', () => {
-  const commands = () => new Commands(() => deployment, {}, new AbortController().signal)
+  const commands = () => bound()
   it('go only to paths inside the configured repository, and validate what GitHub answers', async () => {
     const value = commands()
     const run = vi.spyOn(value, 'run').mockResolvedValue('{"number":12,"title":"Login fails","extra":true}')
@@ -119,9 +121,27 @@ describe('GitHub calls', () => {
     run.mockResolvedValue('{"message":"not a list"}')
     await expect(value.pages(z.looseObject({ id: z.number() }), 'issues/12/comments')).rejects.toThrow()
   })
+  it('binds every call to one configured repository and rejects unbound or foreign targets', async () => {
+    const multi = testDeployment({ repositories: ['acme/widgets', 'acme/api'] })
+    const raw = new Commands(() => multi, {}, new AbortController().signal)
+    const run = vi.spyOn(Commands.prototype, 'run').mockResolvedValue('{}')
+    await expect(raw.api(z.unknown(), 'issues/1')).rejects.toThrow('bind the repository first')
+    await expect(raw.pages(z.unknown(), 'issues/1')).rejects.toThrow('bind the repository first')
+    const widgets = raw.forRepository('ACME/Widgets'), api = raw.forRepository('acme/api')
+    expect(widgets.forRepository('acme/widgets')).toBe(widgets)
+    expect(() => widgets.forRepository('acme/api')).toThrow('does not match acme/widgets')
+    expect(() => raw.forRepository('acme/other')).toThrow('is not configured')
+    await widgets.api(z.unknown(), 'issues/1')
+    await api.api(z.unknown(), 'pulls/2')
+    expect(run.mock.calls.map(call => (call[1] as string[])[1])).toEqual(['repos/acme/widgets/issues/1', 'repos/acme/api/pulls/2'])
+    await expect(widgets.api(z.unknown(), '../api/issues')).rejects.toThrow('restricted to the configured repository')
+    await expect(send(raw, { ...reply, channel: githubChannel('acme/other', 8) }))
+      .rejects.toThrow('is not configured')
+    run.mockRestore()
+  })
 })
 it('names only the program and how it ended when a command prints no diagnostics, never its arguments', async () => {
-  const commands = new Commands(() => deployment, {}, new AbortController().signal)
+  const commands = bound()
   const secret = 'secret reply text'
   await expect(commands.run('sh', ['-c', 'exit 3', secret])).rejects.toMatchObject({ message: 'sh exited with code 3', exitCode: 3 })
   await expect(commands.run('sh', ['-c', 'kill -9 $$', secret])).rejects.toMatchObject({ message: 'sh was stopped by SIGKILL' })

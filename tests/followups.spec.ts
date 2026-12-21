@@ -12,15 +12,16 @@ afterEach(async () => { await h?.stop(); h = undefined })
 const issue = (id: string, text: string, overrides: Partial<Trigger> & { thread?: string } = {}): Trigger => {
   const { thread = id, ...rest } = overrides
   const number = Number(thread) || 1
-  return { id, source: 'github', threads: [{ source: 'github', id: thread }], actor: { source: 'github', id: 'alice' }, human: true,
-    at: new Date().toISOString(), text, addressed: 'mention', channel: githubChannel(number), meta: { number, isPr: false, kind: 'issue' }, ...rest }
+  const key = thread.includes('/') ? thread : `acme/widgets:${thread}`
+  return { id, source: 'github', threads: [{ source: 'github', id: key }], actor: { source: 'github', id: 'alice' }, human: true,
+    at: new Date().toISOString(), text, addressed: 'mention', channel: githubChannel('acme/widgets', number), meta: { repository: 'acme/widgets', number, isPr: false, kind: 'issue' }, ...rest }
 }
 /** An unaddressed message on a Thread, as a follow-up. */
 const followup = (id: string, text: string, overrides: Partial<Trigger> & { thread?: string } = {}): Trigger => {
   const { addressed: _addressed, ...rest } = issue(id, text, overrides)
   return rest
 }
-const THREAD = 'github:1'
+const THREAD = 'github:acme/widgets:1'
 const notices = (host: Host) => host.relays(host.runtime.masterId).filter(item => item.kind === 'follow_up')
 
 it('delivers a follow-up to the worker and tells the main Session with a card, without an Eval', async () => {
@@ -170,13 +171,13 @@ it('lets a worker follow a related thread for context, which the main Session he
   const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot Fix regression'))
   const master = h.agents.get(h.runtime.masterId)!
   master.inject.mockClear(); h.deliveries.mockClear()
-  expect(await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:7',
-    reason: 'The issue it fixes.' })).toEqual({ followed: true, thread: 'github:7' })
+  expect(await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:acme/widgets:7',
+    reason: 'The issue it fixes.' })).toEqual({ followed: true, thread: 'github:acme/widgets:7' })
   await h.runtime.idle()
-  expect(h.runtime.store.threads.get('github:7')).toMatchObject({ subscriptions: [ticket.id], context: [ticket.id] })
+  expect(h.runtime.store.threads.get('github:acme/widgets:7')).toMatchObject({ subscriptions: [ticket.id], context: [ticket.id] })
   const text = (message: unknown) => (message as { content: { text: string }[] }).content[0]!.text
   const injected = master.inject.mock.calls.map(([message]) => JSON.parse(text(message)) as Record<string, unknown>)
-  expect(injected).toEqual([expect.objectContaining({ thread_followed: { ticket_id: ticket.id, thread: 'github:7',
+  expect(injected).toEqual([expect.objectContaining({ thread_followed: { ticket_id: ticket.id, thread: 'github:acme/widgets:7',
     reason: 'The issue it fixes.' } })])
   expect(h.relays(h.runtime.masterId)).toEqual([])
   await expect(h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github', reason: 'x' })).rejects.toThrow(/<source>:<id>/)
@@ -246,7 +247,7 @@ it('tells the main Session of a follow-up an earlier version queued for Eval, wh
 it('sends a request on a thread a worker follows only for context to Eval, and marks the worker\'s copy as context', async () => {
   h = await startRuntime()
   const { ticket, sessionId } = await h.acceptedTicket(issue('1', '@bot Fix regression'))
-  await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:9', reason: 'The same page.' })
+  await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:acme/widgets:9', reason: 'The same page.' })
   h.deliveries.mockClear()
   const request = issue('10', '@bot Also update the button here', { thread: '9' })
   h.runtime.receive(request)

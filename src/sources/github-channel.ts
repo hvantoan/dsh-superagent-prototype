@@ -16,10 +16,11 @@ const gone = (error: unknown): boolean => error instanceof CliError
 const missing = (error: unknown): boolean => error instanceof CliError && (error.code === 404 || error.code === 410)
 /** Posts a comment or review-thread reply with an embedded HTML marker so retries do not create duplicate comments. */
 export async function sendGithub(host: Pick<SourceContext, 'commands'>, message: OutboundMessage): Promise<'sent' | 'gone'> {
-  const { commands } = host
-  const { repository, github } = commands.deployment
+  const repository = message.channel.address.repository ?? ''
   const number = Number(message.channel.address.number)
-  if (!number) throw new Error('Missing GitHub reply target')
+  if (!number || !repository) throw new Error('Missing GitHub reply target')
+  const commands = host.commands.forRepository(repository)
+  const { github } = commands.deployment
   try {
     // Retained trigger URLs also route replies queued before thread-aware delivery.
     const address = githubAddress(message.channel.address.url ?? '', repository)
@@ -46,8 +47,9 @@ export async function sendGithub(host: Pick<SourceContext, 'commands'>, message:
 }
 export function githubLink(address: Record<string, string>, links: ChannelLinks): ChannelLink {
   const number = address.number ?? ''
-  const review = !!links.repository && !!githubAddress(address.url ?? '', links.repository)?.discussion
-  return { url: address.url ?? (links.repository ? githubPage(links.repository, Number(number)) : ''),
+  const repository = address.repository || (links.repositories?.length === 1 ? links.repositories[0]! : '')
+  const review = !!repository && !!githubAddress(address.url ?? '', repository)?.discussion
+  return { url: address.url ?? (repository ? githubPage(repository, Number(number)) : ''),
     label: review ? { vi: `Thảo luận review trên GitHub #${number}`, en: `Review discussion on GitHub #${number}` }
       : { vi: `GitHub #${number}`, en: `GitHub #${number}` } }
 }

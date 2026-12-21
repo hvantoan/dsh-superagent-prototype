@@ -30,12 +30,12 @@ export function declaredVariables(sources: SourceRegistry, settings?: Settings):
     ...sources.declarations().map(({ kind, variables }) => ({ owner: kind, enabled: on.has(kind), variables }))]
 }
 
-export function environmentOf(input: { deployment: Deployment; sources: SourceRegistry; settings: Settings; ticket?: { id: string; name: string; directory: string; repo: string }; trigger?: Trigger }): Variable[] {
-  const { deployment, sources, settings, ticket, trigger } = input
+export function environmentOf(input: { deployment: Deployment; sources: SourceRegistry; settings: Settings; ticket?: { id: string; name: string; directory: string; repo: string }; record?: Ticket; trigger?: Trigger; project?: Project }): Variable[] {
+  const { deployment, sources, settings, ticket, record, trigger, project } = input
   const executor: Record<string, string> = { VT_AGENTS_BLOCKED_COMMANDS: settings.executor.blockedCommands.join(' '), ...ticket ? { VT_AGENTS_DIR: ticket.directory, VT_AGENTS_NAME: ticket.name, VT_AGENTS_TICKET: ticket.id, VT_AGENTS_REPO: ticket.repo } : {} }
   const result: Variable[] = EXECUTOR_VARIABLES.filter(spec => !spec.ticket || ticket).map(spec => ({ key: spec.key, value: executor[spec.key] ?? '', description: spec.description, owner: 'executor' }))
   for (const { kind, environment, config } of sources.environments(settings)) {
-    const values = environment.values({ deployment, config, ...trigger ? { trigger } : {} })
+    const values = environment.values({ deployment, config, ...trigger ? { trigger } : {}, ...project ? { project } : {}, ...record ? { ticket: record } : {} })
     for (const spec of environment.variables) result.push({ key: spec.key, value: values[spec.key] ?? '', description: spec.description, owner: kind.kind })
   }
   return result
@@ -48,7 +48,7 @@ export function ticketEnvironment(input: { deployment: Deployment; sources: Sour
   const project = input.settings.projects.find(item => item.id === ticket.project)
   const values = { id: ticket.id, name: ticket.execution?.name ?? '', directory: ticket.execution?.directory ?? '',
     repo: project ? repoRoot(project, stateDir) : '' }
-  return environmentOf({ ...rest, ticket: values, ...trigger ? { trigger } : {} })
+  return environmentOf({ ...rest, ticket: values, record: ticket, ...trigger ? { trigger } : {}, ...project ? { project } : {} })
 }
 export function environmentLines(variables: Variable[]): string {
   return variables.map(variable => `- ${variable.key} = ${JSON.stringify(variable.value)}: ${variable.description.en}.`).join('\n')

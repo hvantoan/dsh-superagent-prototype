@@ -76,8 +76,8 @@ async function own(file: string, text: string, mode = 0o644): Promise<void> {
  * Atomically writes worker CLI shims and the isolated git configuration file into the state directory, refusing to overwrite foreign files.
  * Each shim strips the shim directory from PATH before exec so wrapper scripts resolving `gh` by name reach the real binary.
  */
-export async function writeEnvironment(deployment: Pick<Deployment, 'stateDir' | 'repository' | 'github'>, blockedCommands: readonly string[]): Promise<void> {
-  const { stateDir, repository, github } = deployment
+export async function writeEnvironment(deployment: Pick<Deployment, 'stateDir' | 'github'>, blockedCommands: readonly string[]): Promise<void> {
+  const { stateDir, github } = deployment
   const dir = workerBin(stateDir)
   await mkdir(dir, { recursive: true })
   const before = await readdir(dir)

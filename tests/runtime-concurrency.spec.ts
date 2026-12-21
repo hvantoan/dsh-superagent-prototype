@@ -22,7 +22,7 @@ const comment = (id: string, text: string, { thread = id, sender = 'alice', bot 
   id: Number(id), body: text.replaceAll('@bot', '@agent-bot'), user: { login: sender, type: bot ? 'Bot' : 'User' },
   html_url: `https://github.com/${REPOSITORY}/pull/${thread}#issuecomment-${id}`,
   created_at: new Date(Date.parse('2026-09-09T00:00:00Z') + Number(id) * 1000).toISOString(),
-}, { number: Number(thread), isPr: true }, 'conversation', 'agent-bot')
+}, { repository: REPOSITORY, number: Number(thread), isPr: true }, 'conversation', 'agent-bot')
 /** Hold the first resolution of a Session until `gate` resolves; `held()` says whether it began. */
 function holdSession(sessionId: string, gate: Promise<void>) {
   let held = false
@@ -903,14 +903,14 @@ describe('the Executor\'s parts', () => {
     expect(mandateInstructions({ strength: 'explicit' })).toBe('')
   })
   it('renders each kind of Input as its worker reads it, inline, and no reopen Input', () => {
-    const asked = { id: 'tr1', source: 'github', threads: [{ source: 'github', id: '42' }], actor: { source: 'github', id: 'alice' }, human: true,
-      at: '2026-09-01T00:00:00Z', text: 'Which page?', meta: {} } as Trigger
+    const asked = { id: 'tr1', source: 'github', threads: [{ source: 'github', id: 'acme/widgets:42' }], actor: { source: 'github', id: 'alice' }, human: true,
+      at: '2026-09-01T00:00:00Z', text: 'Which page?', meta: { repository: 'acme/widgets', number: 42 } } as Trigger
     const reply = { ...asked, id: 'tr2', text: 'The login page. '.repeat(50) }
     const card = triggerMessage(reply, { source_url: 'https://x' }, 'see the log', asked)
-    expect(card).toEqual({ trigger_id: 'tr2', from: 'alice', thread: 'github:42', at: '2026-09-01T00:00:00Z', text: expect.stringMatching(/^The login page\./),
+    expect(card).toEqual({ trigger_id: 'tr2', from: 'alice', thread: 'github:acme/widgets:42', at: '2026-09-01T00:00:00Z', text: expect.stringMatching(/^The login page\./),
       chars: reply.text.length, read: 'trigger/tr2', source_url: 'https://x', routing_note: 'see the log', replies_to: { trigger_id: 'tr1', preview: 'Which page?' } })
     expect(card.text).toHaveLength(601)
-    expect(triggerMessage(asked, {})).toEqual({ trigger_id: 'tr1', from: 'alice', thread: 'github:42', at: asked.at, text: 'Which page?' })
+    expect(triggerMessage(asked, {})).toEqual({ trigger_id: 'tr1', from: 'alice', thread: 'github:acme/widgets:42', at: asked.at, text: 'Which page?' })
     expect(JSON.parse(inputMessage({ id: 'i1', kind: 'trigger', triggerId: 'tr2', at: '' }, card)!)).toEqual(card)
     expect(JSON.parse(inputMessage({ id: 'i1', kind: 'trigger', triggerId: 'gone', at: '' })!)).toEqual({ trigger_id: 'gone', read: 'trigger/gone' })
     expect(inputMessage({ id: 'i2', kind: 'text', at: '', text: 'Please also update the docs' })).toBe('Please also update the docs')

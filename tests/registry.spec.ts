@@ -22,8 +22,7 @@ describe('Source registry', () => {
     const sources = new SourceRegistry(() => settings)
     sources.register(probe); sources.register(githubKind)
     expect(sources.instances()).toEqual([
-      { id: 'github', kind: 'github', enabled: true, config: { repository: '', cli: '', pollSeconds: 60, failuresBeforeError: 3,
-        observeIssues: false, observePulls: false, observeComments: false, observeCi: false }, installed: true },
+      { id: 'github', kind: 'github', enabled: false, config: {}, installed: true },
       { id: 'probe', kind: 'probe', enabled: false, config: { interval: 9 }, installed: true },
       { id: 'retired', kind: 'retired', enabled: true, config: { x: 1 }, installed: false },
     ])
@@ -96,10 +95,11 @@ describe('Source registry', () => {
     expect(board.all.github).toEqual({ state: 'ready', detail: 'again' })
   })
   it('finds what a search query names in each kind\'s terms', () => {
-    const sources = new SourceRegistry(() => SettingsSchema.parse({}))
+    const sources = new SourceRegistry(() => SettingsSchema.parse({ sources: { github: { config: { repositories: [{ repository: 'acme/widgets' }, { repository: 'acme/api' }] } } } }))
     sources.register(githubKind)
-    expect(sources.find('#12')).toEqual({ threads: ['github:12'], terms: [] })
-    expect(sources.find('https://github.com/acme/widgets/pull/7#issuecomment-3')).toEqual({ threads: ['github:7'], terms: [] })
+    expect(sources.find('#12')).toEqual({ threads: ['github:acme/widgets:12', 'github:acme/api:12'], terms: [] })
+    expect(sources.find('https://github.com/acme/widgets/pull/7#issuecomment-3')).toEqual({ threads: ['github:acme/widgets:7'], terms: [] })
+    expect(sources.find('https://github.com/acme/other/pull/7')).toEqual({ threads: [], terms: [] })
     expect(sources.find('login fails')).toEqual({ threads: [], terms: [] })
   })
   it('refuses a second registration of one kind and forgets a kind after its disposer runs', () => {
@@ -119,11 +119,11 @@ describe('Source registry', () => {
     expect(sources.policyPart('retired')).toBeUndefined()
   })
   it('allows a reply only on a Channel whose Source is installed and enabled', () => {
-    let settings = SettingsSchema.parse({ sources: { github: { enabled: false, config: {} } } })
+    let settings = SettingsSchema.parse({ sources: { github: { enabled: false, config: { repositories: [{ repository: 'acme/widgets' }] } } } })
     const sources = new SourceRegistry(() => settings)
     expect(sources.channelAllowed({ source: 'github', address: { number: '7' } })).toBe(false)
     sources.register(githubKind)
-    settings = SettingsSchema.parse({ sources: { github: { enabled: true, config: {} } } })
+    settings = SettingsSchema.parse({ sources: { github: { enabled: true, config: { repositories: [{ repository: 'acme/widgets' }] } } } })
     expect(sources.channelAllowed({ source: 'github', address: { number: '7' } })).toBe(true)
     // A kind that is not installed has no Channel.
     expect(sources.channelAllowed({ source: 'retired', address: {} })).toBe(false)

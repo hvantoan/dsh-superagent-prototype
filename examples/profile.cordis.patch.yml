@@ -7,6 +7,9 @@
 - id: vt-agents
   config:
     stateDir: <absolute path, for example /home/me/.dsh/state/vt-agents>
+# Save the GitHub Source through the panel or management API (docs/006-deployment.md), not here:
+# {"enabled": true, "config": {"repositories": [{"repository": "acme/widgets", "observeIssues": true}, {"repository": "acme/api", "observePulls": true}], "cli": "/home/me/.local/bin/gh-agent"}}
+# Each Project may name a githubRepository to receive that repository's Triggers; others use the default Project.
 # Remote access over a tailnet: run `tailscale serve --bg --https=8443 http://127.0.0.1:3082`,
 # then admit the tailnet authority and advertise its HTTPS URL so panel requests and QR login work.
 # - id: connection

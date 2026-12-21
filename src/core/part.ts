@@ -13,6 +13,8 @@ export interface EngineOptions {
   executor: Executor
   outbox: Outbox
   prepareTicket?: (ticket: Ticket, outcome: Extract<AssessmentOutcome, { kind: 'accept' }>) => Ticket
+  /** Chooses the Project for an accepted Trigger when the assessment names none. */
+  projectFor?: (trigger: Trigger | undefined) => string | undefined
   now?: () => string
   emit?: (event: DomainEvent) => void
 }

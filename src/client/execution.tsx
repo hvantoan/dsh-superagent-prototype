@@ -153,7 +153,7 @@ export function ExecutionSettings() {
   const edit = (next: Partial<typeof value>) => draft.edit({ ...value, ...next })
   const projectsDraft = useBlockDraft('projects', blocks.projects.value, blocks.projects.revision,
     value => value.map(project => ({ ...project, id: project.id.trim(), repoRoot: project.repoRoot.trim(),
-      executionRoot: project.executionRoot.trim() })))
+      executionRoot: project.executionRoot.trim(), githubRepository: project.githubRepository.trim() })))
   const projects = projectsDraft.value
   const editProjects = (next: Project[]) => projectsDraft.edit(next)
   const setProject = (index: number, next: Partial<Project>) => editProjects(projects.map((project,
@@ -161,7 +161,7 @@ export function ExecutionSettings() {
   const addProject = () => {
     let number = projects.length + 1
     while (projects.some(project => project.id === `project-${number}`)) number++
-    editProjects([...projects, { id: `project-${number}`, enabled: true, repoRoot: '', executionRoot: '', prepare: '', testCommand: '',
+    editProjects([...projects, { id: `project-${number}`, enabled: true, githubRepository: '', repoRoot: '', executionRoot: '', prepare: '', testCommand: '',
       ramP90Mb: 0, model: null }])
   }
   // Insert a registered variable into the focused project's prepare command, else the first project's, at its caret.
@@ -211,6 +211,11 @@ export function ExecutionSettings() {
             <Field label={t('projectId')} hint={t('projectIdHint')}>
               <Input className="dt-mono" required maxLength={LIMITS.taskName} spellCheck={false} value={project.id}
                 pattern="[a-z][a-z0-9-]*" onChange={event => setProject(index, { id: event.target.value })} />
+            </Field>
+            <Field label={t('projectGithubRepository')} hint={t('projectGithubRepositoryHint')}>
+              <Input className="dt-mono" value={project.githubRepository} placeholder={t('projectGithubRepositoryEmpty')}
+                pattern="([A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+)?" spellCheck={false}
+                onChange={event => setProject(index, { githubRepository: event.target.value })} />
             </Field>
             <Field label={t('projectRepoRoot')} hint={t('projectRepoRootHint')}>
               <Input className="dt-mono" value={project.repoRoot} placeholder={t('projectRepoRootEmpty')} pattern="/.*"
