@@ -139,9 +139,34 @@ function originOf(baseUrl) {
   }
 }
 
+function unwrapVolatile(value) {
+  return value && typeof value === 'object' && typeof value.get === 'function' ? value.get() : value
+}
+
+function strOr(value, fallback) {
+  const unwrapped = unwrapVolatile(value)
+  return typeof unwrapped === 'string' && unwrapped.length > 0 ? unwrapped : fallback
+}
+
+function strEmptyOr(value, fallback) {
+  const unwrapped = unwrapVolatile(value)
+  return typeof unwrapped === 'string' ? unwrapped : fallback
+}
+
+function boolOr(value, fallback) {
+  const unwrapped = unwrapVolatile(value)
+  return typeof unwrapped === 'boolean' ? unwrapped : fallback
+}
+
+function numOr(value, fallback) {
+  const unwrapped = unwrapVolatile(value)
+  return typeof unwrapped === 'number' && Number.isFinite(unwrapped) ? unwrapped : fallback
+}
+
 function resolveRawHostApiKey(rawConfig) {
+  const cfgKey = unwrapVolatile(rawConfig.proxyApiKey)
   return (
-    (typeof rawConfig.proxyApiKey === 'string' && rawConfig.proxyApiKey.trim()) ||
+    (typeof cfgKey === 'string' && cfgKey.trim()) ||
     (process.env.DSH_VOICE_API_KEY && process.env.DSH_VOICE_API_KEY.trim()) ||
     (process.env.NINEROUTER_API_KEY && process.env.NINEROUTER_API_KEY.trim()) ||
     ''
@@ -324,25 +349,28 @@ export async function apply(ctx, rawConfig = {}) {
   let persistedPrefs = null
   let saveQueue = Promise.resolve()
 
-  const getBaseConfig = () => ({
-    sttSource: rawConfig.sttSource || 'custom',
-    sttProviderId: rawConfig.sttProviderId || '',
-    proxyBaseUrl: rawConfig.proxyBaseUrl || DEFAULT_PROXY_BASE_URL,
-    proxyApiKey: rawConfig.proxyApiKey || '',
-    sttMode: rawConfig.sttMode || 'auto',
-    sttModel: rawConfig.sttModel || DEFAULT_STT_MODEL,
-    chatAudioModel: rawConfig.chatAudioModel || DEFAULT_CHAT_AUDIO_MODEL,
-    language: rawConfig.language || 'vi',
-    autoFix: rawConfig.autoFix ?? true,
-    sendContext: rawConfig.sendContext ?? true,
-    fixerProvider: rawConfig.fixerProvider || '',
-    fixerModel: rawConfig.fixerModel || DEFAULT_FIXER_MODEL,
-    fixerTimeoutMs: rawConfig.fixerTimeoutMs || DEFAULT_FIXER_TIMEOUT_MS,
-    maxAudioBytes: rawConfig.maxAudioBytes || DEFAULT_MAX_AUDIO_BYTES,
-    maxDurationSeconds: rawConfig.maxDurationSeconds || DEFAULT_MAX_DURATION_SECONDS,
-    glossary: Array.isArray(rawConfig.glossary) ? rawConfig.glossary : DEFAULT_GLOSSARY,
-    prefsPath: rawConfig.prefsPath || defaultPrefsPath(),
-  })
+  const getBaseConfig = () => {
+    const rawGlossary = unwrapVolatile(rawConfig.glossary)
+    return {
+      sttSource: strOr(rawConfig.sttSource, 'custom'),
+      sttProviderId: strEmptyOr(rawConfig.sttProviderId, ''),
+      proxyBaseUrl: strOr(rawConfig.proxyBaseUrl, DEFAULT_PROXY_BASE_URL),
+      proxyApiKey: strEmptyOr(rawConfig.proxyApiKey, ''),
+      sttMode: strOr(rawConfig.sttMode, 'auto'),
+      sttModel: strOr(rawConfig.sttModel, DEFAULT_STT_MODEL),
+      chatAudioModel: strOr(rawConfig.chatAudioModel, DEFAULT_CHAT_AUDIO_MODEL),
+      language: strOr(rawConfig.language, 'vi'),
+      autoFix: boolOr(rawConfig.autoFix, true),
+      sendContext: boolOr(rawConfig.sendContext, true),
+      fixerProvider: strEmptyOr(rawConfig.fixerProvider, ''),
+      fixerModel: strOr(rawConfig.fixerModel, DEFAULT_FIXER_MODEL),
+      fixerTimeoutMs: numOr(rawConfig.fixerTimeoutMs, DEFAULT_FIXER_TIMEOUT_MS),
+      maxAudioBytes: numOr(rawConfig.maxAudioBytes, DEFAULT_MAX_AUDIO_BYTES),
+      maxDurationSeconds: numOr(rawConfig.maxDurationSeconds, DEFAULT_MAX_DURATION_SECONDS),
+      glossary: Array.isArray(rawGlossary) ? rawGlossary : DEFAULT_GLOSSARY,
+      prefsPath: strOr(rawConfig.prefsPath, defaultPrefsPath()),
+    }
+  }
 
   const getEffectiveConfig = async () => {
     const base = getBaseConfig()
@@ -353,7 +381,7 @@ export async function apply(ctx, rawConfig = {}) {
   }
 
   const resolveSttConnection = async (effective, override = {}) => {
-    const trustedBase = rawConfig.proxyBaseUrl || DEFAULT_PROXY_BASE_URL
+    const trustedBase = strOr(rawConfig.proxyBaseUrl, DEFAULT_PROXY_BASE_URL)
     const hostKey = resolveRawHostApiKey(rawConfig)
     const source = override.sttSource !== undefined ? override.sttSource : effective.sttSource
     const providerId = override.sttProviderId !== undefined ? override.sttProviderId : effective.sttProviderId

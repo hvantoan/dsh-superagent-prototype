@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { apply } from './index.js'
+import { apply, Config } from './index.js'
 import { collectContextPacket, extractHotwords, formatSttPrompt } from './src/host/context.js'
 import { listDshFixerModels, listDshSttProviders, resolveDshProviderApiKey } from './src/host/dsh-providers.js'
 import { applyGuardrails, buildFixerMessages, fixTranscriptWithContext } from './src/host/fixer.js'
@@ -626,6 +626,65 @@ try {
       for (const cleanup of cleanups.reverse()) cleanup()
       await new Promise((resolve) => host.close(resolve))
       await new Promise((resolve) => sttServer.close(resolve))
+    }
+  }
+
+  // --- 9. Schemastery .volatile() config handle unwrapping regression test ---
+  {
+    const volatilePrefsPath = join(tmp, 'volatile-prefs.json')
+    const volatileCfg = Config({ prefsPath: volatilePrefsPath })
+    assert.equal(typeof volatileCfg.proxyBaseUrl, 'object')
+    assert.equal(typeof volatileCfg.proxyBaseUrl.get, 'function')
+
+    const routes = new Map()
+    const cleanups = []
+    const pluginCtx = {
+      webServer: {
+        register(def) {
+          routes.set(def.path, def)
+          return () => routes.delete(def.path)
+        },
+      },
+      effect(fn) {
+        const cleanup = fn()
+        if (typeof cleanup === 'function') cleanups.push(cleanup)
+      },
+    }
+    await apply(pluginCtx, volatileCfg)
+
+    const host = createServer((req, res) => {
+      const path = new URL(req.url || '/', 'http://localhost').pathname
+      const route = routes.get(path)
+      if (!route) { res.writeHead(404); res.end(); return }
+      route.handler(req, res, { principal: { kind: 'owner' } })
+    })
+    await new Promise((resolve) => host.listen(0, '127.0.0.1', resolve))
+    const hostUrl = `http://127.0.0.1:${host.address().port}`
+    try {
+      const getCfg = await fetch(`${hostUrl}/context-voice/config`)
+      assert.equal(getCfg.status, 200)
+      const json = await getCfg.json()
+      assert.equal(json.proxyBaseUrl, 'https://9router.henmio.com/v1')
+      assert.equal(json.sttSource, 'custom')
+      assert.equal(json.autoFix, true)
+      assert.equal(typeof json.maxDurationSeconds, 'number')
+      assert.equal(typeof json.sttModel, 'string')
+      assert.equal(typeof json.language, 'string')
+
+      const postCfg = await fetch(`${hostUrl}/context-voice/config`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ language: 'en' }),
+      })
+      assert.equal(postCfg.status, 200)
+      const updated = await postCfg.json()
+      assert.equal(updated.language, 'en')
+      assert.equal(updated.proxyBaseUrl, 'https://9router.henmio.com/v1')
+      const persisted = JSON.parse(await readFile(volatilePrefsPath, 'utf8'))
+      assert.equal(persisted.language, 'en')
+    } finally {
+      for (const cleanup of cleanups.reverse()) cleanup()
+      await new Promise((resolve) => host.close(resolve))
     }
   }
 

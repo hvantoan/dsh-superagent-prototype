@@ -1,5 +1,5 @@
 /** Settings tab shell routing between core groups, Prompts, Deployment, and plugin-registered sections. */
-import { useSyncExternalStore } from 'react'
+import { Component, useSyncExternalStore, type ReactNode } from 'react'
 import type { StateView } from './api.ts'
 import { DeploymentPage, type DeploymentForm } from './deployment.tsx'
 import { EvalSettings } from './eval.tsx'
@@ -16,6 +16,20 @@ const EMPTY_SECTIONS: readonly PluginSettingsSection[] = []
 
 function isCoreGroup(value: SettingsGroup): value is CoreSettingsGroup {
   return (SETTINGS_GROUPS as readonly string[]).includes(value)
+}
+
+/** Error boundary isolating crashes in plugin-registered settings tabs from the rest of the panel. */
+class PluginSettingsBoundary extends Component<{ children: ReactNode }, { error: Error | undefined }> {
+  override state: { error: Error | undefined } = { error: undefined }
+  static getDerivedStateFromError(error: Error): { error: Error } {
+    return { error }
+  }
+  override render(): ReactNode {
+    if (this.state.error) {
+      return <p className="dt-error" role="alert">{this.state.error.message}</p>
+    }
+    return this.props.children
+  }
 }
 
 export function SettingsPage({ group, query, state, deploymentForm, settingsRegistry }: {
@@ -36,7 +50,7 @@ export function SettingsPage({ group, query, state, deploymentForm, settingsRegi
   const heading = activePlugin ? resolveSectionLabel(activePlugin.label) : t(`settingsGroup.${activeGroup as CoreSettingsGroup}`)
 
   const content = (() => {
-    if (activePlugin) return activePlugin.render()
+    if (activePlugin) return <PluginSettingsBoundary key={activePlugin.id}>{activePlugin.render()}</PluginSettingsBoundary>
     switch (activeGroup as CoreSettingsGroup) {
       case 'source': return <SettingsProvider><SourceSettings {...query.source ? { focus: query.source } : {}} /></SettingsProvider>
       case 'eval': return <SettingsProvider><EvalSettings version={query.version} /></SettingsProvider>
