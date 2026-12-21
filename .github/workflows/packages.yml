@@ -1,0 +1,86 @@
+name: DSH packages
+
+# Checks, builds and packs every DSH package (the vt-agents bundle and each plugin in
+# plugins/) into the tarball DSH installs with `dsh plugin --profile <name> add <tgz>`.
+# Pushing a `v*` tag publishes those tarballs on a GitHub Release.
+
+on:
+  push:
+    branches: [main, dev]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build and pack
+        run: node scripts/pack-packages.mjs --out dist/packages
+
+      # Plugin bundles (client.js) are committed; a stale one would ship old code.
+      - name: Committed plugin builds are up to date
+        run: |
+          if ! git diff --exit-code -- plugins; then
+            echo "::error::Rebuild plugins (pnpm run build in each plugin) and commit the output."
+            exit 1
+          fi
+
+      # agent-browser-sidebar's check drives a real agent-browser, so it is not run here.
+      - name: Plugin self-checks
+        run: |
+          for dir in coastal-teal-theme context-voice-input single-user-auth; do
+            echo "::group::$dir"
+            (cd "plugins/$dir" && node check.mjs)
+            echo "::endgroup::"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-packages
+          path: dist/packages
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dsh-packages
+          path: dist/packages
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/packages/*.tgz dist/packages/packages.json \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

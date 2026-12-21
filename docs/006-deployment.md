@@ -62,6 +62,16 @@ The fourth command creates `~/.dsh/profiles/vt-agents` from the DeepSeek Harness
 
 Run the profile-creation command only for a new installation. If the profile already exists, that command replaces it and deletes its `cordis.patch.yml`, including machine configuration. Do not use it for upgrades.
 
+### Install from built packages
+
+CI (`.github/workflows/packages.yml`) builds every DSH package in this repository, the vt-agents bundle and each plugin under `plugins/`, into the tarball DSH installs. Each push and pull request uploads them as the `dsh-packages` workflow artifact; pushing a `v*` tag attaches them, with `packages.json` (name, version, sha256), to a GitHub Release. Install one without a checkout:
+
+```sh
+dsh plugin --profile vt-agents add https://github.com/<owner>/<repo>/releases/download/<tag>/vt-agents-<version>.tgz
+```
+
+`node scripts/pack-packages.mjs --out <dir>` produces the same tarballs locally. CI also fails when a committed plugin `client.js` is stale; rebuild the plugin and commit it.
+
 ## Machine configuration
 
 Copy [examples/profile.cordis.patch.yml](../examples/profile.cordis.patch.yml) to `~/.dsh/profiles/vt-agents/cordis.patch.yml`, replacing that file, and replace every `<placeholder>`. The `webserver` entry sets the panel's port.
