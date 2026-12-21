@@ -4,29 +4,58 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApiError, caller, usePoll } from '../src/client/api.ts'
 import { apply } from '../src/client/index.tsx'
-import { zh } from '../src/client/locales.ts'
+import { vi as viLocale } from '../src/client/locales.ts'
 import { SettingsSchema } from '../src/policy.ts'
 
 declare global { var IS_REACT_ACT_ENVIRONMENT: boolean }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 type Entry = { options: { name: string; id?: string; key?: string; order?: number; locale?: string; label?: () => string }; component: ComponentType<Record<string, unknown>> }
-const t = ((key: keyof typeof zh) => zh[key] ?? key) as never
-function fixture(listed: string[]) {
+const t = ((key: keyof typeof viLocale) => viLocale[key] ?? key) as never
+function fixture(listed: string[], options?: {
+  initialLocales?: { id: string; label: string; fallback?: string }[]
+  localePreference?: string
+  localeStatus?: 'loading' | 'ready'
+}) {
   const entries: Entry[] = []
-  const dictionaries: Record<string, unknown> = {}
+  const dictionaries: Record<string, Record<string, unknown>> = {}
+  const addedLanguages: { id: string; label: string; fallback: string }[] = []
+  const setLocale = vi.fn()
+  const listeners = new Set<() => void>()
+  let localeSnap = {
+    status: options?.localeStatus ?? 'ready',
+    value: options?.localePreference === undefined ? {} : { preference: options.localePreference },
+  }
+  const localeForm = {
+    getSnapshot: () => localeSnap,
+    subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } },
+  }
   const ctx = {
     slots: { inject: (_name: string, register: () => void) => register(), register: (options: Entry['options'], component: Entry['component']) => { entries.push({ options, component }); return () => {} } },
-    locale: { register: (ns: string, value: unknown) => { dictionaries[ns] = value; return () => {} }, bind: () => t },
+    locale: {
+      register: (ns: string, localeOrDicts: string | Record<string, unknown>, dict?: unknown) => {
+        if (typeof localeOrDicts === 'string') {
+          dictionaries[ns] ??= {}
+          dictionaries[ns]![localeOrDicts] = dict
+        } else {
+          dictionaries[ns] = localeOrDicts
+        }
+        return () => {}
+      },
+      bind: () => t,
+      getLocale: () => ({ locales: options?.initialLocales ?? [{ id: 'en', label: 'English' }] }),
+      addLanguage: (lang: { id: string; label: string; fallback: string }) => { addedLanguages.push(lang); return () => {} },
+      setLocale,
+    },
     effect: (effect: () => unknown) => { effect() },
     sessions: { list: { getSnapshot: () => ({ phase: 'ready', byId: Object.fromEntries(listed.map(id => [id, {}])) }) }, refresh: vi.fn(async () => {}) },
     uiWorkspace: { openSession: vi.fn() },
-    // Omit config form service so Deployment renders read-only.
-    get: () => undefined,
+    get: (name: string) => name === 'configForms' ? { get: (id: string) => id === 'locale' ? localeForm : undefined } : undefined,
   }
   apply(ctx as never)
   const entry = (name: string) => entries.find(item => item.options.name === name)!
-  return { ctx, entries, dictionaries, main: entry('main'), nav: entry('sidebar.panellist') }
+  const publishLocaleForm = (next: typeof localeSnap) => { localeSnap = next; for (const fn of listeners) fn() }
+  return { ctx, entries, dictionaries, addedLanguages, setLocale, publishLocaleForm, main: entry('main'), nav: entry('sidebar.panellist') }
 }
 async function render(entry: Entry, props: Record<string, unknown>) {
   const container = document.createElement('div'); document.body.append(container)
@@ -36,7 +65,7 @@ async function render(entry: Entry, props: Record<string, unknown>) {
   return { container, dispose: () => { act(() => { root.unmount() }); container.remove() } }
 }
 const openMaster = async (container: HTMLElement) => {
-  const button = [...container.querySelectorAll('button')].find(item => item.textContent === zh.openMaster)!
+  const button = [...container.querySelectorAll('button')].find(item => item.textContent === viLocale.openMaster)!
   await act(async () => { button.click() })
   for (let i = 0; i < 5; i++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
 }
@@ -50,13 +79,39 @@ const serve = () => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
 afterEach(() => { vi.unstubAllGlobals() })
 
 it('registers a localized main panel, sidebar entry and Plugin Manager row page, and no settings section', () => {
-  const { entries, dictionaries, main, nav } = fixture([])
+  const { entries, dictionaries, addedLanguages, setLocale, main, nav } = fixture([])
   expect(entries.map(entry => entry.options.name)).toEqual(['main', 'sidebar.panellist', 'plugins.row.config'])
   expect(entries[2]!.options).toMatchObject({ key: 'vt-agents#vt-agents', locale: 'vtAgents' })
-  expect(Object.keys(dictionaries)).toEqual(['vtAgents'])
+  expect(Object.keys(dictionaries)).toEqual(['vtAgents', 'settings.agentPreset'])
+  expect(Object.keys(dictionaries.vtAgents!)).toEqual(['vi', 'en'])
+  expect(Object.keys(dictionaries['settings.agentPreset']!)).toEqual(['vi'])
+  const presetVi = dictionaries['settings.agentPreset']!.vi as Record<string, string>
+  expect(presetVi).toMatchObject({
+    presetStandardName: 'Chế độ tiêu chuẩn',
+    presetChatName: 'Chế độ trò chuyện',
+    presetPtcName: 'Chế độ PTC',
+    presetMinimalName: 'Chế độ tối giản',
+    presetCordisName: 'Chế độ sáng tạo',
+  })
+  expect(presetVi.composerSeatLabel).toContain('{name}')
+  expect(presetVi.switchRefused).toContain('{name}')
+  expect(presetVi.switchRefused).toContain('{reason}')
+  expect(addedLanguages).toEqual([{ id: 'vi', label: 'Tiếng Việt', fallback: 'en' }])
+  expect(setLocale).toHaveBeenCalledExactlyOnceWith('vi')
   expect(main.options).toMatchObject({ key: 'vt-agents', locale: 'vtAgents' })
   expect(nav.options).toMatchObject({ id: 'vt-agents', order: 10, locale: 'vtAgents' })
   expect(nav.options.label?.()).toBe('Agents')
+})
+
+it('defaults to Vietnamese when locale preference is missing or legacy Chinese, and respects explicit English', () => {
+  const loading = fixture([], { localeStatus: 'loading' })
+  expect(loading.setLocale).not.toHaveBeenCalled()
+  loading.publishLocaleForm({ status: 'ready', value: { preference: 'zh' } })
+  expect(loading.setLocale).toHaveBeenCalledExactlyOnceWith('vi')
+
+  const alreadyVi = fixture([], { initialLocales: [{ id: 'vi', label: 'Tiếng Việt' }], localePreference: 'en' })
+  expect(alreadyVi.addedLanguages).toEqual([])
+  expect(alreadyVi.setLocale).not.toHaveBeenCalled()
 })
 
 it('opens a listed Session through the workspace from the main panel', async () => {
@@ -74,7 +129,7 @@ it('reports a Session missing from the catalog in the interface language', async
   const view = await render(main, { t })
   await openMaster(view.container)
   expect(ctx.uiWorkspace.openSession).not.toHaveBeenCalled()
-  expect(document.body.textContent).toContain(zh.sessionNotListed)
+  expect(document.body.textContent).toContain(viLocale.sessionNotListed)
   view.dispose()
 })
 

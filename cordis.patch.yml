@@ -17,10 +17,10 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: vt-agents-worker
-        name: vt-agents 执行器
-        description: vt-agents 的执行器 Session 专用，不供手动选择。前台命令超 5 秒转入后台，只含执行工作所需的工具。
+        name: vt-agents Bộ thực thi
+        description: Dành riêng cho Session thực thi của vt-agents, không dùng để chọn thủ công. Lệnh foreground quá 5 giây sẽ chuyển sang chạy nền, chỉ gồm các công cụ cần cho thực thi.
         order: 90
-        plugins: &vt-agents-worker-plugins
+        plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
@@ -114,15 +114,6 @@
             config:
               fetch: false
               searchTimeoutMs: 60000
-    # Sessions created before the rename still name these presets. Keep the same plugins under the old ids so they resume.
-    - id: dsh-superagent-worker-preset
-      name: '@deepseek-ai/dsh-agent-preset'
-      config:
-        id: dsh-superagent-worker
-        name: vt-agents 执行器（旧 Session）
-        description: 供改名前的执行器 Session 继续使用，不供手动选择。
-        order: 92
-        plugins: *vt-agents-worker-plugins
     # The agent preset of the main Session (ROUTER_PRESET in src/app/sessions.ts). The worker's 5-second shell and job waits, so a command or a wait does not hold back the next candidates, and
     # only what the main Session uses: no subagents, web, file search or writes, todo list, questions to a person, presenting,
     # plan mode, plugin manager, scheduling, goals or workflows. No persona: the main Session's prompt is complete, so it has
@@ -131,10 +122,10 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: vt-agents-router
-        name: vt-agents 主 Session
-        description: vt-agents 的主 Session 专用，不供手动选择。前台命令和任务等待超 5 秒转入后台，只含路由所需的工具。
+        name: vt-agents Session chính
+        description: Dành riêng cho Session chính của vt-agents, không dùng để chọn thủ công. Lệnh foreground và chờ tác vụ quá 5 giây sẽ chuyển sang chạy nền, chỉ gồm các công cụ cần cho điều phối.
         order: 91
-        plugins: &vt-agents-router-plugins
+        plugins:
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -196,12 +187,3 @@
                   thresholdChars: 8192
                   headChars: 4096
                   tailChars: 1024
-    # Sessions created before the rename still name this preset; keep the same plugins under its old id.
-    - id: dsh-superagent-router-preset
-      name: '@deepseek-ai/dsh-agent-preset'
-      config:
-        id: dsh-superagent-router
-        name: vt-agents 主 Session（旧 Session）
-        description: 供改名前的主 Session 继续使用，不供手动选择。
-        order: 93
-        plugins: *vt-agents-router-plugins

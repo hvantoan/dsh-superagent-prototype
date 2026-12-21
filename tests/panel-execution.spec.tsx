@@ -2,94 +2,94 @@
 // The Execution status, a Ticket, and the Execution settings.
 import { act } from 'react'
 import { expect, it } from 'vitest'
-import { en, zh } from '../src/client/locales.ts'
+import { en, vi } from '../src/client/locales.ts'
 import { usePanel, mount, remount, all, find, tab, click, type, text, field, at } from './fixtures/panel.tsx'
 import { MEMBER, server, ticketSummary, threadSummary } from './fixtures/panel-server.ts'
 
 usePanel()
 it('lists Tickets under Execution by who they wait on, with the Executor state and its pause as an action', async () => {
-  server.tickets.open = [ticketSummary(), ticketSummary({ id: 't2', title: '执行中的工单', threads: [{ key: 'github:7',
-    source: 'github', title: '#7 x', facts: { number: { value: '#7' }, autoMerge: { label: { zh: '自动合并', en: 'Auto-merge' },
-      value: { zh: '已开启', en: 'on' } } } }] })]
+  server.tickets.open = [ticketSummary(), ticketSummary({ id: 't2', title: 'Phiếu đang thực thi', threads: [{ key: 'github:7',
+    source: 'github', title: '#7 x', facts: { number: { value: '#7' }, autoMerge: { label: { vi: 'Tự động gộp', en: 'Auto-merge' },
+      value: { vi: 'đang bật', en: 'on' } } } }] })]
   await mount()
-  await click(zh['tab.execution'])
-  expect(document.querySelector('.dt-status-title')?.textContent).toBe(zh.statusTitle)
+  await click(vi['tab.execution'])
+  expect(document.querySelector('.dt-status-title')?.textContent).toBe(vi.statusTitle)
   expect(server.requests.some(request => request.path === 'tickets?state=open&limit=20')).toBe(true)
-  expect(text()).toContain(zh.executorRunning)
-  expect(all('.dt-chip').map(chip => chip.textContent)).toContain('GitHub#7自动合并已开启')
-  await click(zh.idleLabel)
+  expect(text()).toContain(vi.executorRunning)
+  expect(all('.dt-chip').map(chip => chip.textContent)).toContain('GitHub#7Tự động gộpđang bật')
+  await click(vi.idleLabel)
   expect(server.requests.some(request => request.path === 'tickets?state=idle&limit=20')).toBe(true)
-  expect(text()).toContain('执行器结束了当前回合')
-  await click(zh['ticket.ended'])
-  expect(text()).toContain('旧工单')
-  expect(text()).toContain(zh['outcome.stopped'])
-  expect(all('.dt-status-line .dt-lv').map(item => item.textContent)).toEqual(['执行中 2 / 3', '排队 0'])
+  expect(text()).toContain('Bộ thực thi đã kết thúc lượt hiện tại')
+  await click(vi['ticketFilter.ended'])
+  expect(text()).toContain('Phiếu cũ')
+  expect(text()).toContain(vi['outcome.stopped'])
+  expect(all('.dt-status-line .dt-lv').map(item => item.textContent)).toEqual([`${vi.executingLabel} 2 / 3`, `${vi.queuedLabel} 0`])
   // The pause is its own action: an Execution settings draft started before it still saves.
-  await click(find(zh['tab.settings'], '.dt-status-head button'))
-  expect(tab(zh['tab.settings']).getAttribute('aria-selected')).toBe('true')
-  expect(document.querySelector('.dt-settings-link[aria-current="page"]')?.textContent).toBe(zh['promptPart.runtime/work'])
-  await type(field<HTMLInputElement>(zh.maxWorkers), '4')
-  await click(tab(zh['tab.execution']))
-  await click(zh.pauseProcessing)
-  await click(zh.confirm)
+  await click(find(vi['tab.settings'], '.dt-status-head button'))
+  expect(tab(vi['tab.settings']).getAttribute('aria-selected')).toBe('true')
+  expect(document.querySelector('.dt-settings-link[aria-current="page"]')?.textContent).toBe(vi['promptPart.runtime/work'])
+  await type(field<HTMLInputElement>(vi.maxWorkers), '4')
+  await click(tab(vi['tab.execution']))
+  await click(vi.pauseProcessing)
+  await click(vi.confirm)
   expect(server.requests.find(request => request.path === 'executor/pause')).toMatchObject({ method: 'POST', body: { paused: true } })
-  expect(text()).toContain(zh.processingPaused)
-  expect(find(zh.resumeProcessing).textContent).toBe(zh.resumeProcessing)
-  await click(tab(zh['tab.settings']))
-  await click(zh.save)
+  expect(text()).toContain(vi.processingPaused)
+  expect(find(vi.resumeProcessing).textContent).toBe(vi.resumeProcessing)
+  await click(tab(vi['tab.settings']))
+  await click(vi.save)
   expect(server.settings).toMatchObject({ paused: true, executor: { maxWorkers: 4 } })
 })
 
 it('creates a task from the Execution page and shows its Ticket', async () => {
   await mount()
-  await click(zh['tab.execution'])
-  await click(zh.newTask)
-  await type(field<HTMLInputElement>(zh.taskTitle), 'Fix login')
-  await type(field<HTMLTextAreaElement>(zh.taskBrief), 'Make the login button work')
-  await click(zh.createTask)
+  await click(vi['tab.execution'])
+  await click(vi.newTask)
+  await type(field<HTMLInputElement>(vi.taskTitle), 'Fix login')
+  await type(field<HTMLTextAreaElement>(vi.taskBrief), 'Make the login button work')
+  await click(vi.createTask)
   expect(server.requests.find(request => request.path === 'tickets' && request.method === 'POST'))
     .toMatchObject({ body: { title: 'Fix login', brief: 'Make the login button work' } })
-  expect(document.querySelector('.dt-page-title h2')?.textContent).toBe('修复回归')
+  expect(document.querySelector('.dt-page-title h2')?.textContent).toBe('Sửa lỗi hồi quy')
 })
 
 it('stops an open Ticket from its page after confirmation', async () => {
   await mount()
-  await click('修复回归')
-  await click(zh.stop)
+  await click('Sửa lỗi hồi quy')
+  await click(vi.stop)
   expect(server.requests.some(request => request.path.endsWith('/stop'))).toBe(false)
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('停止“修复回归”')
-  await click(zh.confirm)
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Dừng "Sửa lỗi hồi quy"')
+  await click(vi.confirm)
   expect(server.requests.some(request => request.path === 'tickets/t1/stop' && request.method === 'POST')).toBe(true)
 })
 
 it('shows a Ticket with its stage, its Mandate details with the Trigger and Decision behind it, its Threads, and the rest behind disclosures', async () => {
   await mount()
-  await click(all('.dt-open').find(button => button.textContent === '修复回归')!)
-  expect(document.querySelector('.dt-page-title h2')?.textContent).toBe('修复回归')
+  await click(all('.dt-open').find(button => button.textContent === 'Sửa lỗi hồi quy')!)
+  expect(document.querySelector('.dt-page-title h2')?.textContent).toBe('Sửa lỗi hồi quy')
   // Progress is in the Channels and the Session, so the page has no report section.
-  expect(all('.dt-section-title').map(title => title.querySelector('.dt-section-name')?.textContent)).toEqual(['授权详情', '未送达的输入', '订阅的线程'])
-  expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(zh.executingLabel)
+  expect(all('.dt-section-title').map(title => title.querySelector('.dt-section-name')?.textContent)).toEqual([vi.mandateDetails, vi.undeliveredInputs, vi.subscribedThreads])
+  expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(vi.executingLabel)
   expect(document.querySelector('.dt-status-line .dt-stage .dt-spinner')).not.toBeNull()
   // A Thread this Ticket follows reads as subscribed on its page, though no other Ticket follows it.
-  expect(all('.dt-list .dt-ticket .dt-stage').map(stage => stage.textContent)).toContain(zh.threadSubscribed)
-  expect(all('.dt-list .dt-ticket .dt-stage').map(stage => stage.textContent)).not.toContain(zh.threadUnsubscribed)
-  expect(all('.dt-status-line .dt-lv').map(item => item.textContent)).toEqual(['授权 明确', '发起 GitHub · Alice', expect.stringMatching(/^更新 /)])
-  for (const expected of ['修复登录页回归', '点名方式@ 智能体', '名单里的人明确请求，由主 Session 接单', '未送达：等待派工运行',
-    'Alice：顺便改标题']) expect(text()).toContain(expected)
+  expect(all('.dt-list .dt-ticket .dt-stage').map(stage => stage.textContent)).toContain(vi.threadSubscribed)
+  expect(all('.dt-list .dt-ticket .dt-stage').map(stage => stage.textContent)).not.toContain(vi.threadUnsubscribed)
+  expect(all('.dt-status-line .dt-lv').map(item => item.textContent)).toEqual([`${vi.ticketMandateLabel} ${vi['strength.explicit']}`, `${vi.ticketActorLabel} GitHub · Alice`, expect.stringMatching(/^Cập nhật /)])
+  for (const expected of ['Sửa lỗi hồi quy trang đăng nhập', `${vi['basis.addressed']}@ agent`, vi['reason.explicitRouted'], vi.inputWaitingHint,
+    'Alice: Tiện thể sửa tiêu đề']) expect(text()).toContain(expected)
   expect(all('.dt-chip').map(chip => chip.textContent)).toContain('GitHub#42')
-  await click(zh['term.channel'])
+  await click(vi['term.channel'])
   expect(all('.dt-disclosure-body a').map(link => [link.textContent, link.getAttribute('href')])).toEqual([['GitHub #42', 'https://github.com/acme/widgets/issues/42']])
-  await click(zh['term.environment'])
+  await click(vi['term.environment'])
   expect(all('.dt-disclosure-body .dt-table tr').map(row => row.textContent)).toEqual(['VT_AGENTS_DIR/w/t1',
     'VT_AGENTS_GITHUB_NUMBER—'])
   await click(document.querySelector<HTMLElement>('.dt-trigger-link')!)
-  expect(tab(zh['tab.trigger']).getAttribute('aria-selected')).toBe('true')
+  expect(tab(vi['tab.trigger']).getAttribute('aria-selected')).toBe('true')
 })
 
 it('reports a missing Ticket instead of rendering an empty page', async () => {
   at({ page: 'execution', id: 'missing' })
   await mount()
-  expect(document.querySelector('.dt-hint')?.textContent).toBe(zh.ticketNotFound)
+  expect(document.querySelector('.dt-hint')?.textContent).toBe(vi.ticketNotFound)
 })
 
 it('links a question to its Channel, folds consecutive automated messages among Inputs, and shows field explanations in a hover tooltip',
@@ -98,23 +98,23 @@ it('links a question to its Channel, folds consecutive automated messages among 
     trigger: { id: `c${id}`, actor: { source: 'github', id: '' }, human: false,
       preview: `CI of PR #42 at abc1234: 10 checks, ${failed} failed, 0 running.`, thread: 'github:42' } })
   const t1 = server.ticketDetails.t1!
-  server.ticketDetails.t1 = { ...t1, stage: 'person', action: 'answer', attention: { id: 'q1', question: '需要确认按钮颜色' }, inputs: [ci('i3',
+  server.ticketDetails.t1 = { ...t1, stage: 'person', action: 'answer', attention: { id: 'q1', question: 'Cần xác nhận màu nút' }, inputs: [ci('i3',
     '2026-09-22T00:06:00Z', 1), ci('i2', '2026-09-22T00:05:00Z', 0)] }
   await mount()
-  await click(all('.dt-open').find(button => button.textContent === '修复回归')!)
-  expect(all('.dt-banner a').map(link => [link.textContent, link.getAttribute('href')])).toEqual([['去GitHub回答',
+  await click(all('.dt-open').find(button => button.textContent === 'Sửa lỗi hồi quy')!)
+  expect(all('.dt-banner a').map(link => [link.textContent, link.getAttribute('href')])).toEqual([['Trả lời trên GitHub',
     'https://github.com/acme/widgets/issues/42']])
-  await click('已送达的输入 · 2')
-  expect(all('.dt-disclosure-body .dt-row-title').map(title => title.textContent)).toEqual(['自动通知：CI of PR #42 at abc1234: 10 checks, 1 failed, 0 running.'])
-  await click('同一发送者之前还有 1 条自动消息')
+  await click(vi.deliveredInputs.replace('{count}', '2'))
+  expect(all('.dt-disclosure-body .dt-row-title').map(title => title.textContent)).toEqual([`${vi.automatedNotice}: CI of PR #42 at abc1234: 10 checks, 1 failed, 0 running.`])
+  await click(vi.automatedEarlier.replace('{count}', '1'))
   expect(text()).toContain('CI of PR #42 at abc1234: 10 checks, 0 failed, 0 running.')
-  await click(zh['tab.eval'])
-  await click(find(zh['tab.settings'], '.dt-status-head button'))
-  expect(text()).not.toContain('到期后记为未完成')
-  const tip = field(zh.evalTimeout).closest('.dt-field')!.querySelector<HTMLElement>('.dt-info')!
+  await click(vi['tab.eval'])
+  await click(find(vi['tab.settings'], '.dt-status-head button'))
+  expect(text()).not.toContain('Khi hết giờ, lượt Đánh giá được ghi là chưa hoàn tất')
+  const tip = field(vi.evalTimeout).closest('.dt-field')!.querySelector<HTMLElement>('.dt-info')!
   await act(async () => { tip.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
-  expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('到期后记为未完成')
-  expect(tip.closest('.dt-field')!.textContent).not.toContain('到期后记为未完成')
+  expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Khi hết giờ, lượt Đánh giá được ghi là chưa hoàn tất')
+  expect(tip.closest('.dt-field')!.textContent).not.toContain('Khi hết giờ, lượt Đánh giá được ghi là chưa hoàn tất')
   await act(async () => { tip.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
   expect(document.querySelector('[role="tooltip"]')).toBeNull()
 })
@@ -125,17 +125,17 @@ it('offers a Ticket awaiting review its review place and Session in the page hea
     { ...threadSummary({ key: 'github:42', source: 'github', title: '#42 Fix login' }), url: 'https://github.com/acme/widgets/pull/42' }] }
   at({ page: 'execution', id: 't1' })
   await mount()
-  expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(zh['stage.review'])
-  expect(all('.dt-page-head a').map(link => [link.textContent, link.getAttribute('href')])).toEqual([['打开 GitHub 原文',
+  expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(vi['stage.review'])
+  expect(all('.dt-page-head a').map(link => [link.textContent, link.getAttribute('href')])).toEqual([[vi.openThread.replace('{source}', 'GitHub'),
     'https://github.com/acme/widgets/pull/42']])
 })
 
 it('keeps what a person types in the Execution settings, converting it once on save', async () => {
   await mount()
-  await click(zh['tab.execution'])
-  await click(find(zh['tab.settings'], '.dt-status-head button'))
-  const blocked = () => field<HTMLInputElement>(zh.blockedCommands), root = () => field<HTMLInputElement>(zh.projectExecutionRoot),
-    workers = () => field<HTMLInputElement>(zh.maxWorkers)
+  await click(vi['tab.execution'])
+  await click(find(vi['tab.settings'], '.dt-status-head button'))
+  const blocked = () => field<HTMLInputElement>(vi.blockedCommands), root = () => field<HTMLInputElement>(vi.projectExecutionRoot),
+    workers = () => field<HTMLInputElement>(vi.maxWorkers)
   // A separator typed before the next command, a space inside a path and a cleared number stay as typed.
   await type(blocked(), 'gh-personal ')
   expect(blocked().value).toBe('gh-personal ')
@@ -145,8 +145,8 @@ it('keeps what a person types in the Execution settings, converting it once on s
   await type(workers(), '')
   expect(workers().value).toBe('')
   await type(workers(), '2')
-  await click(zh.save)
-  await click(zh.save)
+  await click(vi.save)
+  await click(vi.save)
   expect(server.requests.find(request => request.path === 'settings/executor')?.body)
     .toMatchObject({ value: { blockedCommands: ['gh-personal', 'gh-other'], maxWorkers: 2 } })
   expect(server.requests.find(request => request.path === 'settings/projects')?.body)
@@ -160,11 +160,11 @@ it('says why an Input was not delivered on its Ticket\'s page, in either languag
   server.ticketDetails.t1 = { ...t1, stage: 'person', action: 'delivery', deliveryError: 'github: comment failed' }
   at({ page: 'execution', id: 't1' })
   await mount()
-  expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(zh['stage.delivery'])
-  expect(document.querySelector('.dt-banner.dt-danger')?.textContent).toBe(`${zh.deliveryFailedPrefix}github: comment failed`)
-  expect(text()).toContain(zh.inputRetryHint)
-  expect(text()).not.toContain(zh.inputWaitingHint)
-  expect(document.querySelector('.dt-status-line')?.textContent).toMatch(/9月\d+日/)
+  expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(vi['stage.delivery'])
+  expect(document.querySelector('.dt-banner.dt-danger')?.textContent).toBe(`${vi.deliveryFailedPrefix}github: comment failed`)
+  expect(text()).toContain(vi.inputRetryHint)
+  expect(text()).not.toContain(vi.inputWaitingHint)
+  expect(document.querySelector('.dt-status-line')?.textContent).toMatch(/\d+ thg 9/)
   await remount(en)
   expect(document.querySelector('.dt-status-line')?.textContent).toMatch(/Sep \d+/)
   expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(en['stage.delivery'])
@@ -175,35 +175,35 @@ it('says why an Input was not delivered on its Ticket\'s page, in either languag
 it('tells a Ticket or Thread that does not exist from a vt-agents that is not answering', async () => {
   at({ page: 'execution', id: 't9' })
   await mount()
-  expect(text()).toContain(zh.ticketNotFound)
+  expect(text()).toContain(vi.ticketNotFound)
   // While vt-agents restarts, DSH's web server answers every route with an empty 404.
   at({ page: 'execution', id: 't1' })
   server.down = true
   await remount()
-  expect(text()).not.toContain(zh.ticketNotFound)
-  expect(text()).toContain(zh.hostNotRunning)
+  expect(text()).not.toContain(vi.ticketNotFound)
+  expect(text()).toContain(vi.hostNotRunning)
   at({ page: 'trigger', id: 'github:42' })
   await remount()
-  expect(text()).not.toContain(zh.threadNotFound)
-  expect(text()).toContain(zh.hostNotRunning)
+  expect(text()).not.toContain(vi.threadNotFound)
+  expect(text()).toContain(vi.hostNotRunning)
 })
 
 it('gives a Ticket a bot\'s message started its basis, marks a Thread it follows for context, and an Input it handed back', async () => {
   const t1 = server.ticketDetails.t1!
-  server.ticketDetails.t1 = { ...t1, mandate: { ...t1.mandate, strength: 'inferred', basis: { via: 'bot', sender: '评审机器人',
+  server.ticketDetails.t1 = { ...t1, mandate: { ...t1.mandate, strength: 'inferred', basis: { via: 'bot', sender: 'review-bot',
     observation: { mode: 'auto' } } },
-  basis: { facts: [{ name: 'sender', value: '评审机器人' }, { name: 'bot' }, { name: 'mode', value: 'auto' }], legacy: false },
-  threads: [threadSummary(), { ...threadSummary({ key: 'github:7', title: '#7 相关 Issue' }), context: true }],
+  basis: { facts: [{ name: 'sender', value: 'review-bot' }, { name: 'bot' }, { name: 'mode', value: 'auto' }], legacy: false },
+  threads: [threadSummary(), { ...threadSummary({ key: 'github:7', title: '#7 Related Issue' }), context: true }],
   inputs: [{ id: 'i1', kind: 'trigger', triggerId: 'e2', at: '2026-09-22T00:03:00Z', delivered: true, trigger: { id: 'e2',
-    actor: { source: 'github', id: MEMBER, name: { zh: 'Alice', en: 'Alice' } }, human: true, preview: '顺便加一个页面',
+    actor: { source: 'github', id: MEMBER, name: { vi: 'Alice', en: 'Alice' } }, human: true, preview: 'Tiện thể thêm một trang',
     thread: 'github:42', handback: { reason: 'Asks for a new page', at: '2026-09-22T00:05:00Z' } } }] }
   at({ page: 'execution', id: 't1' })
   await mount()
   const facts = () => all('.dt-kv > div').map(row => [row.querySelector('dt')?.textContent, row.querySelector('dd')?.textContent])
-  expect(facts()).toEqual(expect.arrayContaining([[zh['basis.sender'], '评审机器人'], [zh['basis.bot'], zh.yes], [zh['basis.mode'], zh['mode.auto']]]))
-  expect(all('.dt-list .dt-ticket').map(row => row.querySelector('.dt-tag')?.textContent)).toEqual([undefined, zh.contextOnly])
-  await click(zh.deliveredInputs.replace('{count}', '1'))
-  expect(text()).toContain('已交回评估：Asks for a new page')
+  expect(facts()).toEqual(expect.arrayContaining([[vi['basis.sender'], 'review-bot'], [vi['basis.bot'], vi.yes], [vi['basis.mode'], vi['mode.auto']]]))
+  expect(all('.dt-list .dt-ticket').map(row => row.querySelector('.dt-tag')?.textContent)).toEqual([undefined, vi.contextOnly])
+  await click(vi.deliveredInputs.replace('{count}', '1'))
+  expect(text()).toContain('Đã chuyển trả để đánh giá: Asks for a new page')
   await remount(en)
   expect(facts()).toEqual(expect.arrayContaining([[en['basis.bot'], en.yes]]))
   expect(all('.dt-list .dt-ticket').map(row => row.querySelector('.dt-tag')?.textContent)).toEqual([undefined, en.contextOnly])
@@ -212,29 +212,29 @@ it('gives a Ticket a bot\'s message started its basis, marks a Thread it follows
 })
 
 it('words an ended Ticket by its outcome, on its row and its page, with a person\'s reason after it', async () => {
-  const fields = { id: 't3', title: '已合并的工单', state: 'ended' as const, actions: { retry: false, stop: false },
+  const fields = { id: 't3', title: 'Phiếu đã gộp', state: 'ended' as const, actions: { retry: false, stop: false },
     ended: { at: '2026-09-21T00:00:00Z', by: 'executor' as const, outcome: 'merged' as const } }
   server.tickets.ended = [ticketSummary(fields, { stage: 'ended' }), ...server.tickets.ended]
   server.ticketDetails.t3 = { ...server.ticketDetails.t1!, ...fields, stage: 'ended' }
   await mount()
-  await click(zh['tab.execution'])
-  await click(zh['ticket.ended'])
-  expect(all('.dt-ticket-stage').map(stage => stage.textContent)).toEqual([zh['outcome.merged'], zh['outcome.stopped']])
-  await click('已合并的工单')
-  expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(zh['outcome.merged'])
-  expect(text()).toContain(zh['outcome.merged'])
-  expect(text()).not.toContain('执行器结束')
+  await click(vi['tab.execution'])
+  await click(vi['ticketFilter.ended'])
+  expect(all('.dt-ticket-stage').map(stage => stage.textContent)).toEqual([vi['outcome.merged'], vi['outcome.stopped']])
+  await click('Phiếu đã gộp')
+  expect(document.querySelector('.dt-status-line .dt-stage')?.textContent).toBe(vi['outcome.merged'])
+  expect(text()).toContain(vi['outcome.merged'])
+  expect(text()).not.toContain('Bộ thực thi kết thúc')
   server.ticketDetails.t3 = { ...server.ticketDetails.t3, ended: { at: '2026-09-21T00:00:00Z', by: 'human', outcome: 'stopped',
-    reason: '不需要了' } }
+    reason: 'Không cần nữa' } }
   await remount(en)
-  expect(all('.dt-hint').map(hint => hint.textContent).find(line => line?.includes(en['outcome.stopped']))).toMatch(/Stopped by a person: 不需要了$/)
+  expect(all('.dt-hint').map(hint => hint.textContent).find(line => line?.includes(en['outcome.stopped']))).toMatch(/Stopped by a person: Không cần nữa$/)
 })
 
 it('sends one stop for a double click on Confirm', async () => {
   at({ page: 'execution', id: 't1' })
   await mount()
-  await click(zh.stop)
-  const confirm = find(zh.confirm)
+  await click(vi.stop)
+  const confirm = find(vi.confirm)
   await act(async () => { confirm.click(); confirm.click() })
   expect(server.requests.filter(request => request.path === 'tickets/t1/stop')).toHaveLength(1)
 })

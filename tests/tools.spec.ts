@@ -27,8 +27,8 @@ const event = (id: string, text: string, overrides: Partial<Trigger> & { thread?
 }
 
 it('reads the lists, a ticket, a decision, the settings, the prompts and the models as resources', async () => {
-  const { ticket, trigger } = await h.acceptedTicket(event('1', '修一下回归'))
-  await h.acceptedTicket(event('2', '再修一个'))
+  const { ticket, trigger } = await h.acceptedTicket(event('1', 'Fix regression'))
+  await h.acceptedTicket(event('2', 'Fix one more'))
   const tickets = await read('tickets', { limit: 1 })
   expect(tickets).toEqual({ items: [expect.objectContaining({ ticket_id: expect.any(String), state: 'working' })], next_offset: 1 })
   expect(await read('tickets', { offset: 1 })).toMatchObject({ items: [expect.objectContaining({ ticket_id: ticket.id })], next_offset: null })
@@ -102,7 +102,7 @@ it('saves with the prompt save tool an override without its base, refuses a part
 })
 
 it('keeps the main Session\'s resources from an Executor Session, which lists only its own', async () => {
-  const { ticket, sessionId } = await h.acceptedTicket(event('1', '修一下回归'))
+  const { ticket, sessionId } = await h.acceptedTicket(event('1', 'Fix regression'))
   for (const resource of ['tickets', 'triggers', 'threads', 'decisions', 'settings', 'prompts', 'models']) {
     await expect(h.runTool(sessionId, 'orchestrator_read', { resource })).rejects.toThrow('belongs to the main Session')
   }
@@ -115,11 +115,11 @@ it('keeps the main Session\'s resources from an Executor Session, which lists on
 })
 
 it('answers every routing tool in one shape: the decision it recorded, why, and the ticket card', async () => {
-  const { ticket, sessionId } = await h.acceptedTicket(event('1', '修一下回归'))
+  const { ticket, sessionId } = await h.acceptedTicket(event('1', 'Fix regression'))
   const card = expect.objectContaining({ ticket_id: ticket.id })
   const run = (name: string, args: unknown) => h.runTool(h.runtime.masterId, name, args)
   const route = async (item: Record<string, unknown>) => ((await run('orchestrator_route', { decisions: [item] })).results as unknown[])[0]
-  const other = event('3', '顺便看看这个', { thread: '3' })
+  const other = event('3', 'Also take a look at this', { thread: '3' })
   h.runtime.receive(other); await h.runtime.idle()
   expect(await route({ kind: 'attach', ticket_id: ticket.id, trigger_id: other.id })).toEqual({ trigger_id: other.id, kind: 'attach',
     reason: expect.any(String), ticket: card })
@@ -127,14 +127,14 @@ it('answers every routing tool in one shape: the decision it recorded, why, and 
   expect(status).toEqual({ reason: 'The worker is not waiting; nothing was sent', ticket: card })
   await h.runTool(sessionId, 'orchestrator_report', { state: 'failed', summary: 'The build broke.' })
   expect(await run('orchestrator_ticket_retry', { ticket_id: ticket.id })).toEqual({ reason: 'Started a new assignment', ticket: card })
-  const chatter = event('4', '谢谢', { thread: '4' })
+  const chatter = event('4', 'Thanks', { thread: '4' })
   h.runtime.receive(chatter); await h.runtime.idle()
   expect(await route({ kind: 'ignore', trigger_id: chatter.id, reason: 'thanks' })).toEqual({ trigger_id: chatter.id, kind: 'ignore', decision: 'ignore',
     reason: 'thanks' })
   // A stop needs the person's stop message, which the gate judges; the ticket keeps the reason given.
   await expect(run('orchestrator_route', { decisions: [{ kind: 'stop', ticket_id: ticket.id, reason: 'Not needed after all' }] })).rejects.toThrow()
   expect(h.runtime.store.tickets.get(ticket.id)!.ended).toBeUndefined()
-  const request = event('5', '不用修了', { thread: '5' })
+  const request = event('5', 'No need to fix', { thread: '5' })
   h.runtime.receive(request); await h.runtime.idle()
   const stopped = await route({ kind: 'stop', ticket_id: ticket.id, trigger_id: request.id, reason: 'Not needed after all' }) as { ticket: { state: string } }
   const ended = expect.objectContaining({ by: 'human', reason: 'Not needed after all' })
@@ -144,8 +144,8 @@ it('answers every routing tool in one shape: the decision it recorded, why, and 
 })
 
 it('routes several triggers in one call, in order, and answers a refused or failed item without undoing the others', async () => {
-  const { ticket } = await h.acceptedTicket(event('1', '修一下回归'))
-  const thanks = event('2', '谢谢'), request = event('3', '另一个问题'), other = event('4', '顺便看看这个'), more = event('6', '还有这个')
+  const { ticket } = await h.acceptedTicket(event('1', 'Fix regression'))
+  const thanks = event('2', 'Thanks'), request = event('3', 'Another issue'), other = event('4', 'Also take a look at this'), more = event('6', 'And this too')
   for (const trigger of [thanks, request, other, more]) h.runtime.receive(trigger)
   await h.runtime.idle()
   // One attach fails unexpectedly, as a busy database would.
@@ -158,7 +158,7 @@ it('routes several triggers in one call, in order, and answers a refused or fail
     { kind: 'ignore', trigger_id: thanks.id, reason: 'Thanks only.' },
     // A stop without its ticket is refused, alone.
     { kind: 'stop', trigger_id: request.id },
-    { kind: 'accept', trigger_id: request.id, title: 'Other', worktree_name: 'fix-other', acknowledgement: '收到。' },
+    { kind: 'accept', trigger_id: request.id, title: 'Other', worktree_name: 'fix-other', acknowledgement: 'Got it.' },
     { kind: 'attach', trigger_id: other.id, ticket_id: 'no-such-ticket' },
     { kind: 'attach', trigger_id: more.id, ticket_id: ticket.id },
   ] }) as { results: Record<string, unknown>[] }
@@ -174,11 +174,11 @@ it('routes several triggers in one call, in order, and answers a refused or fail
 })
 
 it('refuses alone an item that lacks a field its kind needs or breaks a field\'s limit, naming the field, and ignores unused fields', async () => {
-  const triggers = ['2', '3', '4', '5', '6'].map(id => event(id, `请求 ${id}`))
+  const triggers = ['2', '3', '4', '5', '6'].map(id => event(id, `Request ${id}`))
   for (const trigger of triggers) h.runtime.receive(trigger)
   await h.runtime.idle()
   const [a, b, c, d, e] = triggers.map(trigger => trigger.id) as [string, string, string, string, string]
-  const accept = { kind: 'accept', title: 'Fix', acknowledgement: '收到。' }
+  const accept = { kind: 'accept', title: 'Fix', acknowledgement: 'Got it.' }
   const { results } = await h.runTool(h.runtime.masterId, 'orchestrator_route', { decisions: [
     { ...accept, trigger_id: a },
     { ...accept, trigger_id: b, worktree_name: 'one-two-three-four-five' },
@@ -199,11 +199,11 @@ it('refuses alone an item that lacks a field its kind needs or breaks a field\'s
 
 it('decides a candidate\'s batch with its card\'s trigger: a second accept keeps the first, and no other decision contradicts it', async () => {
   await h.runtime.settings.pause(true, 'panel')
-  const first = event('1', '首页的标题', { thread: '1' }), second = event('2', '改成“浏览网页”', { thread: '1' })
+  const first = event('1', 'Home page title', { thread: '1' }), second = event('2', 'Change it to "Browse web"', { thread: '1' })
   h.runtime.receive(first); h.runtime.receive(second)
   await h.runtime.settings.pause(false, 'panel')
   await h.runtime.pump(); await h.runtime.idle()
-  const accept = { kind: 'accept', worktree_name: 'retitle', acknowledgement: '收到。' }
+  const accept = { kind: 'accept', worktree_name: 'retitle', acknowledgement: 'Got it.' }
   const { results } = await h.runTool(h.runtime.masterId, 'orchestrator_route', { decisions: [
     { ...accept, trigger_id: first.id, title: 'Retitle' },
     { ...accept, trigger_id: second.id, title: 'Another title' },
@@ -227,11 +227,11 @@ it('states each routing field\'s limit in its description, which the schema leav
 })
 
 it('stops one follow-up for each ticket it reached, in one call', async () => {
-  const one = await h.acceptedTicket(event('1', '修一下回归', { thread: '1' }))
-  const two = await h.acceptedTicket(event('3', '另一件事', { thread: '3' }))
+  const one = await h.acceptedTicket(event('1', 'Fix regression', { thread: '1' }))
+  const two = await h.acceptedTicket(event('3', 'Another task', { thread: '3' }))
   // The second ticket follows the first's thread too, so a person's stop there reaches both.
   h.runtime.engine.bindThread(two.ticket.id, { source: 'github', id: '1' }, false)
-  const stop = event('7', '都先停一下', { thread: '1' })
+  const stop = event('7', 'Stop all for now', { thread: '1' })
   h.runtime.receive(stop); await h.runtime.idle()
   const { results } = await h.runTool(h.runtime.masterId, 'orchestrator_route', { decisions: [
     { kind: 'stop', trigger_id: stop.id, ticket_id: one.ticket.id }, { kind: 'stop', trigger_id: stop.id, ticket_id: two.ticket.id }] }) as
@@ -245,14 +245,14 @@ it('ignores a proactive candidate from its card beside other decisions, marked s
   const source = h.runtime.store.settings().sources.github!
   await h.runtime.settings.save('source:github', { enabled: true, config: { ...source.config, observeIssues: true } },
     h.runtime.store.blockRevision('source:github'), 'panel')
-  const chat = event('2', '中午吃什么', { thread: '2', addressed: undefined }), thanks = event('3', '谢谢', { thread: '3' }),
-    proposal = event('4', '把标题改短一点', { thread: '4', addressed: undefined })
+  const chat = event('2', 'What is for lunch', { thread: '2', addressed: undefined }), thanks = event('3', 'Thanks', { thread: '3' }),
+    proposal = event('4', 'Make the title shorter', { thread: '4', addressed: undefined })
   for (const trigger of [chat, thanks, proposal]) h.runtime.receive(trigger)
   await h.runtime.pump(); await h.runtime.idle()
   const { results } = await h.runTool(h.runtime.masterId, 'orchestrator_route', { decisions: [
     { kind: 'ignore', trigger_id: chat.id, reason: 'Lunch chat.' },
     { kind: 'ignore', trigger_id: thanks.id, reason: 'Thanks only.' },
-    { kind: 'accept', trigger_id: proposal.id, title: 'Shorter title', worktree_name: 'short-title', acknowledgement: '收到。' },
+    { kind: 'accept', trigger_id: proposal.id, title: 'Shorter title', worktree_name: 'short-title', acknowledgement: 'Got it.' },
   ] }) as { results: Record<string, unknown>[] }
   expect(results).toEqual([
     { trigger_id: chat.id, kind: 'ignore', decision: 'ignore', reason: 'Ignored from its card, without a rule assessment; Lunch chat.' },
@@ -264,17 +264,17 @@ it('ignores a proactive candidate from its card beside other decisions, marked s
 it('returns where a reply stands: sent, or dropped when its conversation can no longer receive it', async () => {
   // The accept's acknowledgement is queued first, so the comment list must answer before it.
   const pages = vi.spyOn(Commands.prototype, 'pages').mockResolvedValue([])
-  const { ticket, sessionId } = await h.acceptedTicket(event('1', '修一下回归'))
+  const { ticket, sessionId } = await h.acceptedTicket(event('1', 'Fix regression'))
   await h.runTool(sessionId, 'orchestrator_report', { state: 'ready', summary: 'Done.' })
   await h.runtime.idle()
   const reply = (text: string) => h.runTool(h.runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'result', text })
-  expect(await reply('修好了。')).toEqual({ status: 'sent' })
+  expect(await reply('Fixed.')).toEqual({ status: 'sent' })
   pages.mockRejectedValue(new CliError('the message was withdrawn', 410))
-  expect(await reply('修好了，请看 PR。')).toEqual({ status: 'dropped' })
+  expect(await reply('Fixed, please review the PR.')).toEqual({ status: 'dropped' })
 })
 
 it('checks an acknowledgement against the IM word limit, not a character count', async () => {
-  const trigger = event('1', '修一下回归')
+  const trigger = event('1', 'Fix regression')
   h.runtime.receive(trigger); await h.runtime.idle()
   const accept = (acknowledgement: string) => h.route({ kind: 'accept', trigger_id: trigger.id, title: 'Fix', worktree_name: 'fix-regression', acknowledgement })
   await expect(accept(words(IM_WORDS + 1))).rejects.toThrow(`at most ${IM_WORDS} words`)
@@ -309,7 +309,7 @@ it('previews a prompt configuration without saving it, and saves one only agains
 })
 
 it('releases the tools it registered for a Session once its agent is disposed, and leaves the other Sessions\' tools', async () => {
-  const { ticket } = await h.acceptedTicket(event('1', '修一下回归'))
+  const { ticket } = await h.acceptedTicket(event('1', 'Fix regression'))
   const worker = `worker-${ticket.id}`
   expect(h.tools.get(worker)!.size).toBeGreaterThan(0)
   h.ctx.emit('agent/disposed', { agent: h.agents.get(worker) } as never)
@@ -320,23 +320,23 @@ it('releases the tools it registered for a Session once its agent is disposed, a
 })
 
 it('reads a thread by the key cards show: its label, tickets, latest decisions and triggers, newest first, also for its own worker', async () => {
-  const { ticket, trigger, sessionId } = await h.acceptedTicket(event('1', '修一下回归', { thread: '1' }))
+  const { ticket, trigger, sessionId } = await h.acceptedTicket(event('1', 'Fix regression', { thread: '1' }))
   const key = 'github:1'
   const threads = await read('threads') as { items: { thread: string; label: string; read: string }[] }
-  expect(threads.items[0]).toMatchObject({ thread: key, label: '修一下回归', read: `thread/${key}` })
+  expect(threads.items[0]).toMatchObject({ thread: key, label: 'Fix regression', read: `thread/${key}` })
   const thread = await read(`thread/${key}`)
-  expect(thread).toMatchObject({ thread: key, label: '修一下回归', tickets: [expect.objectContaining({ ticket_id: ticket.id })],
+  expect(thread).toMatchObject({ thread: key, label: 'Fix regression', tickets: [expect.objectContaining({ ticket_id: ticket.id })],
     decisions: [expect.objectContaining({ kind: 'accept', ticket_id: ticket.id })], items: [expect.objectContaining({ trigger_id: trigger.id, read: `trigger/${trigger.id}` })],
     next_offset: null })
   expect(await h.runTool(sessionId, 'orchestrator_read', { resource: `thread/${key}` })).toMatchObject({ thread: key })
-  const elsewhere = event('5', '别的事', { thread: '99' })
+  const elsewhere = event('5', 'Something else', { thread: '99' })
   h.runtime.store.triggers.save(elsewhere)
   h.runtime.store.threads.save({ key: 'github:99', ref: { source: 'github', id: '99' }, createdAt: '', subscriptions: [], correlated: [], pending: [], meta: {} })
   await expect(h.runTool(sessionId, 'orchestrator_read', { resource: 'thread/github:99' })).rejects.toThrow('Unknown or inaccessible thread')
 })
 
 it('reads a ticket with the ids it is tied to, its reports by assignment, and its assignments and inputs a page at a time, each by the name its line gives or by its id', async () => {
-  const { ticket, sessionId } = await h.acceptedTicket(event('1', '修一下回归', { thread: '1' }))
+  const { ticket, sessionId } = await h.acceptedTicket(event('1', 'Fix regression', { thread: '1' }))
   const stored = h.runtime.store.tickets.get(ticket.id)!
   const at = (n: number) => `2026-10-05T00:${String(n).padStart(2, '0')}:00.000Z`
   const report = (n: number) => ({ state: 'progress' as const, summary: `Report ${n}: ${'checked the config and the build. '.repeat(46)}`.slice(0, 1500), at: at(n) })
@@ -394,21 +394,21 @@ const notices = () => h.agents.get(h.runtime.masterId)!.inject.mock.calls
   .map(([message]) => JSON.parse(message.content.map(block => block.type === 'text' ? block.text : '').join('')) as Record<string, unknown>)
 
 it('shows a candidate with its thread\'s tickets open first, the tickets it reached, those its text names, and a short next step', async () => {
-  const first = await h.acceptedTicket(event('1', '修一下回归', { thread: '1' }))
+  const first = await h.acceptedTicket(event('1', 'Fix regression', { thread: '1' }))
   const a = first.ticket
   // Requests on its thread reach its worker, which hands back what is not its own; the main Session then routes them.
   const handBack = async (id: string) => {
     await h.runTool(first.sessionId, 'orchestrator_trigger_handback', { trigger_id: id, reason: 'Another change.' })
     await h.runtime.pump(); await h.runtime.idle()
   }
-  const second = event('2', '另一个问题', { thread: '1' })
+  const second = event('2', 'Another issue', { thread: '1' })
   h.runtime.receive(second); await h.runtime.idle()
   await handBack(second.id)
-  const b = (await h.route({ kind: 'accept', trigger_id: second.id, title: 'Other', worktree_name: 'fix-other', acknowledgement: '收到。' })).ticket as
+  const b = (await h.route({ kind: 'accept', trigger_id: second.id, title: 'Other', worktree_name: 'fix-other', acknowledgement: 'Got it.' })).ticket as
     { ticket_id: string }
   h.runtime.engine.stopTicket(b.ticket_id)
   // A follow-up reaches the live ticket without an Eval; handed back, its candidate shows where it went.
-  const more = event('3', '还有按钮', { thread: '1' })
+  const more = event('3', 'Also the button', { thread: '1' })
   h.runtime.receive(more); await h.runtime.idle()
   await handBack(more.id)
   const followup = relaysOf('candidate').at(-1)!
@@ -418,12 +418,12 @@ it('shows a candidate with its thread\'s tickets open first, the tickets it reac
   // A message elsewhere that names a pull request reads the tickets that follow it.
   const thread = { key: 'github:123', ref: { source: 'github', id: '123' }, createdAt: '', subscriptions: [a.id], correlated: [], pending: [], meta: {} }
   h.runtime.store.threads.save(thread)
-  h.runtime.receive(event('4', '看看 #123 的进展', { thread: '9' })); await h.runtime.idle()
+  h.runtime.receive(event('4', 'Check progress on #123', { thread: '9' })); await h.runtime.idle()
   expect(relaysOf('candidate').at(-1)).toMatchObject({ related_tickets: [], tickets_total: 0, referenced_tickets: [{ ticket_id: a.id }] })
 })
 
 it('relays a worker\'s report with its ticket card and the start of its summary, and a question with the card alone', async () => {
-  const { ticket, trigger, sessionId } = await h.acceptedTicket(event('1', '修一下回归'))
+  const { ticket, trigger, sessionId } = await h.acceptedTicket(event('1', 'Fix regression'))
   await h.runTool(sessionId, 'orchestrator_report', { state: 'progress', summary: 'Needs a decision.', human_action: 'Desktop too?' })
   await h.runtime.idle()
   expect(relaysOf('worker_attention').at(-1)).toEqual({ kind: 'worker_attention', state: 'progress', read: `ticket/${ticket.id}/result`,
@@ -450,8 +450,8 @@ it('tells the main Session of the settings, prompts, requeues and unsubscription
   expect(await save({ block: 'eval', value: { ...evaluation, mode: 'auto' }, revision: h.runtime.store.blockRevision('eval') })).not.toHaveProperty('context_delivery')
   const config = { ...h.runtime.prompts.current().config, scope: 'Finish what was asked.' }
   expect(await h.runTool(h.runtime.masterId, 'orchestrator_prompts_save', { config, baseRevision: 0 })).not.toHaveProperty('context_delivery')
-  await h.acceptedTicket(event('1', '修一下回归'))
-  const thanks = event('5', '谢谢')
+  await h.acceptedTicket(event('1', 'Fix regression'))
+  const thanks = event('5', 'Thanks')
   h.runtime.receive(thanks); await h.runtime.idle()
   await h.route({ kind: 'ignore', trigger_id: thanks.id, reason: 'thanks' })
   expect(await h.runTool(h.runtime.masterId, 'orchestrator_trigger_requeue', { trigger_id: thanks.id })).toEqual({ queued: true })
@@ -461,8 +461,8 @@ it('tells the main Session of the settings, prompts, requeues and unsubscription
 })
 
 it('shows an Executor Session no id it cannot read: no Decision, no other ticket, no Trigger its ticket did not reach', async () => {
-  const { ticket, trigger, sessionId } = await h.acceptedTicket(event('1', '修一下回归', { thread: '1' }))
-  const another = event('2', '再修一个', { thread: '1' })
+  const { ticket, trigger, sessionId } = await h.acceptedTicket(event('1', 'Fix regression', { thread: '1' }))
+  const another = event('2', 'Fix one more', { thread: '1' })
   h.runtime.receive(another); await h.runtime.idle()
   await h.runTool(sessionId, 'orchestrator_trigger_handback', { trigger_id: another.id, reason: 'Another fix.' })
   const other = await h.acceptedTicket(another)
@@ -481,7 +481,7 @@ it('shows an Executor Session no id it cannot read: no Decision, no other ticket
 })
 
 it('marks the threads a worker follows for context apart from those a Source bound its ticket to', async () => {
-  const { ticket, sessionId } = await h.acceptedTicket(event('1', '修一下回归', { thread: '1' }))
+  const { ticket, sessionId } = await h.acceptedTicket(event('1', 'Fix regression', { thread: '1' }))
   h.runtime.engine.bindThread(ticket.id, { source: 'github', id: '12' }, true)
   await h.runTool(sessionId, 'orchestrator_thread_follow', { thread: 'github:9', reason: 'The Issue it fixes.' })
   const { threads } = await read(`ticket/${ticket.id}`) as { threads: { thread: string }[] }
@@ -492,11 +492,11 @@ it('marks the threads a worker follows for context apart from those a Source bou
 it('gives a worker the other messages of the request its ticket was accepted from, in its first message and on its ticket', async () => {
   // Pause while receiving two messages so they are evaluated as a single batch.
   await h.runtime.settings.pause(true, 'panel')
-  const first = event('1', '首页的标题', { thread: '1' }), second = event('2', '改成“浏览网页”', { thread: '1' })
+  const first = event('1', 'Home page title', { thread: '1' }), second = event('2', 'Change it to "Browse web"', { thread: '1' })
   await h.runtime.receive(first); await h.runtime.receive(second)
   await h.runtime.settings.pause(false, 'panel')
   await h.runtime.pump(); await h.runtime.idle()
-  const accepted = await h.route({ kind: 'accept', trigger_id: second.id, title: 'Retitle', worktree_name: 'retitle', acknowledgement: '收到。' })
+  const accepted = await h.route({ kind: 'accept', trigger_id: second.id, title: 'Retitle', worktree_name: 'retitle', acknowledgement: 'Got it.' })
   await h.runtime.idle()
   const ticket = h.runtime.store.tickets.get((accepted.ticket as { ticket_id: string }).ticket_id)!
   const other = ticket.origin.triggerIds.find(id => id !== ticket.origin.triggerId)!

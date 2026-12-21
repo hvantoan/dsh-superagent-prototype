@@ -20,20 +20,20 @@ it('holds every message while processing is paused, and sends it once processing
   vi.spyOn(Commands.prototype, 'pages').mockResolvedValue([] as never)
   await h.runtime.settings.pause(true, 'panel')
   api.mockClear()
-  h.runtime.outbox.send({ id: 'held', channel: githubChannel(42), text: '已合并。', kind: 'notice' })
+  h.runtime.outbox.send({ id: 'held', channel: githubChannel(42), text: 'Merged.', kind: 'notice' })
   await h.runtime.sendReplies()
   expect([h.runtime.outbox.status('held'), api.mock.calls.length]).toEqual(['pending', 0])
   await h.runtime.settings.pause(false, 'panel')
   await h.runtime.pump(); await h.runtime.sendReplies()
   expect(h.runtime.outbox.status('held')).toBe('sent')
-  expect(JSON.stringify(api.mock.calls)).toContain('已合并。')
+  expect(JSON.stringify(api.mock.calls)).toContain('Merged.')
 })
 
 it('keeps a message for a Source that is not installed waiting, and sends it once the Source\'s kind registers', async () => {
   const sent: OutboundMessage[] = []
-  const probe: SourceKind<Record<string, never>> = { kind: 'probe', title: { zh: '探针', en: 'Probe' }, description: { zh: '', en: '' }, health: [],
+  const probe: SourceKind<Record<string, never>> = { kind: 'probe', title: { vi: 'Thăm dò', en: 'Probe' }, description: { vi: '', en: '' }, health: [],
     schema: z.object({}).strict(), fields: [],
-    channel: { send: async (_host, message) => { sent.push(message); return 'sent' }, link: () => ({ url: '', label: { zh: '探针', en: 'Probe' } }) } }
+    channel: { send: async (_host, message) => { sent.push(message); return 'sent' }, link: () => ({ url: '', label: { vi: 'Thăm dò', en: 'Probe' } }) } }
   h.runtime.outbox.send({ id: 'waiting', channel: { source: 'probe', thread: 'probe:1', address: {} }, text: 'Done', kind: 'reply' })
   await h.runtime.sendReplies()
   expect([h.runtime.outbox.status('waiting'), h.runtime.health.reply?.state]).toEqual(['pending', 'ready'])

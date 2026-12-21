@@ -11,9 +11,9 @@ import { sourceContextOf, type SourceContextDeps } from '../src/app/source-conte
 import { githubKind } from '../src/sources/github.ts'
 
 const probe: SourceKind<{ interval: number }> = {
-  kind: 'probe', title: { zh: '探针', en: 'Probe' }, description: { zh: '', en: '' }, health: [],
+  kind: 'probe', title: { vi: 'Thăm dò', en: 'Probe' }, description: { vi: '', en: '' }, health: [],
   schema: z.object({ interval: z.number().int().min(1).default(5) }).strict(),
-  fields: [{ key: 'interval', type: 'number', min: 1, max: 60, label: { zh: '间隔', en: 'Interval' } }],
+  fields: [{ key: 'interval', type: 'number', min: 1, max: 60, label: { vi: 'Khoảng', en: 'Interval' } }],
 }
 
 describe('Source registry', () => {
@@ -41,7 +41,7 @@ describe('Source registry', () => {
     const read: unknown[] = []
     sources.register({ ...probe,
       channel: { send: async (_host, message) => { sent.push(message); return 'sent' },
-        link: address => ({ url: `https://probe/${address.room}`, label: { zh: '探针', en: 'Probe' } }) },
+        link: address => ({ url: `https://probe/${address.room}`, label: { vi: 'Thăm dò', en: 'Probe' } }) },
       threadContext: { messageId: trigger => String(trigger.meta.id), read: async (_commands, trigger, part, cursor, config) => {
         read.push([trigger.id, part, cursor, config.interval])
         return { messages: [{ id: 'm1', from: 'u', at: '1', text: '' }],
@@ -54,8 +54,8 @@ describe('Source registry', () => {
     expect(sent).toEqual([message('probe')])
     // A kind that is not installed keeps its replies waiting; links to it have no page.
     expect(await sources.send(message('retired'), commands)).toBe('waiting')
-    expect(sources.link(message('probe').channel, {})).toEqual({ url: 'https://probe/r', label: { zh: '探针', en: 'Probe' } })
-    expect(sources.link(message('retired').channel, {})).toEqual({ url: '', label: { zh: 'retired', en: 'retired' } })
+    expect(sources.link(message('probe').channel, {})).toEqual({ url: 'https://probe/r', label: { vi: 'Thăm dò', en: 'Probe' } })
+    expect(sources.link(message('retired').channel, {})).toEqual({ url: '', label: { vi: 'retired', en: 'retired' } })
     const trigger = { id: 't1', source: 'probe', threads: [{ source: 'probe', id: '1' }], actor: { source: 'probe', id: 'u' }, human: true,
       at: '', text: 'hi', meta: { id: 'm1' } }
     const context = sources.threadContext(trigger)!

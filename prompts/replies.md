@@ -26,7 +26,7 @@ The orchestrator routes and delivers answers/results; the worker owns acknowledg
 Replies are Markdown, which GitHub comments support.
 100 words is a hard ceiling, not a writing target.
 The transport rejects longer messages, including when technical detail is requested.
-Chinese uses word segmentation; Markdown link labels and destinations count.
+Markdown link labels and destinations count toward the word limit.
 Do not evade this limit with long compound sentences, semicolon chains, bullet lists or multiple consecutive messages.
 Workers report internally; the orchestrator owns human-facing ticket updates.
 The orchestrator extracts delivery facts and writes a new notification; it must not forward the report or compress it point by point.

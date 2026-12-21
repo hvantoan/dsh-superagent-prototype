@@ -48,6 +48,6 @@ export function githubLink(address: Record<string, string>, links: ChannelLinks)
   const number = address.number ?? ''
   const review = !!links.repository && !!githubAddress(address.url ?? '', links.repository)?.discussion
   return { url: address.url ?? (links.repository ? githubPage(links.repository, Number(number)) : ''),
-    label: review ? { zh: `GitHub #${number} 的 review 讨论`, en: `Review discussion on GitHub #${number}` }
-      : { zh: `GitHub #${number}`, en: `GitHub #${number}` } }
+    label: review ? { vi: `Thảo luận review trên GitHub #${number}`, en: `Review discussion on GitHub #${number}` }
+      : { vi: `GitHub #${number}`, en: `GitHub #${number}` } }
 }

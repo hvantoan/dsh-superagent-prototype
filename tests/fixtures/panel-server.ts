@@ -29,21 +29,21 @@ export function actor(source: string, id: string, _human = true): Actor {
   if (!id) return { source, id }
   const entry = ALLOWED[source]?.find(item => item.id.toLowerCase() === id.toLowerCase())
   const name = entry ? entry.name || entry.id : id
-  return { source, id, name: { zh: name, en: name } }
+  return { source, id, name: { vi: name, en: name } }
 }
 type TicketFields = Omit<TicketRow, 'stage' | 'action'>
 const TICKET = {
-  id: 't1', title: '修复回归', project: 'widgets', deps: [], state: 'open', actions: { retry: false, stop: true }, strength: 'explicit', ended: undefined,
+  id: 't1', title: 'Sửa lỗi hồi quy', project: 'widgets', deps: [], state: 'open', actions: { retry: false, stop: true }, strength: 'explicit', ended: undefined,
   attention: undefined, assignments: 1, inputs: 2, undelivered: 0, deliveryError: undefined, sessionId: 'worker-t1', directory: '/w/t1',
   summary: 'working on it', createdAt: '2026-09-22T00:00:00Z', updatedAt: '2026-09-23T00:00:00Z',
   threads: [{ key: 'github:42', source: 'github', title: '#42 Fix login', url: 'https://github.com/acme/widgets/pull/42',
-    facts: { number: { value: '#42' }, ci: { label: { zh: 'CI 失败', en: 'CI failed' }, value: '1', problem: true } } }],
+    facts: { number: { value: '#42' }, ci: { label: { vi: 'CI lỗi', en: 'CI failed' }, value: '1', problem: true } } }],
 } satisfies TicketFields
 export const ticketSummary = (fields: Partial<TicketFields> = {}, stage: TicketStage = { stage: 'working' }): TicketRow =>
   ({ ...TICKET, ...fields, ...stage })
 export const threadSummary = (fields: Partial<ThreadRow> = {}): ThreadRow => ({
   key: 'github:42', source: 'github', title: '#42 Fix login', stage: 'subscribed', latest: undefined, lastAt: '2026-09-23T00:00:00Z',
-  createdAt: '2026-09-22T00:00:00Z', subscriptions: 1, tickets: [{ id: 't1', title: '修复回归', state: 'open' }], evaluating: undefined,
+  createdAt: '2026-09-22T00:00:00Z', subscriptions: 1, tickets: [{ id: 't1', title: 'Sửa lỗi hồi quy', state: 'open' }], evaluating: undefined,
   pending: 0, pollError: undefined, url: 'https://github.com/acme/widgets/pull/42', facts: { number: { value: '#42' } }, ...fields,
 })
 type TriggerFields = Partial<Omit<TriggerRow, 'disposition' | 'actions'>> & { disposition?: Partial<TriggerRow['disposition']> }
@@ -164,10 +164,10 @@ const settingsView = (): ApiResponse<'GET settings'> => ({
     projects: { value: server.settings.projects, revision: server.revisions.projects ?? 0 } },
   sources: sourceSettings(),
   environment: { root: '/srv/vt-agents/work', variables: [
-    { owner: 'executor', enabled: true, variables: [{ key: 'VT_AGENTS_DIR', description: { zh: '工单的执行目录',
+    { owner: 'executor', enabled: true, variables: [{ key: 'VT_AGENTS_DIR', description: { vi: 'Thư mục thực thi của Phiếu việc',
       en: 'The ticket directory' } },
-      { key: 'VT_AGENTS_NAME', description: { zh: '工单短名', en: 'Short name' } }] },
-    { owner: 'github', enabled: false, variables: [{ key: 'VT_AGENTS_GITHUB_REPOSITORY', description: { zh: '仓库',
+      { key: 'VT_AGENTS_NAME', description: { vi: 'Tên ngắn Phiếu việc', en: 'Short name' } }] },
+    { owner: 'github', enabled: false, variables: [{ key: 'VT_AGENTS_GITHUB_REPOSITORY', description: { vi: 'Kho mã',
       en: 'Repository' } }] }] },
 })
 const overviewView = (): ApiResponse<'GET overview'> => {
@@ -201,16 +201,16 @@ export const acceptDecision = (): NonNullable<TicketPageView['decision']> => ({ 
 const ticketDetail = (): TicketPageView => ({
   ...ticketSummary(), dependencies: [], verify: null, verifying: false, questions: [], orchestratorAnswers: [], paused: false, decision: acceptDecision(), threads: [threadSummary()],
   mandate: { strength: 'explicit', policyVersion: 'abcdef1234567890', basis: { via: 'addressed', sender: 'Alice', addressed: 'mention' },
-    actor: actor('github', MEMBER), scope: '修复登录页回归' },
+    actor: actor('github', MEMBER), scope: 'Sửa lỗi hồi quy trang đăng nhập' },
   basis: { facts: [{ name: 'sender', value: 'Alice' }, { name: 'addressed', value: 'mention' }], legacy: false },
-  environment: [{ key: 'VT_AGENTS_DIR', value: '/w/t1', description: { zh: '执行目录', en: 'Directory' }, owner: 'executor' },
-    { key: 'VT_AGENTS_GITHUB_NUMBER', value: '', description: { zh: '编号', en: 'Number' }, owner: 'github' }],
-  channels: [{ source: 'github', url: 'https://github.com/acme/widgets/issues/42', label: { zh: 'GitHub #42', en: 'GitHub #42' } }],
+  environment: [{ key: 'VT_AGENTS_DIR', value: '/w/t1', description: { vi: 'Thư mục thực thi', en: 'Directory' }, owner: 'executor' },
+    { key: 'VT_AGENTS_GITHUB_NUMBER', value: '', description: { vi: 'Số hiệu', en: 'Number' }, owner: 'github' }],
+  channels: [{ source: 'github', url: 'https://github.com/acme/widgets/issues/42', label: { vi: 'GitHub #42', en: 'GitHub #42' } }],
   assignments: [{ id: 'a1', state: 'running', createdAt: '2026-09-22T00:00:00Z',
     startedAt: '2026-09-22T00:01:00Z',
     report: { state: 'progress', summary: 'working', at: '2026-09-22T00:02:00Z' } }],
   inputs: [{ id: 'i1', kind: 'trigger', triggerId: 'e2', at: '2026-09-22T00:03:00Z', delivered: false,
-    trigger: { id: 'e2', actor: actor('github', MEMBER), human: true, preview: '顺便改标题', thread: 'github:42' } },
+    trigger: { id: 'e2', actor: actor('github', MEMBER), human: true, preview: 'Tiện thể sửa tiêu đề', thread: 'github:42' } },
   { id: 'i2', kind: 'policy-changed', at: '2026-09-22T00:04:00Z', delivered: true, from: 'aaaaaaaaaaaaaaaa', to: 'bbbbbbbbbbbbbbbb' }],
 })
 function threadPage(key: string, { before, around }: { before?: string; around?: string }): ThreadPageView | undefined {
@@ -226,14 +226,14 @@ function threadPage(key: string, { before, around }: { before?: string; around?:
 function initial(): PanelServer {
   const settings = SettingsSchema.parse({
     policy: { sources: { github: { allowed: [{ id: 'alice', name: 'Alice' }] } },
-      rules: [{ id: 'copy', name: '文案修改', enabled: true, instruction: '修正明确的文案错误' }] },
+      rules: [{ id: 'copy', name: 'Sửa nội dung', enabled: true, instruction: 'Sửa các lỗi câu chữ rõ ràng' }] },
     sources: { github: { enabled: true, config: { repository: 'acme/widgets', cli: 'gh-agent' } } },
     executor: { blockedCommands: ['gh-personal'] },
     projects: [{ id: 'widgets', testCommand: 'pnpm test' }],
   })
-  const ended = ticketSummary({ id: 't0', title: '旧工单', state: 'ended', actions: { retry: false, stop: false },
+  const ended = ticketSummary({ id: 't0', title: 'Phiếu cũ', state: 'ended', actions: { retry: false, stop: false },
     ended: { at: '2026-09-21T00:00:00Z', by: 'human', reason: 'Human asked to stop', outcome: 'stopped' } }, { stage: 'ended' })
-  const reply = { source: 'github', url: 'https://github.com/acme/widgets/pull/42', label: { zh: 'GitHub #42', en: 'GitHub #42' } }
+  const reply = { source: 'github', url: 'https://github.com/acme/widgets/pull/42', label: { vi: 'GitHub #42', en: 'GitHub #42' } }
   const defaults = { revision: 0, previousRevision: null, savedAt: '', source: 'defaults' }
   return {
     health: {}, down: false, pending: 0, opened: [], requests: [], misuse: [], queued: new Set(), dropped: [], failing: [],
@@ -246,9 +246,9 @@ function initial(): PanelServer {
       defaultChanged: [], revisions: [{ ...defaults, changed: [] }], sessions: [], notificationPending: false, next_offset: null },
     tickets: { open: [ticketSummary()], ended: [ended] }, ticketDetails: { t1: ticketDetail() },
     threads: [threadSummary()], threadPages: threadPage,
-    person: [ticketSummary({ attention: { id: 'q1', question: '需要确认按钮颜色' }, note: { text: '需要确认按钮颜色', error: false }, reply },
+    person: [ticketSummary({ attention: { id: 'q1', question: 'Cần xác nhận màu nút' }, note: { text: 'Cần xác nhận màu nút', error: false }, reply },
       { stage: 'person', action: 'answer' }),
-      ticketSummary({ id: 't4', title: '截图工具', actions: { retry: true, stop: true }, sessionId: 'worker-t4',
+      ticketSummary({ id: 't4', title: 'Công cụ chụp màn hình', actions: { retry: true, stop: true }, sessionId: 'worker-t4',
         summary: 'LlmError: no adapter registered for provider "provider-a"',
         note: { text: 'LlmError: no adapter registered for provider "provider-a"', error: true } }, { stage: 'person', action: 'failed' })],
     search: { items: [], threads: [] },
@@ -257,7 +257,7 @@ function initial(): PanelServer {
         block: 'source:github',
         changes: [{ code: 'sourceField', source: 'github', field: 'repository', from: 'acme/old', to: 'acme/widgets' }] },
       { revision: 3, savedAt: '2026-09-22T00:00:00Z', source: 'panel', policyVersion: 'abcdef1234567890', policyChanged: true,
-        notified: [{ id: 't1', title: '修复回归' }], block: 'policy',
+        notified: [{ id: 't1', title: 'Sửa lỗi hồi quy' }], block: 'policy',
         changes: [{ code: 'mode', from: 'off', to: 'observe' }, { code: 'sourceField', source: 'github', field: 'pollSeconds',
           from: 60, to: 30 }] }] },
   }

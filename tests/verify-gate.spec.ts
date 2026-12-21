@@ -89,7 +89,7 @@ describe('verify gate', () => {
   })
 
   it('relays a failure when a claim can no longer record its answer', async () => {
-    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const one = await h.acceptedTicket(comment('1', '@bot Fix one'))
     await pause()
     await h.runTool(one.sessionId, 'orchestrator_report', { state: 'ready', summary: 'The answer is applied', reply_to_trigger_id: one.trigger.id })
     expect(latest(one.ticket.id).verifyClaim?.answers).toBe(one.trigger.id)

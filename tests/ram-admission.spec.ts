@@ -146,12 +146,12 @@ describe('in the runtime', () => {
 
   it('holds a person\'s message while the RAM budget is taken, and delivers it once the budget grows', async () => {
     saveSettings(4096, 4096)
-    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const one = await h.acceptedTicket(comment('1', '@bot Fix one'))
     idle(one.sessionId)
     await vi.waitFor(() => expect(h.runtime.store.tickets.get(one.ticket.id)!.assignments.at(-1)?.report?.state).toBe('waiting'))
-    const two = await h.acceptedTicket(comment('5', '@bot 修二'))
+    const two = await h.acceptedTicket(comment('5', '@bot Fix two'))
     expect(h.agents.get(two.sessionId)!.status).toBe('running')
-    h.runtime.receive(comment('2', '一的补充', { thread: '1', sender: 'ou_guest' }))
+    h.runtime.receive(comment('2', 'Follow-up one', { thread: '1', sender: 'ou_guest' }))
     await h.runtime.idle()
     // The worker slot is free (maxWorkers 3), but the one 4 GB estimate the budget admits is ticket two's.
     expect(h.runtime.store.tickets.get(one.ticket.id)!.undelivered).toHaveLength(1)
@@ -168,7 +168,7 @@ describe('in the runtime', () => {
 
   it('launches a Project whose estimate exceeds the budget alone, and reports that in health', async () => {
     saveSettings(4096, 8192)
-    const ticket = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const ticket = await h.acceptedTicket(comment('1', '@bot Fix one'))
     expect(h.runtime.store.tickets.get(ticket.ticket.id)!.assignments.at(-1)?.state).toBe('running')
     expect(h.runtime.health.memory).toMatchObject({ state: 'error', detail: expect.stringContaining('default') })
   })

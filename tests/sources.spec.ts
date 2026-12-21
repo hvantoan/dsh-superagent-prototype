@@ -122,9 +122,9 @@ describe('github source', () => {
   it('describes CI as one fact: failed checks first, then unfinished ones, otherwise passed', () => {
     const counts = ciCounts({ head: 'abc', checks: [{ name: 'e2e', status: 'completed', conclusion: 'failure' }, { name: 'lint', status: 'in_progress', conclusion: null }, { name: 'docs', status: 'completed', conclusion: 'skipped' }], statuses: [{ context: 'deploy', state: 'error' }, { context: 'preview', state: 'pending' }] })
     expect(counts).toEqual({ failed: 2, running: 2 })
-    expect(ciFact(counts)).toEqual({ label: { zh: 'CI 失败', en: 'CI failed' }, value: '2', problem: true })
-    expect(ciFact({ failed: 0, running: 1 })).toEqual({ label: { zh: 'CI 进行中', en: 'CI running' }, value: '1' })
-    expect(ciFact({ failed: 0, running: 0 })).toEqual({ label: 'CI', value: { zh: '通过', en: 'passed' } })
+    expect(ciFact(counts)).toEqual({ label: { vi: 'CI lỗi', en: 'CI failed' }, value: '2', problem: true })
+    expect(ciFact({ failed: 0, running: 1 })).toEqual({ label: { vi: 'CI đang chạy', en: 'CI running' }, value: '1' })
+    expect(ciFact({ failed: 0, running: 0 })).toEqual({ label: 'CI', value: { vi: 'đạt', en: 'passed' } })
   })
   it('starts a review comment\'s text with its file, line and diff lines, and keeps them and the comment it answers', () => {
     const comment: GithubComment = { id: 5, body: 'Use the theme token', user: { login: 'carol', type: 'User' }, path: 'src/render.ts', line: 43,
@@ -305,7 +305,7 @@ describe('github source', () => {
     // The notification, the ticket's PR and the subscribed Thread share one read of the PR.
     expect(reads.filter(path => path === 'pulls/9')).toHaveLength(1)
     const facts = () => h.store.threads.get('github:9')!.meta.facts as Record<string, unknown>
-    expect(facts()).toMatchObject({ autoMerge: { label: { zh: '自动合并', en: 'Auto-merge' } }, ci: { value: '1' } })
+    expect(facts()).toMatchObject({ autoMerge: { label: { vi: 'Tự động gộp', en: 'Auto-merge' } }, ci: { value: '1' } })
     routes['pulls/9'] = { ...pr, auto_merge: null }
     routes['commits/abc/check-runs'] = { check_runs: [{ name: 'test', status: 'completed', conclusion: 'failure' }] }
     await pollRound(h)

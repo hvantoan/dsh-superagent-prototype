@@ -165,28 +165,28 @@ async function drive(host: Host) {
   const master = runtime.masterId
   // Candidates wait, which the main Session decides in one call: a request it accepts, thanks it ignores, and a plain comment
   // that is a proactive candidate whose card shows it touches no rule, which it ignores from its card.
-  const request = github('1', '@bot 修一下回归'), thanks = github('3', '@bot 谢谢'), chat = github('4', '中午吃什么')
+  const request = github('1', '@bot Fix regression'), thanks = github('3', '@bot Thanks'), chat = github('4', 'What is for lunch')
   await runtime.receive(request); await runtime.receive(thanks); await runtime.receive(chat)
   const routed = await run(master, 'orchestrator_route', { decisions: [
-    { kind: 'accept', trigger_id: request.id, title: '修复回归', worktree_name: 'fix-regression', acknowledgement: '收到，修复回归。' },
+    { kind: 'accept', trigger_id: request.id, title: 'Fix regression', worktree_name: 'fix-regression', acknowledgement: 'Got it, fixing the regression.' },
     { kind: 'ignore', trigger_id: thanks.id, reason: 'Thanks only.' }, { kind: 'ignore', trigger_id: chat.id, reason: 'Lunch chat.' }] }) as
     { results: { decision?: string; reason?: string; ticket?: { ticket_id: string } }[] }
   expect(routed.results.map(result => result.decision)).toEqual(['accept', 'ignore', 'ignore'])
   expect(routed.results[2]!.reason).toMatch(/^Ignored from its card/)
   const a = routed.results[0]!.ticket!.ticket_id
-  const answer = { trigger_id: request.id, purpose: 'answer', text: '是配置。' }
+  const answer = { trigger_id: request.id, purpose: 'answer', text: 'It is config.' }
   const refusal = await run(master, 'orchestrator_reply', answer).then(() => '', (error: Error) => error.message)
-  const proposal = github('5', '把副标题改成“浏览网页”')
+  const proposal = github('5', 'Change the subtitle to "Browse web"')
   await runtime.receive(proposal)
   // The assessment reads the proposal's conversation, which has no comments beside its own description.
   const api = vi.spyOn(Commands.prototype, 'api')
   api.mockImplementation((async (_schema: unknown, path: string) => path === 'issues/5'
-    ? { id: 50, number: 5, title: '文案修订', body: '', state: 'open', created_at: '2026-09-09T00:00:00Z',
+    ? { id: 50, number: 5, title: 'Copy update', body: '', state: 'open', created_at: '2026-09-09T00:00:00Z',
       html_url: `https://github.com/${REPOSITORY}/pull/5`, user: { login: 'alice', type: 'User' } }
     : path.startsWith('issues/5/comments') ? [] : {}) as never)
   await run(master, 'orchestrator_eval', { trigger_id: proposal.id })
-  const proactive = (await run(master, 'orchestrator_eval_decide', { trigger_id: proposal.id, decision: 'accept', title: '文案修订', worktree_name: 'copy-fix',
-    scope: '改副标题', reason: 'explicit copy change', intent_evidence: 'quoted', acknowledgement: '收到，把副标题改成“浏览网页”。',
+  const proactive = (await run(master, 'orchestrator_eval_decide', { trigger_id: proposal.id, decision: 'accept', title: 'Copy update', worktree_name: 'copy-fix',
+    scope: 'Change subtitle', reason: 'explicit copy change', intent_evidence: 'quoted', acknowledgement: 'Got it, updating the subtitle to "Browse web".',
     rule_assessments: [{ rule_id: 'copy', matched: true, reason: 'copy change' }, { rule_id: 'visual', matched: false, reason: 'not visual' }],
     direction: { implementation_requested: true, target_basis: 'specified', requires_design_decision: false, evidence: 'it names the text' } })).ticket as { ticket_id: string }
   const b = proactive.ticket_id
@@ -194,13 +194,13 @@ async function drive(host: Host) {
   const [workerA, workerB] = [a, b].map(workerSessionId) as [string, string]
   await run(workerA, 'orchestrator_report', { state: 'progress', summary: 'Needs a decision.', human_action: 'Desktop too?' })
   await run(workerA, 'orchestrator_report', { state: 'progress', summary: 'It reads the config.', human_action: null, reply_to_trigger_id: request.id })
-  const other = github('9', '@bot 顺便看看这个')
+  const other = github('9', '@bot Also take a look at this')
   await runtime.receive(other)
   await run(master, 'orchestrator_route', { decisions: [{ kind: 'attach', ticket_id: a, trigger_id: other.id }] })
   await run(workerA, 'orchestrator_thread_unrelated', { thread: 'github:9', reason: 'It asks for something else.' })
   await run(workerA, 'orchestrator_thread_follow', { thread: 'github:7', reason: 'The same settings page.' })
-  await runtime.receive(github('7', '@bot 这个页面的按钮也改一下'))
-  const beyond = github('8', '另外把导出也做了', { thread: '1' })
+  await runtime.receive(github('7', '@bot Also update the button on this page'))
+  const beyond = github('8', 'Also implement export', { thread: '1' })
   await runtime.receive(beyond)
   await runtime.idle()
   await run(workerA, 'orchestrator_trigger_handback', { trigger_id: beyond.id, reason: 'It asks for an export feature.' })
@@ -209,7 +209,7 @@ async function drive(host: Host) {
   await runtime.idle()
   await run(workerA, 'orchestrator_report', { state: 'ready', summary: 'Done.' })
   await runtime.idle()
-  await runtime.receive(github('2', '再加一个按钮', { thread: '1' }))
+  await runtime.receive(github('2', 'Add another button', { thread: '1' }))
   await vi.waitFor(async () => {
     await runtime.pump()
     expect(runtime.store.tickets.get(a)!.inputs.some(input => input.kind === 'resumed')).toBe(true)

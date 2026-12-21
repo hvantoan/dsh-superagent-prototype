@@ -49,12 +49,12 @@ describe('panel intake', () => {
     expect(derived.status).toBe(200)
     expect(ticketOf(derived.body.id as string).execution?.name).toMatch(/^improve/)
 
-    const missing = await create({ title: '修一下标题', brief: 'x' })
+    const missing = await create({ title: '---', brief: 'x' })
     expect(missing.status).toBe(400)
     expect(String(missing.body.error)).toMatch(/task name is required/)
 
     // An explicit name carries a title that cannot supply one, and is itself validated.
-    const named = await create({ title: '修一下标题', brief: 'x', name: 'fix-title' })
+    const named = await create({ title: '---', brief: 'x', name: 'fix-title' })
     expect(named.status).toBe(200)
     expect(ticketOf(named.body.id as string).execution?.name).toMatch(/^fix-title-/)
     const traversal = await create({ title: 'Fix', brief: 'x', name: '../escape' })

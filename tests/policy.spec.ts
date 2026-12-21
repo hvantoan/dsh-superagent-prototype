@@ -433,7 +433,7 @@ describe('bots and events without a sender', () => {
     const comments = githubKind.fields.find(item => item.key === 'observeComments')!.label
     expect(field.hint!.en).toContain('mentions the agent')
     expect(field.hint!.en).toContain(comments.en)
-    expect(field.hint!.zh).toContain(comments.zh)
+    expect(field.hint!.vi).toContain(comments.vi)
   })
   it('names a GitHub Trigger\'s receiving scope, which the Source observes where its switch is on', () => {
     const { sources } = setup(observing({ observeIssues: true }))

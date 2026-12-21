@@ -61,8 +61,8 @@ const message = (id: string, actor: { source: string; id: string }, human = true
 it('names each sender as the Policy lists it, by its id where the id is readable', () => {
   const view = snapshot(views())
   expect([view.actor({ source: 'github', id: 'ALICE' }), view.actor({ source: 'github', id: 'bob' }), view.actor({ source: 'github', id: '' })])
-    .toEqual([{ source: 'github', id: 'ALICE', name: { zh: 'alice', en: 'alice' } },
-      { source: 'github', id: 'bob', name: { zh: 'bob', en: 'bob' } }, { source: 'github', id: '' }])
+    .toEqual([{ source: 'github', id: 'ALICE', name: { vi: 'alice', en: 'alice' } },
+      { source: 'github', id: 'bob', name: { vi: 'bob', en: 'bob' } }, { source: 'github', id: '' }])
   expect(view.rule('copy')).toEqual({ id: 'copy', name: 'Copy fixes' })
   expect(view.rule('gone')).toEqual({ id: 'gone', name: 'gone' })
 })
@@ -81,7 +81,7 @@ it('classifies a Thread by what it is doing, and offers a filtered Trigger of a 
   const rows = ['e1', 'e2', 'e3'].map(id => triggerView(view, store.triggers.get(id)!))
   // A queued Trigger waits for Eval already, and an automated one is not offered.
   expect(rows.map(row => row.actions.requeue)).toEqual([true, false, false])
-  expect(rows[0]!.actor.name).toEqual({ zh: 'alice', en: 'alice' })
+  expect(rows[0]!.actor.name).toEqual({ vi: 'alice', en: 'alice' })
 })
 
 it('states each Source by the first state that holds', () => {
@@ -207,7 +207,7 @@ it('names a listed bot as the Policy lists it, and gives a bot\'s Mandate a basi
   const sources = new SourceRegistry(() => store.settings())
   sources.register(githubKind)
   const view = snapshot({ store, sources, links })
-  expect(view.actor({ source: 'github', id: 'dependabot[bot]' }, false).name).toEqual({ zh: 'dependabot[bot]', en: 'dependabot[bot]' })
+  expect(view.actor({ source: 'github', id: 'dependabot[bot]' }, false).name).toEqual({ vi: 'dependabot[bot]', en: 'dependabot[bot]' })
   expect(basisFacts({ via: 'bot', sender: 'dependabot[bot]', addressed: 'mention', observation: { mode: 'auto' } }, view.rule).facts)
     .toEqual([{ name: 'sender', value: 'dependabot[bot]' }, { name: 'bot' }, { name: 'addressed', value: 'mention' }, { name: 'mode', value: 'auto' }])
 })
@@ -250,7 +250,7 @@ it('names an unlisted Mandate sender by its id', () => {
   store.tickets.save({ id: 't1', title: 'Fix', decisionId: 'd', project: 'default', channels: [], undelivered: [], createdAt: at, updatedAt: at, mandate,
     origin: { triggerId: 'e1', triggerIds: ['e1'] }, assignments: [], inputs: [] })
   expect(ticketDetail(host, 't1')!.mandate.actor).toEqual({ source: 'github', id: 'dependabot[bot]',
-    name: { zh: 'dependabot[bot]', en: 'dependabot[bot]' } })
+    name: { vi: 'dependabot[bot]', en: 'dependabot[bot]' } })
 })
 
 it('offers a person to send a follow-up to Eval while a ticket decides it, or once nothing did', () => {

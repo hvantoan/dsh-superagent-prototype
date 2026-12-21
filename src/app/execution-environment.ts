@@ -9,11 +9,11 @@ import type { SourceRegistry } from '../sources/registry.ts'
 
 /** Variables registered by the Executor; `ticket` entries are populated only when a ticket is present. */
 export const EXECUTOR_VARIABLES: readonly (VariableSpec & { ticket?: true })[] = [
-  { key: 'VT_AGENTS_DIR', ticket: true, description: { zh: '这个工单的执行目录；执行器 Session 在其中工作', en: 'This ticket\'s directory; the executor Session works in it' } },
-  { key: 'VT_AGENTS_NAME', ticket: true, description: { zh: '工单的短名，也是执行目录的名字', en: 'The ticket\'s short name, also its directory\'s name' } },
-  { key: 'VT_AGENTS_TICKET', ticket: true, description: { zh: '工单 id', en: 'The ticket id' } },
-  { key: 'VT_AGENTS_REPO', ticket: true, description: { zh: '工单所属项目的仓库根目录', en: 'The repository root of the ticket\'s project' } },
-  { key: 'VT_AGENTS_BLOCKED_COMMANDS', description: { zh: '这个执行环境禁止调用的命令，以空格分隔；不要运行它们', en: 'Commands blocked in this execution environment, separated by spaces; never run them' } },
+  { key: 'VT_AGENTS_DIR', ticket: true, description: { vi: 'Thư mục thực thi của Phiếu việc này; Session thực thi làm việc trong đó', en: 'This ticket\'s directory; the executor Session works in it' } },
+  { key: 'VT_AGENTS_NAME', ticket: true, description: { vi: 'Tên ngắn của Phiếu việc, cũng là tên thư mục thực thi', en: 'The ticket\'s short name, also its directory\'s name' } },
+  { key: 'VT_AGENTS_TICKET', ticket: true, description: { vi: 'ID của Phiếu việc', en: 'The ticket id' } },
+  { key: 'VT_AGENTS_REPO', ticket: true, description: { vi: 'Thư mục gốc kho mã của dự án thuộc Phiếu việc', en: 'The repository root of the ticket\'s project' } },
+  { key: 'VT_AGENTS_BLOCKED_COMMANDS', description: { vi: 'Các lệnh bị cấm trong môi trường thực thi này, cách nhau bởi dấu cách; không bao giờ chạy chúng', en: 'Commands blocked in this execution environment, separated by spaces; never run them' } },
 ]
 export interface Variable { key: string; value: string; description: Localized; owner: string }
 

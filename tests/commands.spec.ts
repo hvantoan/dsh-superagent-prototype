@@ -79,10 +79,10 @@ describe('Channels', () => {
   it('link each address to its page with its label', () => {
     const links = { repository: REPOSITORY }
     expect(githubKind.channel!.link(githubChannel(8).address, links)).toEqual({ url: `https://github.com/${REPOSITORY}/issues/8`,
-      label: { zh: 'GitHub #8', en: 'GitHub #8' } })
+      label: { vi: 'GitHub #8', en: 'GitHub #8' } })
     const review = `https://github.com/${REPOSITORY}/pull/8#discussion_r7`
     expect(githubKind.channel!.link(githubChannel(8, review).address, links))
-      .toEqual({ url: review, label: { zh: 'GitHub #8 的 review 讨论', en: 'Review discussion on GitHub #8' } })
+      .toEqual({ url: review, label: { vi: 'Thảo luận review trên GitHub #8', en: 'Review discussion on GitHub #8' } })
     expect(githubKind.channel!.link(githubChannel(8).address, {}).url).toBe('')
   })
 })

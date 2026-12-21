@@ -12,7 +12,7 @@ function shortUrl(url: string): string {
 }
 /** Splits plain text into text and bare-URL link nodes, excluding trailing sentence punctuation from URLs. */
 export function linkify(text: string): Inline[] {
-  return text.split(/(https?:\/\/[^\s)，。]*[^\s)，。.,;:!?'"])/).filter(Boolean).map((part): Inline => /^https?:\/\//.test(part)
+  return text.split(/(https?:\/\/[^\s)]*[^\s).,;:!?'"])/).filter(Boolean).map((part): Inline => /^https?:\/\//.test(part)
     ? { kind: 'link', text: shortUrl(part), url: part } : { kind: 'text', text: part })
 }
 export function inlines(text: string): Inline[] {

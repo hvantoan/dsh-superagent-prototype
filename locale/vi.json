@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "vt-agents",
+    "description": "Theo dõi một kho GitHub, chuyển yêu cầu được ủy quyền thành Phiếu việc và thực thi từng phiếu trong một DSH Session riêng."
+  }
+}

@@ -11,7 +11,7 @@ Plugin configuration holds the state directory and machine limits. Use the panel
 
 ### Permissions and isolation
 
-The bundle defines `vt-agents-worker` for Executors and `vt-agents-router` for the main Session, plus the pre-rename compatibility presets `dsh-superagent-worker` and `dsh-superagent-router` so Sessions created before the upgrade still resolve. They appear in the DeepSeek Harness preset list but are intended only for vt-agents. Do not select them for personal Sessions or disable their configuration rows. The application needs them to create and resume its Sessions.
+The bundle defines `vt-agents-worker` for Executors and `vt-agents-router` for the main Session. They appear in the DeepSeek Harness preset list but are intended only for vt-agents. Do not select them for personal Sessions or disable their configuration rows. The application needs them to create and resume its Sessions.
 
 Opening a blank managed Session in the Web UI can select the profile's default preset. vt-agents restores its role-specific preset before the first turn.
 
@@ -233,7 +233,7 @@ After upgrading from a version named `dsh-superagent`, also:
 
 ### Agent presets
 
-The worker and router presets move shell commands to the background after 5 seconds. A Session cannot load without its preset. Keep the `vt-agents-worker` and `vt-agents-router` rows in `cordis.patch.yml` while their Sessions are in use, and keep the compatibility rows `dsh-superagent-worker` and `dsh-superagent-router` while Sessions created before the rename are in use; otherwise resume fails with `agent-preset/not-found`.
+The worker and router presets move shell commands to the background after 5 seconds. A Session cannot load without its preset. Keep the `vt-agents-worker` and `vt-agents-router` rows in `cordis.patch.yml` while their Sessions are in use; otherwise resume fails with `agent-preset/not-found`.
 
 ## Troubleshooting
 

@@ -72,43 +72,43 @@ The concepts above and their rules are reusable. The Source implementations, the
 
 ## Glossary
 
-A reference list of the terms this and the later documents use, with their Chinese names; the later documents explain the terms not introduced above. The panel shows one language at a time; its (?) button opens this glossary with both languages. The messages agents send to people on GitHub use plain language, not these terms.
+A reference list of the terms this and the later documents use, with their Vietnamese names; the later documents explain the terms not introduced above. The panel shows one language at a time; its (?) button opens this glossary with both languages. The messages agents send to people on GitHub use plain language, not these terms.
 
-| Term | 中文 | Meaning |
+| Term | Tiếng Việt | Meaning |
 | --- | --- | --- |
-| Agent | 智能体 | The automated team member vt-agents runs, acting on Sources through an identity such as a GitHub account |
-| Main Session | 主 Session | The DSH Session that evaluates Triggers, accepts and dispatches Tickets, and replies; `orchestrator` in code and prompts |
-| Executor Session | 执行器 Session | The DSH Session an Executor runs for one Ticket; `worker` in code and prompts |
-| Source | 来源 | A stream of events: a kind that a plugin provides, plus one instance configuration |
-| Trigger | 触发 | One immutable event from a Source |
-| Thread | 线程 | Triggers in time order; the unit within which Evals run one at a time |
-| Correlation | 关联 | The relation between Threads that share a Trigger; it adds context only |
-| Channel | 渠道 | The write side of a Thread |
-| Policy | 策略 | The versioned rules for accepting work, and each Source's part of it, such as who may ask for work there |
-| Policy version | 策略版本 | The identifier of one combination of rules, Source parts and accept mode; every Mandate records it |
-| Eval | 评估 | The process that turns a batch of Triggers into a Decision |
-| Gate | 准入 | The deterministic first layer of Eval: who may originate work, and with what strength |
-| Assessment | 研判 | The model's judgement during Eval |
-| Decision | 决定 | The result of Eval |
-| Mandate | 授权 | What an accept grants: strength, scope and the Policy version it relied on |
-| Ticket | 工单 | A unit of authorized work, belonging to one Project and optionally depending on other Tickets |
-| Project | 项目 | A settings row a Ticket works in: a repository root, a ticket directory root, prepare and test commands, and an optional worker model; the Executor model is the fallback |
-| Dependency | 依赖 | Another Ticket that must end `completed` or `merged` before this one's launch starts; any other end leaves it queued |
-| Assignment | 派工 | The binding of a Ticket to one Executor instance |
-| Subscription | 订阅 | The relation between a Ticket and a Thread |
-| Fan-out | 扇出 | Delivering Triggers of a subscribed Thread to a Ticket as context |
-| Executor | 执行器 | The port that runs Assignments: one Executor Session and one directory per Ticket |
-| Execution environment | 执行环境 | Where Executor Sessions and the prepare command run: variables that the Executor and the Sources register, each with a key, a value and a description |
-| Report | 报告 | The state an Assignment reports to its Ticket |
-| Attention | 待人工决定 | A question on a Ticket that waits for a person's answer |
-| Disposition | 去向 | The record of a Trigger being filtered, evaluated or fanned out |
-| Input | 输入 | Context delivered to a Ticket: fanned-out Triggers, Policy changes, resumes and text |
-| Scope | 范围 | The work a Mandate allows |
-| Strength | 强度 | How strong the basis of a Mandate or an Eval is |
+| Agent | Agent | The automated team member vt-agents runs, acting on Sources through an identity such as a GitHub account |
+| Main Session | Session chính | The DSH Session that evaluates Triggers, accepts and dispatches Tickets, and replies; `orchestrator` in code and prompts |
+| Executor Session | Session thực thi | The DSH Session an Executor runs for one Ticket; `worker` in code and prompts |
+| Source | Nguồn | A stream of events: a kind that a plugin provides, plus one instance configuration |
+| Trigger | Kích hoạt | One immutable event from a Source |
+| Thread | Luồng | Triggers in time order; the unit within which Evals run one at a time |
+| Correlation | Liên kết | The relation between Threads that share a Trigger; it adds context only |
+| Channel | Kênh | The write side of a Thread |
+| Policy | Chính sách | The versioned rules for accepting work, and each Source's part of it, such as who may ask for work there |
+| Policy version | Phiên bản chính sách | The identifier of one combination of rules, Source parts and accept mode; every Mandate records it |
+| Eval | Đánh giá | The process that turns a batch of Triggers into a Decision |
+| Gate | Cổng kiểm duyệt | The deterministic first layer of Eval: who may originate work, and with what strength |
+| Assessment | Nhận định | The model's judgement during Eval |
+| Decision | Quyết định | The result of Eval |
+| Mandate | Ủy quyền | What an accept grants: strength, scope and the Policy version it relied on |
+| Ticket | Phiếu việc | A unit of authorized work, belonging to one Project and optionally depending on other Tickets |
+| Project | Dự án | A settings row a Ticket works in: a repository root, a ticket directory root, prepare and test commands, and an optional worker model; the Executor model is the fallback |
+| Dependency | Phụ thuộc | Another Ticket that must end `completed` or `merged` before this one's launch starts; any other end leaves it queued |
+| Assignment | Giao việc | The binding of a Ticket to one Executor instance |
+| Subscription | Theo dõi | The relation between a Ticket and a Thread |
+| Fan-out | Phân phối | Delivering Triggers of a subscribed Thread to a Ticket as context |
+| Executor | Bộ thực thi | The port that runs Assignments: one Executor Session and one directory per Ticket |
+| Execution environment | Môi trường thực thi | Where Executor Sessions and the prepare command run: variables that the Executor and the Sources register, each with a key, a value and a description |
+| Report | Báo cáo | The state an Assignment reports to its Ticket |
+| Attention | Chờ người xử lý | A question on a Ticket that waits for a person's answer |
+| Disposition | Hướng xử lý | The record of a Trigger being filtered, evaluated or fanned out |
+| Input | Đầu vào | Context delivered to a Ticket: fanned-out Triggers, Policy changes, resumes and text |
+| Scope | Phạm vi | The work a Mandate allows |
+| Strength | Mức độ | How strong the basis of a Mandate or an Eval is |
 
 | Group | Values |
 | --- | --- |
-| Decision | accept 接单 · stop 停止 · ignore 忽略 · unavailable 未完成 |
-| Strength | explicit 明确 · inferred 推断 |
-| Assignment | pending 待启动 · running 执行中 · ended 已结束 |
-| Report | progress 进展 · waiting 等待 · ready 就绪 · blocked 受阻 · failed 失败 · dropped 无需处理 |
+| Decision | accept Nhận việc · stop Dừng · ignore Bỏ qua · unavailable Chưa hoàn tất |
+| Strength | explicit Rõ ràng · inferred Suy luận |
+| Assignment | pending Chờ khởi chạy · running Đang chạy · ended Đã kết thúc |
+| Report | progress tiến độ · waiting đang chờ · ready sẵn sàng · blocked bị chặn · failed thất bại · dropped không cần xử lý |

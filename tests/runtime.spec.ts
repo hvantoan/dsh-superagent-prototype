@@ -133,11 +133,11 @@ async function route(item: Record<string, unknown>): Promise<Record<string, unkn
   if (results[0]!.refused) throw new Error(String(results[0]!.refused))
   return results[0]!
 }
-async function acceptedTicket(trigger = comment(1, '@agent-bot 修一下回归')) {
+async function acceptedTicket(trigger = comment(1, '@agent-bot Fix regression')) {
   await receive(trigger)
   expect(relays(runtime.masterId).some(item => item.trigger_id === trigger.id)).toBe(true)
-  const result = await route({ kind: 'accept', trigger_id: trigger.id, title: '修复回归',
-    worktree_name: worktreeName, acknowledgement: '收到，修复回归。' })
+  const result = await route({ kind: 'accept', trigger_id: trigger.id, title: 'Fix regression',
+    worktree_name: worktreeName, acknowledgement: 'Got it, fixing the regression.' })
   const ticket = runtime.store.tickets.get((result.ticket as { ticket_id: string }).ticket_id)!
   return { trigger, ticket, sessionId: `worker-${ticket.id}` }
 }
@@ -229,7 +229,7 @@ it('relays an explicit member mention as a candidate and creates the ticket, ack
   const { trigger, ticket, sessionId } = await acceptedTicket()
   const candidate = relays(runtime.masterId).find(item => item.kind === 'candidate')!
   expect(candidate).toMatchObject({ strength: 'explicit', trigger_id: trigger.id, next_action: 'Route it with orchestrator_route as dispatch says: accept, attach, stop or ignore.' })
-  expect(ticket).toMatchObject({ title: '修复回归', mandate: { strength: 'explicit', basis: expect.objectContaining({ via: 'addressed', source: 'github', sender: MEMBER, addressed: 'mention', scope: expect.objectContaining({ number: 1, isPr: true }) }) },
+  expect(ticket).toMatchObject({ title: 'Fix regression', mandate: { strength: 'explicit', basis: expect.objectContaining({ via: 'addressed', source: 'github', sender: MEMBER, addressed: 'mention', scope: expect.objectContaining({ number: 1, isPr: true }) }) },
     execution: expect.objectContaining({ name: expect.stringMatching(/^fix-regression-/) }), origin: expect.objectContaining({ triggerId: trigger.id }) })
   expect(ticket).not.toHaveProperty('ended')
   // The ticket's execution environment is fixed at accept time: its directory under the execution root, and the Sources' values from its Trigger.
@@ -241,7 +241,7 @@ it('relays an explicit member mention as a candidate and creates the ticket, ack
   expect(runtime.store.replyStatus(key('ack', trigger.id))).toBe('sent')
   // The first message holds the request itself: an explicit ticket has no assignment text beyond it, and nothing to read first.
   const first = relays(sessionId)[0]!
-  expect(first).toEqual({ ticket_id: ticket.id, title: '修复回归', trigger: expect.objectContaining({ trigger_id: trigger.id, from: MEMBER,
+  expect(first).toEqual({ ticket_id: ticket.id, title: 'Fix regression', trigger: expect.objectContaining({ trigger_id: trigger.id, from: MEMBER,
     thread: 'github:1', text: trigger.text }) })
   expect(first.trigger).not.toHaveProperty('read')
   expect(await route({ kind: 'accept', trigger_id: trigger.id, title: 'again', worktree_name: worktreeName, acknowledgement: 'x' })).toMatchObject({ ticket: { ticket_id: ticket.id } })
@@ -250,11 +250,11 @@ it('relays an explicit member mention as a candidate and creates the ticket, ack
 it('fans a person\'s later thread message out to the live worker as context and tells the orchestrator, without an Eval', async () => {
   const { trigger, ticket, sessionId } = await acceptedTicket()
   deliveries.mockClear()
-  const followup = comment(1, '顺便看看日志', 'guest')
+  const followup = comment(1, 'Also check the logs', 'guest')
   await receive(followup)
   const worker = relays(sessionId)
   expect(worker).toHaveLength(1)
-  expect(worker[0]).toMatchObject({ trigger_id: followup.id, from: 'guest', text: '顺便看看日志' })
+  expect(worker[0]).toMatchObject({ trigger_id: followup.id, from: 'guest', text: 'Also check the logs' })
   expect(worker[0]).not.toHaveProperty('read')
   // Its resource renders the same, from the ticket; no body of it is stored.
   const resource = `ticket/${ticket.id}/input/${key(runtime.store.tickets.get(ticket.id)!.inputs[0]!.id)}`
@@ -262,7 +262,7 @@ it('fans a person\'s later thread message out to the live worker as context and 
   expect(runtime.store.get(resource)).toBeUndefined()
   expect(runtime.store.tickets.get(ticket.id)!.inputs).toEqual([expect.objectContaining({ kind: 'trigger', triggerId: followup.id })])
   expect(relays(runtime.masterId)).toEqual([{ kind: 'follow_up', trigger_id: followup.id, from: 'guest', thread: 'github:1',
-    at: followup.at, text: '顺便看看日志', delivered_to: [{ ticket_id: ticket.id, title: '修复回归', state: 'working' }],
+    at: followup.at, text: 'Also check the logs', delivered_to: [{ ticket_id: ticket.id, title: 'Fix regression', state: 'working' }],
       note: expect.stringContaining('worker has it and decides') }])
   expect(runtime.store.decisions.byThread('github:1').map(decision => decision.triggerIds)).toEqual([[ticket.origin.triggerId]])
   expect(await runTool(sessionId, 'orchestrator_read', { resource: `trigger/${followup.id}` }))
@@ -272,7 +272,7 @@ it('fans a person\'s later thread message out to the live worker as context and 
 it('assesses a proactive observation in the orchestrator Session and creates the ticket only on a positive auto-mode decision', async () => {
   const observe = (mode: 'observe' | 'auto') => runtime.settings.save('eval', { ...runtime.store.settings().eval, mode }, runtime.store.blockRevision('eval'), 'panel')
   await observe('observe')
-  const trigger = comment(3, '这个文案好奇怪，改成“浏览网页”吧')
+  const trigger = comment(3, 'This copy is odd, change it to "Browse web"')
   await receive(trigger)
   const candidate = relays(runtime.masterId).at(-1)!
   expect(candidate).toMatchObject({ kind: 'candidate', strength: 'inferred', mode: 'observe', next_action: expect.stringContaining('orchestrator_eval') })
@@ -281,14 +281,14 @@ it('assesses a proactive observation in the orchestrator Session and creates the
   // The rules are in the main Session's Policy section; the context names the Policy version it was built from.
   expect(details).not.toHaveProperty('rules')
   expect(details).toMatchObject({ trigger_id: trigger.id, strength: 'inferred', policy_version: policyVersion(runtime.store.settings()), thread: expect.objectContaining({ complete: true, loaded_messages: 1 }) })
-  const decision = (id: string) => ({ trigger_id: id, decision: 'accept', title: '文案修订', worktree_name: 'copy-fix', scope: '改副标题', reason: 'explicit copy change', intent_evidence: 'quoted', acknowledgement: '收到，把副标题改成“浏览网页”。',
+  const decision = (id: string) => ({ trigger_id: id, decision: 'accept', title: 'Copy update', worktree_name: 'copy-fix', scope: 'Change subtitle', reason: 'explicit copy change', intent_evidence: 'quoted', acknowledgement: 'Got it, updating the subtitle to "Browse web".',
     rule_assessments: [{ rule_id: 'copy', matched: true, reason: 'copy change' }, { rule_id: 'visual', matched: false, reason: 'not visual' }],
     direction: { implementation_requested: true, target_basis: 'specified', requires_design_decision: false, evidence: 'the message names the replacement' } })
   expect(await runTool(runtime.masterId, 'orchestrator_eval_decide', decision(trigger.id))).toMatchObject({ decision: 'ignore', reason: expect.stringContaining('Observe mode') })
   expect(runtime.store.tickets.list()).toEqual([])
-  expect(runtime.store.decisions.byThread('github:3')[0]!.audit).toMatchObject({ would_accept: true, proposal: { title: '文案修订' } })
+  expect(runtime.store.decisions.byThread('github:3')[0]!.audit).toMatchObject({ would_accept: true, proposal: { title: 'Copy update' } })
   await observe('auto')
-  const again = comment(5, '把副标题改成“浏览网页”')
+  const again = comment(5, 'Change the subtitle to "Browse web"')
   await receive(again)
   issueThread(5)
   await runTool(runtime.masterId, 'orchestrator_eval', { trigger_id: again.id })
@@ -302,27 +302,27 @@ it('assesses a proactive observation in the orchestrator Session and creates the
 
 it('accepts silently under a rule that says so, gives the worker the rule procedure, and closes it as dropped when nothing is left for a human', async () => {
   const policy = runtime.store.settings().policy
-  await runtime.settings.save('policy', { ...policy, rules: [...policy.rules, { id: 'silent-bugfix', name: '沉默地复现和修复', enabled: true, instruction: 'Reproduce minimally first; accept silently.' }] }, runtime.store.blockRevision('policy'), 'panel')
+  await runtime.settings.save('policy', { ...policy, rules: [...policy.rules, { id: 'silent-bugfix', name: 'Reproduce and fix silently', enabled: true, instruction: 'Reproduce minimally first; accept silently.' }] }, runtime.store.blockRevision('policy'), 'panel')
   await runtime.settings.save('eval', { ...runtime.store.settings().eval, mode: 'auto' }, runtime.store.blockRevision('eval'), 'panel')
-  const trigger = comment(20, '切换主题后刷新，图标颜色不对')
+  const trigger = comment(20, 'Icon color is wrong after switching theme and refreshing')
   await receive(trigger)
   issueThread(20)
   await runTool(runtime.masterId, 'orchestrator_eval', { trigger_id: trigger.id })
-  const accepted = await runTool(runtime.masterId, 'orchestrator_eval_decide', { trigger_id: trigger.id, decision: 'accept', title: '主题图标颜色', worktree_name: 'theme-icon-color', scope: 'bug', reason: 'reported defect', intent_evidence: 'quoted',
+  const accepted = await runTool(runtime.masterId, 'orchestrator_eval_decide', { trigger_id: trigger.id, decision: 'accept', title: 'Theme icon color', worktree_name: 'theme-icon-color', scope: 'bug', reason: 'reported defect', intent_evidence: 'quoted',
     rule_assessments: [{ rule_id: 'copy', matched: false, reason: 'no' }, { rule_id: 'visual', matched: false, reason: 'no' }, { rule_id: 'silent-bugfix', matched: true, reason: 'bug report' }],
     direction: { implementation_requested: true, target_basis: 'existing-standard', requires_design_decision: false, evidence: 'expected colour is the light palette' } })
   const ticket = runtime.store.tickets.get((accepted.ticket as { ticket_id: string }).ticket_id)!
   expect(runtime.store.replyStatus(key('ack', trigger.id))).toBeUndefined()
   await runtime.idle()
   expect(sections.get(`worker-${ticket.id}`)!.text({})).toContain(mandateInstructions({ strength: 'inferred' }))
-  expect(await runTool(`worker-${ticket.id}`, 'orchestrator_read', { resource: `ticket/${ticket.id}/assignment` })).toMatchObject({ text: expect.stringContaining('沉默地复现和修复 (silent-bugfix): Reproduce minimally first; accept silently.') })
+  expect(await runTool(`worker-${ticket.id}`, 'orchestrator_read', { resource: `ticket/${ticket.id}/assignment` })).toMatchObject({ text: expect.stringContaining('Reproduce and fix silently (silent-bugfix): Reproduce minimally first; accept silently.') })
   await expect(runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'result', text: 'x' })).rejects.toThrow('not ready')
   await runTool(`worker-${ticket.id}`, 'orchestrator_report', { state: 'blocked', summary: 'needs a decision' })
   await expect(runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'result', text: 'x' })).rejects.toThrow('not ready')
   // Nothing left for a human: the ticket closes instead of waiting, and the rule's closing sentence can still be delivered.
   await runTool(`worker-${ticket.id}`, 'orchestrator_report', { state: 'dropped', summary: 'too complex; recorded in #123' })
   expect(runtime.store.tickets.get(ticket.id)).toMatchObject({ ended: expect.objectContaining({ by: 'executor', outcome: 'dropped' }) })
-  expect(await runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'result', text: '看到这个问题我试了一下，能复现，修复需要较大改动，已记在 #123。' })).toEqual({ status: 'sent' })
+  expect(await runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'result', text: 'I reproduced this issue; fixing it needs a larger change, tracked in #123.' })).toEqual({ status: 'sent' })
 })
 
 it('records worker reports, binds the task PR, ends the ticket on ready without a PR, and relays attention', async () => {
@@ -334,7 +334,7 @@ it('records worker reports, binds the task PR, ends the ticket on ready without 
   expect(runtime.store.tickets.get(ticket.id)!.attention).toMatchObject({ question: 'Desktop too?' })
   expect(relays(runtime.masterId).at(-1)).toMatchObject({ kind: 'worker_attention', ticket: { ticket_id: ticket.id, attention: { question: 'Desktop too?' } } })
   await expect(runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'attention', human_action: 'other', text: 'x' })).rejects.toThrow('current attention question')
-  expect(await runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'attention', human_action: 'Desktop too?', text: '要不要也改桌面端？' })).toEqual({ status: 'sent' })
+  expect(await runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'attention', human_action: 'Desktop too?', text: 'Should we update desktop too?' })).toEqual({ status: 'sent' })
   await runTool(sessionId, 'orchestrator_report', { state: 'progress', summary: 'pr open', pr_number: 42, human_action: null })
   const bound = runtime.store.tickets.get(ticket.id)!
   expect(pullOf(bound)).toBe(42)
@@ -343,7 +343,7 @@ it('records worker reports, binds the task PR, ends the ticket on ready without 
   await runTool(sessionId, 'orchestrator_report', { state: 'ready', summary: 'reviewed' })
   expect(runtime.store.tickets.get(ticket.id)!.ended).toBeUndefined()
   expect(relays(runtime.masterId).at(-1)).toMatchObject({ kind: 'worker_report', state: 'ready' })
-  expect(await runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'result', text: '已提交 PR #42，待 review。' })).toEqual({ status: 'sent' })
+  expect(await runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'result', text: 'Opened PR #42, ready for review.' })).toEqual({ status: 'sent' })
   const mergedAt = new Date().toISOString()
   const merged = { number: 42, state: 'closed', merged: true, merged_at: mergedAt, html_url: 'https://github.com/acme/widgets/pull/42',
     user: { login: 'agent-bot' }, head: { sha: 'abc', ref: 'agent/x', repo: { full_name: 'acme/widgets' } } }
@@ -362,9 +362,9 @@ it('lists each ticket with the Threads it subscribes to, as their Sources descri
   const { sessionId, ticket } = await acceptedTicket()
   await runTool(sessionId, 'orchestrator_report', { state: 'progress', summary: 'pr open', pr_number: 42 })
   const line = () => ticketList(viewsOf(runtime), 'working', 0, 20).items.find(item => item.id === ticket.id)!
-  runtime.store.threads.describe('github:42', { label: '#42 Fix the margin', facts: { number: { value: '#42' }, ci: { label: 'CI', value: { zh: '通过', en: 'passed' } } } })
+  runtime.store.threads.describe('github:42', { label: '#42 Fix the margin', facts: { number: { value: '#42' }, ci: { label: 'CI', value: { vi: 'đạt', en: 'passed' } } } })
   expect(line()).not.toHaveProperty('prNumber')
-  expect(line().threads).toContainEqual(expect.objectContaining({ key: 'github:42', source: 'github', title: '#42 Fix the margin', facts: { number: { value: '#42' }, ci: { label: 'CI', value: { zh: '通过', en: 'passed' } } } }))
+  expect(line().threads).toContainEqual(expect.objectContaining({ key: 'github:42', source: 'github', title: '#42 Fix the margin', facts: { number: { value: '#42' }, ci: { label: 'CI', value: { vi: 'đạt', en: 'passed' } } } }))
   runtime.store.threads.describe('github:42', { facts: { ci: null } })
   expect(line().threads.find(thread => thread.key === 'github:42')!.facts).toEqual({ number: { value: '#42' } })
 })
@@ -386,7 +386,7 @@ it('ends a ticket on ready when no PR is bound', async () => {
 
 it('stops a ticket on a person\'s instruction for good, and resumes an ended one on any person\'s message on its thread', async () => {
   const { ticket, sessionId } = await acceptedTicket()
-  const request = comment(1, '@agent-bot 停下，不用修了')
+  const request = comment(1, '@agent-bot Stop, no need to fix it')
   await receive(request)
   expect(await route({ kind: 'stop', ticket_id: ticket.id, trigger_id: request.id }))
     .toMatchObject({ decision: 'stop', reason: 'Human asked to stop', ticket: { ticket_id: ticket.id, state: 'stopped' } })
@@ -396,16 +396,16 @@ it('stops a ticket on a person\'s instruction for good, and resumes an ended one
   expect(stopped.assignments[0]).not.toHaveProperty('endedReason')
   expect(agents.get(sessionId)!.cancel).toHaveBeenCalledWith({ kind: 'user' }, { keepInbox: false })
   // A stop withdraws the mandate: later messages wait as context, and only new work restarts it.
-  const guest = comment(1, '继续吧', 'guest')
+  const guest = comment(1, 'Go ahead', 'guest')
   await receive(guest)
   await runtime.pump()
   expect(runtime.store.tickets.get(ticket.id)!.ended).toBeDefined()
   await expect(route({ kind: 'attach', ticket_id: ticket.id, trigger_id: guest.id })).rejects.toThrow('stopped')
   // A ticket that ended by itself resumes on a person's message on its thread, whoever sent it.
-  const other = await acceptedTicket(comment(20, '@agent-bot 修另一个'))
+  const other = await acceptedTicket(comment(20, '@agent-bot Fix another'))
   await runTool(other.sessionId, 'orchestrator_report', { state: 'dropped', summary: 'not reproduced' })
   expect(runtime.store.tickets.get(other.ticket.id)!.ended).toBeDefined()
-  await receive(comment(20, '我这边还能复现', 'guest'))
+  await receive(comment(20, 'I can still reproduce it here', 'guest'))
   await runtime.pump()
   const resumed = runtime.store.tickets.get(other.ticket.id)!
   expect(resumed.ended).toBeUndefined()
@@ -415,7 +415,7 @@ it('stops a ticket on a person\'s instruction for good, and resumes an ended one
 
 it('tells live workers about policy changes instead of revoking them and restarts in-flight assessments', async () => {
   const { ticket, sessionId } = await acceptedTicket()
-  const pending = comment(8, '新观察')
+  const pending = comment(8, 'New observation')
   await receive(pending)
   expect(runtime.store.threads.get('github:8')?.evaluating).toBeDefined()
   deliveries.mockClear()
@@ -441,22 +441,22 @@ it('tells live workers about policy changes instead of revoking them and restart
 
 it('attaches an event to an existing open task through orchestrator_route', async () => {
   const { ticket, sessionId } = await acceptedTicket()
-  const other = comment(9, '@agent-bot 顺手把这里也改了')
+  const other = comment(9, '@agent-bot Also update this while you are here')
   await receive(other)
   deliveries.mockClear()
-  expect(await route({ kind: 'attach', ticket_id: ticket.id, trigger_id: other.id, note: '同一个页面' })).toMatchObject({ ticket: { ticket_id: ticket.id } })
+  expect(await route({ kind: 'attach', ticket_id: ticket.id, trigger_id: other.id, note: 'Same page' })).toMatchObject({ ticket: { ticket_id: ticket.id } })
   expect(runtime.store.threads.get('github:9')?.subscriptions).toEqual([ticket.id])
   expect(runtime.store.decisions.byThread('github:9')).toEqual([expect.objectContaining({ kind: 'ignore', reason: [{ code: 'routed', values: { ticket: ticket.id } }] })])
-  expect(relays(sessionId)[0]).toMatchObject({ trigger_id: other.id, text: '@agent-bot 顺手把这里也改了', routing_note: '同一个页面' })
+  expect(relays(sessionId)[0]).toMatchObject({ trigger_id: other.id, text: '@agent-bot Also update this while you are here', routing_note: 'Same page' })
 })
 
 it('acknowledges a follow-up from the worker once and rejects events outside the task', async () => {
   const { sessionId, ticket } = await acceptedTicket()
-  const followup = comment(1, '还有这个')
+  const followup = comment(1, 'And this too')
   await receive(followup)
-  expect(await runTool(sessionId, 'orchestrator_ack', { trigger_id: followup.id, text: '收到，也处理这个。' })).toMatchObject({ acknowledgement: 'sent', reused: false })
-  expect(await runTool(sessionId, 'orchestrator_ack', { trigger_id: followup.id, text: '不同措辞' })).toMatchObject({ reused: true })
-  const stranger = comment(11, '无关', 'mallory')
+  expect(await runTool(sessionId, 'orchestrator_ack', { trigger_id: followup.id, text: 'Got it, handling this too.' })).toMatchObject({ acknowledgement: 'sent', reused: false })
+  expect(await runTool(sessionId, 'orchestrator_ack', { trigger_id: followup.id, text: 'Different wording' })).toMatchObject({ reused: true })
+  const stranger = comment(11, 'Unrelated', 'mallory')
   await receive(stranger)
   await expect(runTool(sessionId, 'orchestrator_ack', { trigger_id: stranger.id, text: 'x' })).rejects.toThrow('does not belong')
   expect(runtime.store.tickets.get(ticket.id)!.inputs.map(input => input.kind)).toEqual(['trigger'])
@@ -549,16 +549,16 @@ it('projects read models for the management page and removes thread subscription
   expect(overviewOf(runtime)).toMatchObject({ person: [], executor: { queued: 0, maxWorkers: 3, idle: 0 }, flow: { received: 0, accepted: 0, judged: 0 } })
   expect(ticketList(viewsOf(runtime), 'working', 0, 20).items).toEqual([expect.objectContaining({ id: ticket.id, stage: 'working' })])
   expect(ticketList(viewsOf(runtime), 'open', 0, 20).items).toEqual([expect.objectContaining({ id: ticket.id, stage: 'working', sessionId: `worker-${ticket.id}`, strength: 'explicit' })])
-  expect(ticketDetail(viewsOf(runtime), ticket.id)).toMatchObject({ mandate: { strength: 'explicit' }, decision: { kind: 'accept' }, threads: [expect.objectContaining({ key: threadKeyValue, title: '@agent-bot 修一下回归' })], channels: [expect.objectContaining({ source: 'github' })] })
-  const follow = comment(1, '补充：日志在这里', 'guest')
+  expect(ticketDetail(viewsOf(runtime), ticket.id)).toMatchObject({ mandate: { strength: 'explicit' }, decision: { kind: 'accept' }, threads: [expect.objectContaining({ key: threadKeyValue, title: '@agent-bot Fix regression' })], channels: [expect.objectContaining({ source: 'github' })] })
+  const follow = comment(1, 'Follow-up: logs are here', 'guest')
   await receive(follow)
-  expect(threadList(viewsOf(runtime), 'subscribed', 0, 20).items).toEqual([expect.objectContaining({ key: threadKeyValue, lastAt: follow.at, tickets: [{ id: ticket.id, title: '修复回归', state: 'open' }] })])
+  expect(threadList(viewsOf(runtime), 'subscribed', 0, 20).items).toEqual([expect.objectContaining({ key: threadKeyValue, lastAt: follow.at, tickets: [{ id: ticket.id, title: 'Fix regression', state: 'open' }] })])
   const detail = threadDetail(viewsOf(runtime), threadKeyValue, undefined, 50)!
   expect(detail.timeline.map(item => item.id)).toEqual([trigger.id, follow.id])
   expect(detail.timeline[0]!.disposition).toMatchObject({ decision: { outcome: 'accept', ticketId: ticket.id } })
   expect(detail.timeline[1]!.disposition).toMatchObject({ fanout: [ticket.id] })
-  expect(search(viewsOf(runtime), '日志在这里').items).toEqual([expect.objectContaining({ id: follow.id, threads: [threadKeyValue], threadTitle: '@agent-bot 修一下回归' })])
-  expect(decisionList(viewsOf(runtime), ['accept'], 0, 10)).toEqual({ items: [expect.objectContaining({ kind: 'accept', ticketId: ticket.id, threadTitle: '@agent-bot 修一下回归' })], next_offset: null })
+  expect(search(viewsOf(runtime), 'logs are here').items).toEqual([expect.objectContaining({ id: follow.id, threads: [threadKeyValue], threadTitle: '@agent-bot Fix regression' })])
+  expect(decisionList(viewsOf(runtime), ['accept'], 0, 10)).toEqual({ items: [expect.objectContaining({ kind: 'accept', ticketId: ticket.id, threadTitle: '@agent-bot Fix regression' })], next_offset: null })
   const thread = runtime.store.threads.get(threadKeyValue)!
   runtime.store.threads.describe(thread.key, { label: 'Named by its source' })
   expect(threadList(viewsOf(runtime), 'all', 0, 20).items[0]).toMatchObject({ title: 'Named by its source' })
@@ -574,7 +574,7 @@ it('projects read models for the management page and removes thread subscription
 
 it('lets an Executor drop only its own ticket from a thread it finds unrelated, but not the thread it started on or its pull request\'s', async () => {
   const { ticket, trigger, sessionId } = await acceptedTicket()
-  const other = await acceptedTicket(comment(5, '@agent-bot 另一件事'))
+  const other = await acceptedTicket(comment(5, '@agent-bot Another task'))
   // An attached thread that turns out to be about something else, which another ticket also follows.
   const attached = { source: 'github', id: '99' }
   subscribe(ticket.id, attached); subscribe(other.ticket.id, attached)
@@ -625,7 +625,7 @@ it('records each settings save with its policy change and the open tickets told 
 })
 
 it('refuses an accept through orchestrator_route for inferred candidates so proactive work always goes through Eval', async () => {
-  const observed = comment(21, '这个文案好奇怪，改成“浏览网页”吧')
+  const observed = comment(21, 'This copy is odd, change it to "Browse web"')
   await receive(observed)
   await expect(route({ kind: 'accept', trigger_id: observed.id, title: 'x', worktree_name: 'copy-fix', acknowledgement: 'x' })).rejects.toThrow('explicit requests from allowed senders')
   expect(runtime.store.tickets.list()).toEqual([])
@@ -633,8 +633,8 @@ it('refuses an accept through orchestrator_route for inferred candidates so proa
 
 it('describes rule edits in the Policy history', async () => {
   const settings = runtime.store.settings()
-  await runtime.settings.save('policy', { ...runtime.store.settings().policy, rules: [{ ...settings.policy.rules[0]!, name: '文案' }, { ...settings.policy.rules[1]!, enabled: false }, { id: 'docs', name: '文档', enabled: true, instruction: 'x' }] }, runtime.store.blockRevision('policy'), 'panel')
-  expect(policyHistory(runtime.store, runtime.sources, policyVersion(runtime.store.settings())).items[0]!.changes).toEqual([{ code: 'ruleRenamed', from: 'Copy fixes', to: '文案' }, { code: 'ruleDisabled', name: 'Visual fixes' }, { code: 'ruleAdded', name: '文档' }])
+  await runtime.settings.save('policy', { ...runtime.store.settings().policy, rules: [{ ...settings.policy.rules[0]!, name: 'Copy' }, { ...settings.policy.rules[1]!, enabled: false }, { id: 'docs', name: 'Docs', enabled: true, instruction: 'x' }] }, runtime.store.blockRevision('policy'), 'panel')
+  expect(policyHistory(runtime.store, runtime.sources, policyVersion(runtime.store.settings())).items[0]!.changes).toEqual([{ code: 'ruleRenamed', from: 'Copy fixes', to: 'Copy' }, { code: 'ruleDisabled', name: 'Visual fixes' }, { code: 'ruleAdded', name: 'Docs' }])
 })
 
 it('records an admission table change in the Policy history as one line for its Source, with a new Policy version', async () => {
@@ -666,8 +666,8 @@ it('retries only a failed, blocked or undelivered ticket with a new assignment, 
   agents.delete(`worker-${ticket.id}`)
   runtime.engine.retryTicket(ticket.id)
   await runtime.idle()
-  expect(relays(`worker-${ticket.id}`).at(-1)).toMatchObject({ ticket_id: ticket.id, title: '修复回归', trigger: expect.objectContaining({ text: '@agent-bot 修一下回归' }) })
-  expect(search(viewsOf(runtime), '修复').tickets).toEqual([expect.objectContaining({ id: ticket.id })])
+  expect(relays(`worker-${ticket.id}`).at(-1)).toMatchObject({ ticket_id: ticket.id, title: 'Fix regression', trigger: expect.objectContaining({ text: '@agent-bot Fix regression' }) })
+  expect(search(viewsOf(runtime), 'Fix').tickets).toEqual([expect.objectContaining({ id: ticket.id })])
   expect(decisionList(viewsOf(runtime), [], 0, 10, '2999-01-01T00:00:00Z').items).toEqual([])
   const accepted = runtime.store.read.recentDecisions(0, 1)[0]!
   runtime.store.decisions.save({ ...accepted, id: 'unavailable-1', kind: 'unavailable', reason: [{ code: 'timeout' }], at: new Date().toISOString() })
@@ -705,17 +705,17 @@ it('links Channels and Threads for people, finds tickets by a bare PR number, an
   runtime.engine.stopTicket(ticket.id)
   expect(threadList(viewsOf(runtime), 'subscribed', 0, 10).items).toEqual([])
   expect(threadList(viewsOf(runtime), 'all', 0, 10).items.map(thread => thread.key)).toContain(home)
-  await receive(comment(9, '别的消息', 'mallory'))
+  await receive(comment(9, 'Other message', 'mallory'))
   expect(runtime.store.decisions.byThread('github:9')).toEqual([expect.objectContaining({ kind: 'ignore', reason: [expect.objectContaining({ code: 'not_a_member' })] })])
 })
 
 it('counts every step of the day\'s flow over the same arriving messages and lists the same accepted Decisions', async () => {
   const now = new Date().toISOString()
-  await acceptedTicket(comment(1, '@agent-bot 修一下回归', MEMBER, now))
+  await acceptedTicket(comment(1, '@agent-bot Fix regression', MEMBER, now))
   // A Source switched off listens to nothing, so its message is filtered before any decision.
   const settings = runtime.store.settings()
   runtime.store.saveSettings({ ...settings, sources: { ...settings.sources, github: { ...settings.sources.github!, enabled: false } } })
-  await receive(comment(2, '另一个群', 'mallory', now))
+  await receive(comment(2, 'Another chat', 'mallory', now))
   runtime.store.saveSettings(settings)
   const since = new Date(Date.now() - 86_400_000).toISOString()
   expect(overviewOf(runtime).flow).toMatchObject({ received: 2, filtered: 1, triggers: 1, judged: 1, accepted: 1 })
@@ -745,7 +745,7 @@ it('asks a question where the human message that raised it was written, not in t
   expect(queued.mock.calls.at(-1)![0].channel).toEqual(review.channel)
   // A question about the ticket as a whole still goes to where the ticket started.
   await runTool(sessionId, 'orchestrator_report', { state: 'progress', summary: 'y', human_action: 'Desktop too?' })
-  await runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'attention', human_action: 'Desktop too?', text: '要不要也改桌面端？' })
+  await runTool(runtime.masterId, 'orchestrator_reply', { ticket_id: ticket.id, purpose: 'attention', human_action: 'Desktop too?', text: 'Should we update desktop too?' })
   expect(queued.mock.calls.at(-1)![0].channel).toEqual(trigger.channel)
 })
 
@@ -775,7 +775,7 @@ it('leaves waiting and blocked assignments alone after a restart and keeps block
   runtime.executor.resume()
   expect(runtime.store.tickets.get(ticket.id)!.assignments).toHaveLength(1)
   expect(waitsForPerson(runtime.store.tickets.get(ticket.id)!)).toBe(true)
-  const other = await acceptedTicket(comment(12, '@agent-bot 另一个'))
+  const other = await acceptedTicket(comment(12, '@agent-bot Another'))
   await runTool(other.sessionId, 'orchestrator_report', { state: 'progress', summary: 'midway' })
   runtime.executor.resume()
   expect(runtime.store.tickets.get(other.ticket.id)!.assignments.map(item => item.state)).toEqual(['ended', 'pending'])
@@ -794,7 +794,7 @@ it('waits for setup without the agent\'s GitHub CLI: the panel works, and nothin
   expect(() => next.deployment).toThrow('vt-agents is waiting for setup: The agent GitHub CLI is not set.')
   expect((await api('GET', 'state')).body).toMatchObject({ setup: { problem: { place: 'github' }, accounts: null, machine: { stateDir: directory } } })
   expect(overviewOf(next).problems[0]).toEqual({ kind: 'setup', ...next.setupProblem })
-  await receive(comment(30, '@agent-bot 修一下'), next)
+  await receive(comment(30, '@agent-bot Fix it'), next)
   // A retry waits for setup instead of launching a worker that cannot run, and no report reaches the orchestrator.
   await next.engine.retryTicket(ticket.id)
   expect(next.store.tickets.get(ticket.id)!.assignments.map(item => item.state)).toEqual(['ended', 'pending'])
@@ -888,7 +888,7 @@ it('checks a changed account CLI before saving it, restarts after the save, and 
 
 it('lists Tickets that wait on a person with where to answer them, as the overview does', async () => {
   const { ticket, sessionId } = await acceptedTicket()
-  await runTool(sessionId, 'orchestrator_report', { state: 'progress', summary: 'need a decision', human_action: '按钮用哪种颜色？' })
+  await runTool(sessionId, 'orchestrator_report', { state: 'progress', summary: 'need a decision', human_action: 'Which color for the button?' })
   expect(ticketList(viewsOf(runtime), 'person', 0, 20).items).toEqual([expect.objectContaining({ id: ticket.id, stage: 'person', reply: expect.objectContaining({ source: 'github' }) })])
 })
 
@@ -1040,7 +1040,7 @@ it('runs the prepare command once for a new ticket, under the execution root wit
   expect(runs()).toHaveLength(1)
   answers['sh -c exit 3'] = new Error('fatal: no such clone')
   prepare('exit 3')
-  const failed = await acceptedTicket(comment(9, '@agent-bot 修一下标题'))
+  const failed = await acceptedTicket(comment(9, '@agent-bot Fix title'))
   await runtime.idle()
   expect(runtime.store.tickets.get(failed.ticket.id)!.assignments.at(-1)).toMatchObject({ report: expect.objectContaining({ state: 'failed', summary: expect.stringContaining('The prepare command failed: fatal: no such clone') }) })
   expect(waitsForPerson(runtime.store.tickets.get(failed.ticket.id)!)).toBe(true)
@@ -1093,7 +1093,7 @@ it('credits each human reviewer once in the default delivery requirements on eve
 it('shows a failed reply as a problem with its attempts, an error of the reply effects after three, until it is withdrawn', async () => {
   const { trigger } = await acceptedTicket()
   vi.mocked(Commands.prototype.gh).mockRejectedValue(new Error('internal error (2200)'))
-  runtime.outbox.send({ id: 'stuck', channel: trigger.channel!, text: '已合并。', kind: 'notice' })
+  runtime.outbox.send({ id: 'stuck', channel: trigger.channel!, text: 'Merged.', kind: 'notice' })
   const outgoing = () => overviewOf(runtime).problems.filter(problem => problem.kind === 'outgoing')
   const at = async (ms: number) => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + ms })
@@ -1168,16 +1168,16 @@ it('keeps the receipt of a message withdrawn while it went out, so its id is not
 
 it('resumes several ended tickets on one thread from one message without the launch waiting on itself', async () => {
   const first = await acceptedTicket()
-  const other = comment(2, '@agent-bot 顺手把这里也改了')
+  const other = comment(2, '@agent-bot Also update this while you are here')
   await receive(other)
   await route({ kind: 'attach', ticket_id: first.ticket.id, trigger_id: other.id })
   // A request on the first ticket's thread becomes a second ticket there once the first's worker hands it back.
-  const another = comment(1, '@agent-bot 另一件事')
+  const another = comment(1, '@agent-bot Another task')
   await receive(another)
   await runTool(first.sessionId, 'orchestrator_trigger_handback', { trigger_id: another.id, reason: 'Another change.' })
   const second = await acceptedTicket(another)
   for (const ticket of [first, second]) await runTool(ticket.sessionId, 'orchestrator_report', { state: 'dropped', summary: 'nothing to do' })
-  await receive(comment(1, '还有问题', 'guest'))
+  await receive(comment(1, 'Still broken', 'guest'))
   await vi.waitFor(() => expect([first, second].map(ticket => runtime.store.tickets.get(ticket.ticket.id)!.ended)).toEqual([undefined, undefined]), { timeout: 3000 })
   await vi.waitFor(() => expect([first, second].map(ticket => runtime.store.tickets.get(ticket.ticket.id)!.assignments.at(-1)!.state)).toEqual(['running', 'running']), { timeout: 3000 })
 })
@@ -1185,7 +1185,7 @@ it('resumes several ended tickets on one thread from one message without the lau
 it('attaches a message to an ended ticket and so resumes it', async () => {
   const { ticket, sessionId } = await acceptedTicket()
   await runTool(sessionId, 'orchestrator_report', { state: 'dropped', summary: 'nothing to do' })
-  const other = comment(40, '@agent-bot 上次那个改动还要改一下')
+  const other = comment(40, '@agent-bot That previous change needs another tweak')
   await receive(other)
   await route({ kind: 'attach', ticket_id: ticket.id, trigger_id: other.id })
   await vi.waitFor(() => expect(runtime.store.tickets.get(ticket.id)!.ended).toBeUndefined())
@@ -1195,7 +1195,7 @@ it('attaches a message to an ended ticket and so resumes it', async () => {
 it('drops a message when its conversation is gone, and keeps it while its Source is off', async () => {
   const channel = comment(7, 'x').channel!
   // Messages of no Ticket keep no order, so none waits behind another.
-  const queue = (id: string) => { runtime.outbox.send({ id, channel, text: '已合并。', kind: 'notice' }) }
+  const queue = (id: string) => { runtime.outbox.send({ id, channel, text: 'Merged.', kind: 'notice' }) }
   let recovered = false
   vi.mocked(Commands.prototype.gh).mockImplementation((async (args: string[]) => {
     const body = args.join(' ')
@@ -1226,10 +1226,10 @@ it('drops a message when its conversation is gone, and keeps it while its Source
 
 it('reports a dropped acknowledgement as dropped, with its Ticket on the Source status and in the last day\'s flow', async () => {
   const { sessionId, ticket } = await acceptedTicket()
-  const followup = comment(1, '还有这个')
+  const followup = comment(1, 'And this too')
   await receive(followup)
   vi.mocked(Commands.prototype.gh).mockRejectedValue(new CliError('the issue was deleted', 410))
-  expect(await runTool(sessionId, 'orchestrator_ack', { trigger_id: followup.id, text: '收到，也处理这个。' })).toMatchObject({ acknowledgement: 'dropped' })
+  expect(await runTool(sessionId, 'orchestrator_ack', { trigger_id: followup.id, text: 'Got it, handling this too.' })).toMatchObject({ acknowledgement: 'dropped' })
   expect(await runTool(runtime.masterId, 'orchestrator_read', { resource: `trigger/${followup.id}` })).toMatchObject({ acknowledgement: 'dropped' })
   const dropped = ((await api('GET', 'sources')).body as unknown as { dropped: unknown[] }[]).flatMap(source => source.dropped)
   expect(dropped).toMatchObject([{ id: key('ack', followup.id), ticket: { id: ticket.id, title: ticket.title } }])
@@ -1296,7 +1296,7 @@ it('tells the main Session of each requeue of the same Trigger', async () => {
 it('keeps an acknowledgement to a GitHub conversation within the IM limit', async () => {
   const { sessionId } = await acceptedTicket()
   const long = Array.from({ length: IM_WORDS + 1 }, () => 'word').join(' ')
-  const follow = comment(1, '还有一个问题')
+  const follow = comment(1, 'One more issue')
   await receive(follow)
   await expect(runTool(sessionId, 'orchestrator_ack', { trigger_id: follow.id, text: long })).rejects.toThrow(`at most ${IM_WORDS} words`)
 })
@@ -1396,7 +1396,7 @@ it('restarts a worker that was mid-work when the host stopped with the recovery 
 
 it('keeps the report of a blocked, failed or ready worker whose turn ends, and relays nothing more', async () => {
   for (const state of ['blocked', 'failed', 'ready'] as const) {
-    const { ticket, sessionId } = await acceptedTicket(comment(20 + ['blocked', 'failed', 'ready'].indexOf(state), `@agent-bot 修 ${state}`))
+    const { ticket, sessionId } = await acceptedTicket(comment(20 + ['blocked', 'failed', 'ready'].indexOf(state), `@agent-bot Fix ${state}`))
     await runTool(sessionId, 'orchestrator_report', { state, summary: `${state} report` })
     const relayed = relays(runtime.masterId).length
     const agent = agents.get(sessionId)! as { status: string }
@@ -1456,10 +1456,6 @@ it('refuses the main Session a bash command that runs sleep and a long job wait,
   expect(main(timed('gh api repos/acme/widgets/pulls', { timeoutMs: 20_000 }))).toBeUndefined()
   expect(main({ name: 'job_output', arguments: { job_id: 'j', wait: true } })).toMatch(/^Reports/)
   expect(main({ name: 'job_output', arguments: { job_id: 'j', wait: true, timeout_ms: 5_000 } })).toBeUndefined()
-  // A main Session created before the rename keeps the router preset's limits under the old preset id.
-  ;(agents.get(runtime.masterId) as unknown as { session: { header: { agentPreset: string } } }).session.header = { agentPreset: 'dsh-superagent-router' }
-  expect(main(timed('gh pr checks 7 --watch'))).toBeUndefined()
-  expect(main({ name: 'job_output', arguments: { job_id: 'j', wait: true } })).toBeUndefined()
   // A worker waits for its own work as it needs.
   const { sessionId } = await acceptedTicket()
   expect(guards.get(sessionId)!(bash('sleep 60'))).toBeUndefined()
@@ -1487,9 +1483,6 @@ it('reads the main Session\'s preset from a registry with or without presetForSe
   // The registry says standard though the Session was created with the router preset: standard's caps apply.
   main = await guard({ select: vi.fn(), presetForSession: () => 'standard' })
   expect(main(watch)).toMatch(/^This shell waits up to 60 seconds by default/)
-  // A Session still naming the pre-rename router preset gets the router's caps.
-  main = await guard({ select: vi.fn(), presetForSession: () => 'dsh-superagent-router' })
-  expect(main(watch)).toBeUndefined()
   // A registry that fails is read as standard, the safer caps, and the guard does not throw.
   main = await guard({ select: vi.fn(), presetForSession: () => { throw new Error('no projection') } })
   expect(main(route)).toBeUndefined()
@@ -1525,7 +1518,7 @@ it('runs a launch that fails for a passing reason again on the launch backoff th
       if (String(id).startsWith('worker-')) { tries++; throw error }
       return original(id)
     })
-    const { ticket } = await acceptedTicket(comment(30 + index, `@agent-bot 修 ${index}`))
+    const { ticket } = await acceptedTicket(comment(30 + index, `@agent-bot Fix ${index}`))
     await runtime.idle()
     let now = Date.now()
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -1543,7 +1536,7 @@ it('runs a launch that fails for a passing reason again on the launch backoff th
     projects: runtime.store.settings().projects.map(project => ({ ...project, prepare: 'exit 3' })) })
   answers['sh -c exit 3'] = new Error('fatal: unable to access: The requested URL returned error: 503')
   const before = runs()
-  const prepared = await acceptedTicket(comment(40, '@agent-bot 修 prepare'))
+  const prepared = await acceptedTicket(comment(40, '@agent-bot Fix prepare'))
   await runtime.idle()
   expect(runtime.store.tickets.get(prepared.ticket.id)!.assignments.at(-1)!.report).toMatchObject({ state: 'failed', summary: expect.stringContaining('503') })
   expect(runs()).toBe(before + 1)
@@ -1562,16 +1555,16 @@ it('launches a queued Assignment once when the host resumes, and gives a failed 
   runtime.store.saveSettings({ ...runtime.store.settings(), executor: { ...runtime.store.settings().executor, maxWorkers: 1 },
     projects: runtime.store.settings().projects.map(project => ({ ...project, prepare: 'exit 3' })) })
   answers['sh -c exit 3'] = new Error('fatal: no such clone')
-  const failed = await acceptedTicket(comment(50, '@agent-bot 修 一'))
+  const failed = await acceptedTicket(comment(50, '@agent-bot Fix one'))
   await runtime.idle()
   expect(runtime.store.tickets.get(failed.ticket.id)!.assignments.at(-1)!.report).toMatchObject({ state: 'failed' })
   // The failed launch holds no slot: the next ticket launches in the only one.
   delete answers['sh -c exit 3']
-  const next = await acceptedTicket(comment(51, '@agent-bot 修 二'))
+  const next = await acceptedTicket(comment(51, '@agent-bot Fix two'))
   await runtime.idle()
   expect(runtime.store.tickets.get(next.ticket.id)!.assignments.at(-1)).toMatchObject({ state: 'running' })
   // A third waits for the slot; resuming queues its launch again, which runs once the slot frees.
-  const queued = await acceptedTicket(comment(52, '@agent-bot 修 三'))
+  const queued = await acceptedTicket(comment(52, '@agent-bot Fix three'))
   await runtime.idle()
   expect(runtime.store.tickets.get(queued.ticket.id)!.assignments.at(-1)).toMatchObject({ state: 'pending' })
   runtime.executor.resume(); runtime.executor.resume()
@@ -1699,8 +1692,8 @@ it('gives the Assignment a restart starts the messages the replaced one had deli
   const { ticket, sessionId } = await acceptedTicket()
   // A follow-up reaches the worker mid-turn, and the process stops before a step took it: DSH disposes the worker's agent
   // with its inbox.
-  await receive(comment(1, '另外改一下按钮'))
-  const sent = () => deliveries.mock.calls.filter(([call]) => call.sessionId === sessionId && call.text.includes('另外改一下按钮')).length
+  await receive(comment(1, 'Also tweak the button'))
+  const sent = () => deliveries.mock.calls.filter(([call]) => call.sessionId === sessionId && call.text.includes('Also tweak the button')).length
   expect(sent()).toBe(1)
   const inbox = (agents.get(sessionId)! as unknown as { inbox: { nextTurn: unknown[]; nextStep: unknown[] } }).inbox
   inbox.nextTurn.length = 0; inbox.nextStep.length = 0

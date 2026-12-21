@@ -20,7 +20,7 @@ const asked = () => h.relays(h.runtime.masterId).filter(item => item.kind === 't
 
 describe('tiered answering', () => {
   it('records a worker\'s question on the ticket and wakes the main Session, without asking a person', async () => {
-    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const one = await h.acceptedTicket(comment('1', '@bot Fix one'))
     await h.runTool(one.sessionId, 'orchestrator_ask', { question: 'Which existing footer component should I reuse?' })
     await h.runtime.idle()
     const ticket = ticketOf(one.ticket.id)
@@ -32,7 +32,7 @@ describe('tiered answering', () => {
   })
 
   it('answers an in-brief question with a reason and delivers the answer once as a text input', async () => {
-    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const one = await h.acceptedTicket(comment('1', '@bot Fix one'))
     await h.runTool(one.sessionId, 'orchestrator_ask', { question: 'Which existing footer component should I reuse?' })
     await h.runtime.idle()
     await h.runTool(h.runtime.masterId, 'orchestrator_ticket_answer', { ticket_id: one.ticket.id,
@@ -48,7 +48,7 @@ describe('tiered answering', () => {
   })
 
   it('escalates an out-of-brief question to a person through the attention path', async () => {
-    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const one = await h.acceptedTicket(comment('1', '@bot Fix one'))
     await h.runTool(h.runtime.masterId, 'orchestrator_ticket_escalate', { ticket_id: one.ticket.id,
       question: 'May I add a new API endpoint for this?', reason: 'A new endpoint changes the API, which is out of the brief.' })
     await h.runtime.idle()
@@ -59,7 +59,7 @@ describe('tiered answering', () => {
   })
 
   it('refuses an empty reason, and an answer to a ticket that ended', async () => {
-    const one = await h.acceptedTicket(comment('1', '@bot 修一'))
+    const one = await h.acceptedTicket(comment('1', '@bot Fix one'))
     await expect(h.runTool(h.runtime.masterId, 'orchestrator_ticket_answer', { ticket_id: one.ticket.id, answer: 'Yes', reason: ' ' }))
       .rejects.toThrow()
     await expect(h.runTool(h.runtime.masterId, 'orchestrator_ticket_escalate', { ticket_id: one.ticket.id, question: 'New API?',

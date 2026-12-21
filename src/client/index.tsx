@@ -11,9 +11,10 @@ import type { PluginConfigViewProps } from '@deepseek-ai/dsh-client-ui-plugin-ma
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { openKnownSession, SessionNavigationError } from '../navigation.ts'
+import { AGENT_PRESET_NS, agentPresetVi } from './agent-preset-locale.ts'
 import { App } from './app.tsx'
 import { PluginConfig, usePageForm } from './deployment.tsx'
-import { en, zh } from './locales.ts'
+import { en, vi } from './locales.ts'
 import { attachGlobalSettingsRegistry, createSettingsRegistry, type VtAgentsSettingsRegistry } from './settings-registry.ts'
 import type { T } from './text.ts'
 
@@ -55,7 +56,40 @@ function Mounted({ ctx, t, settingsRegistry }: { ctx: ClientContext; t: T; setti
 export const inject = ['slots', 'locale', 'sessions', 'uiWorkspace']
 /** Registers the panel, sidebar icon, settings registry, and Plugin Manager config view; `configForms` and `layout` are optional. */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'vt-agents: dictionaries')
+  const hasVi = () => ctx.locale.getLocale?.().locales.some(item => item.id.toLowerCase() === 'vi')
+  if (typeof ctx.locale.addLanguage === 'function' && !hasVi()) {
+    ctx.effect(() => ctx.locale.addLanguage({ id: 'vi', label: 'Tiếng Việt', fallback: 'en' }), 'vt-agents: vi language')
+  }
+  ctx.effect(() => {
+    const offVi = ctx.locale.register(NS, 'vi', vi)
+    const offEn = ctx.locale.register(NS, 'en', en)
+    let offAgentPreset: (() => void) | undefined
+    try {
+      offAgentPreset = ctx.locale.register(AGENT_PRESET_NS, 'vi', agentPresetVi)
+    } catch {
+      // Ignore if another plugin already registered Vietnamese for settings.agentPreset.
+    }
+    return () => { offAgentPreset?.(); offVi(); offEn() }
+  }, 'vt-agents: dictionaries')
+  const localeForm = ctx.get('configForms')?.get<{ preference?: string }>('locale')
+  if (localeForm && typeof ctx.locale.setLocale === 'function') {
+    let settled = false
+    const ensureDefaultLocale = () => {
+      if (settled) return
+      const snap = localeForm.getSnapshot()
+      if (snap.status === 'loading') return
+      settled = true
+      const pref = snap.value?.preference?.toLowerCase()
+      if (!pref || pref === 'zh' || pref.startsWith('zh-')) {
+        ctx.locale.setLocale('vi')
+      }
+    }
+    ctx.effect(() => {
+      const off = localeForm.subscribe(ensureDefaultLocale)
+      ensureDefaultLocale()
+      return off
+    }, 'vt-agents: default vi locale')
+  }
   const settingsRegistry = createSettingsRegistry({
     selectPanel: () => {
       try {

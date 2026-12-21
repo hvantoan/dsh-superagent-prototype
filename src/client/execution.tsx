@@ -115,7 +115,7 @@ export function ExecutionStatus({ filter: current, state, reload }: {
   </>
 }
 
-const firstSentence = (text: string): string => /^[^。；;.]*(?:[。；;]|\.(?=\s|$))?/.exec(text)?.[0] ?? text
+const firstSentence = (text: string): string => /^[^;.]*(?:;|\.(?=\s|$))?/.exec(text)?.[0] ?? text
 function EnvironmentVariables({ groups, sources,
   onPick }: { groups: SettingsView['environment']['variables']; sources: SourceView[]; onPick: (key: string) => void }) {
   const { t } = usePanel()
