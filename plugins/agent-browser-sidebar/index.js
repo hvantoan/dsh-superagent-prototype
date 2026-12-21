@@ -1,9 +1,10 @@
 /**
  * Host side of the sidebar local-browser viewer.
  *
- * The browser itself is agent-browser (one isolated Chromium profile per
- * sidebar tab); this plugin owns the DSH-authenticated control and streaming
- * routes and proxies agent-browser's existing WebSocket stream.
+ * Uses ONE shared `agent-browser` backend daemon and ONE shared Chromium
+ * profile across all workspaces and DSH sessions, while persisting a
+ * tab-to-session registry (`tab-sessions.json`) so every session remembers
+ * its own tabs without spawning duplicate browsers.
  */
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -21,6 +22,7 @@ import {
   sanitizeBrowserConfigPatch,
   saveBrowserPrefs,
 } from './src/host/config.js'
+import { createTabRegistry, defaultTabStatePath } from './src/host/tab-registry.js'
 
 export const inject = ['webServer', 'tools']
 
@@ -29,8 +31,9 @@ const SIDEBAR_CONTENT_ID = 'sidebar://agent-browser'
 export const TOOL_NAME = 'local_browser_open'
 export const TOOL_NAMES = ['local_browser_open', 'local_browser_snapshot', 'local_browser_act', 'local_browser_inspect']
 export const SKILL_NAME = 'local-browser-testing'
-const SESSION_PREFIX = 'abs-'
-const ACTIONS = new Set(['open', 'back', 'forward', 'reload', 'close', 'viewport', 'tab_new', 'tab_switch', 'tab_close'])
+export const SHARED_SESSION_NAME = 'abs-shared'
+export const SHARED_PROFILE_SUBDIR = 'shared'
+const ACTIONS = new Set(['open', 'back', 'forward', 'reload', 'close', 'viewport', 'tab_new', 'tab_switch', 'tab_close', 'tab_list', 'activate'])
 const CONTROL_MODES = new Set(['idle', 'user'])
 const SCROLL_DIRECTIONS = new Set(['up', 'down', 'left', 'right'])
 const LOAD_STATES = new Set(['domcontentloaded', 'load', 'networkidle'])
@@ -81,13 +84,21 @@ export function normalizeUrl(input) {
   return url.href
 }
 
-/** Deterministic agent-browser session name and profile for one sidebar tab. */
-export function identityOf(sessionId, tabId, profileRoot) {
+/**
+ * Validate sessionId/tabId and return the shared backend session name + single
+ * shared Chromium profile directory (used across all workspaces and sessions).
+ */
+export function identityOf(sessionId, tabId, profileRoot, sessionName = SHARED_SESSION_NAME) {
   if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 256) throw new InputError('Invalid session id')
   if (typeof tabId !== 'string' || !tabId || tabId.length > 256) throw new InputError('Invalid tab id')
-  const digest = createHash('sha256').update(sessionId).update('\0').update(tabId).digest('hex').slice(0, 20)
-  const name = `${SESSION_PREFIX}${digest}`
-  return { name, profileDir: join(profileRoot, name) }
+  const key = createHash('sha256').update(sessionId).update('\0').update(tabId).digest('hex').slice(0, 20)
+  return {
+    name: sessionName,
+    profileDir: join(profileRoot, SHARED_PROFILE_SUBDIR),
+    sessionId,
+    tabId,
+    key,
+  }
 }
 
 /** Validate a responsive preview viewport before it reaches the CLI. */
@@ -156,17 +167,32 @@ function parseCliError(error) {
   return raw.split('\n').filter(Boolean).pop() || (error instanceof Error ? error.message : String(error))
 }
 
-export function createAgentBrowser({ command = 'agent-browser', profileRoot = defaultProfileRoot(), getConfig = () => DEFAULT_BROWSER_CONFIG } = {}) {
+export function createAgentBrowser({
+  command = 'agent-browser',
+  profileRoot = defaultProfileRoot(),
+  sharedSessionName = SHARED_SESSION_NAME,
+  tabStatePath = defaultTabStatePath(),
+  getConfig = () => DEFAULT_BROWSER_CONFIG,
+} = {}) {
   const root = resolve(profileRoot)
+  const sharedProfileDir = join(root, SHARED_PROFILE_SUBDIR)
+  const tabRegistry = createTabRegistry({ statePath: tabStatePath })
+  let lockChain = Promise.resolve()
 
-  async function run(name, args, timeout = CLI_TIMEOUT_MS) {
-    const profileDir = join(root, name)
-    mkdirSync(profileDir, { recursive: true, mode: 0o700 })
+  /** Serialize operations against the single shared agent-browser daemon. */
+  function withLock(fn) {
+    const next = lockChain.then(fn, fn)
+    lockChain = next.then(() => undefined, () => undefined)
+    return next
+  }
+
+  async function runRaw(args, timeout = CLI_TIMEOUT_MS) {
+    mkdirSync(sharedProfileDir, { recursive: true, mode: 0o700 })
     let stdout
     try {
       ({ stdout } = await exec(
         command,
-        ['--session', name, '--profile', profileDir, '--no-auto-connect', '--json', ...args],
+        ['--session', sharedSessionName, '--profile', sharedProfileDir, '--no-auto-connect', '--json', ...args],
         { timeout, maxBuffer: 4 * 1024 * 1024, windowsHide: true, env: process.env },
       ))
     } catch (error) {
@@ -184,76 +210,325 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
   }
 
   function identity(sessionId, tabId) {
-    return identityOf(sessionId, tabId, root)
+    return identityOf(sessionId, tabId, root, sharedSessionName)
+  }
+
+  async function isStreamConnected() {
+    try {
+      const data = await runRaw(['stream', 'status'], STREAM_TIMEOUT_MS)
+      return { connected: data?.connected === true, port: typeof data?.port === 'number' ? data.port : null }
+    } catch {
+      return { connected: false, port: null }
+    }
+  }
+
+  async function fetchLiveTabs() {
+    try {
+      const data = await runRaw(['tab', 'list'], STREAM_TIMEOUT_MS)
+      const list = Array.isArray(data?.tabs) ? data.tabs : []
+      return list
+        .filter((item) => item && typeof item.tabId === 'string' && (!item.type || item.type === 'page'))
+        .map((item) => ({
+          tabId: item.tabId,
+          ...(typeof item.targetId === 'string' && item.targetId ? { targetId: item.targetId } : {}),
+          active: Boolean(item.active),
+          title: typeof item.title === 'string' ? item.title : '',
+          url: typeof item.url === 'string' ? item.url : '',
+          ...(typeof item.label === 'string' && item.label ? { label: item.label } : {}),
+        }))
+    } catch {
+      return []
+    }
+  }
+
+  /** Ensure the shared browser's active tab matches the session's remembered tab. */
+  async function ensureSessionTab(sessionId) {
+    const live = await fetchLiveTabs()
+    if (live.length === 0) return { live, active: null }
+    await tabRegistry.reconcile(live, null)
+    const target = await tabRegistry.getActiveForSession(sessionId, live)
+    if (!target) return { live, active: null }
+    const currentLive = live.find((item) => item.active)
+    if (!currentLive || currentLive.tabId !== target.tabId) {
+      await runRaw(['tab', '--', target.tabId]).catch(() => {})
+    }
+    return { live, active: target }
+  }
+
+  async function applyDefaultViewport() {
+    const cfg = getConfig()
+    if (cfg?.defaultViewport?.width && cfg?.defaultViewport?.height) {
+      await runRaw(['set', 'viewport', String(cfg.defaultViewport.width), String(cfg.defaultViewport.height)]).catch(() => {})
+    }
   }
 
   async function status(sessionId, tabId) {
-    const { name } = identity(sessionId, tabId)
-    const data = await run(name, ['stream', 'status'], STREAM_TIMEOUT_MS)
-    return { opened: data?.connected === true }
+    identity(sessionId, tabId)
+    return withLock(async () => {
+      const streamInfo = await isStreamConnected()
+      if (!streamInfo.connected) {
+        return { opened: false, sharedOpened: false, tabs: [], activeTabId: null, profileDir: sharedProfileDir }
+      }
+      const live = await fetchLiveTabs()
+      const enriched = await tabRegistry.enrichTabs(live, sessionId)
+      const sessionActive = await tabRegistry.getActiveForSession(sessionId, live)
+      return {
+        opened: enriched.some((item) => item.isCurrentSession),
+        sharedOpened: true,
+        tabs: enriched,
+        activeTabId: sessionActive?.tabId ?? null,
+        profileDir: sharedProfileDir,
+      }
+    })
+  }
+
+  async function activateSession(sessionId, tabId) {
+    identity(sessionId, tabId)
+    return withLock(async () => {
+      const streamInfo = await isStreamConnected()
+      if (!streamInfo.connected) return { opened: false, sharedOpened: false, tabs: [], activeTabId: null }
+      const { live, active } = await ensureSessionTab(sessionId)
+      const nextLive = active ? await fetchLiveTabs() : live
+      const enriched = await tabRegistry.enrichTabs(nextLive, sessionId)
+      return {
+        opened: enriched.some((item) => item.isCurrentSession),
+        sharedOpened: true,
+        tabs: enriched,
+        activeTabId: active?.tabId ?? null,
+      }
+    })
   }
 
   async function streamPort(sessionId, tabId) {
-    const { name } = identity(sessionId, tabId)
-    const data = await run(name, ['stream', 'status'], STREAM_TIMEOUT_MS)
-    if (data?.connected !== true || typeof data.port !== 'number') {
+    identity(sessionId, tabId)
+    const streamInfo = await isStreamConnected()
+    if (!streamInfo.connected || streamInfo.port === null) {
       throw new HttpError(503, 'Open a URL in this tab before connecting to the stream')
     }
-    return data.port
+    return streamInfo.port
   }
 
   async function open(sessionId, tabId, inputUrl) {
     const url = normalizeUrl(inputUrl)
-    const { name } = identity(sessionId, tabId)
-    const data = await run(name, ['open', url])
-    const cfg = getConfig()
-    if (cfg?.defaultViewport?.width && cfg?.defaultViewport?.height) {
-      await run(name, ['set', 'viewport', String(cfg.defaultViewport.width), String(cfg.defaultViewport.height)]).catch(() => {})
-    }
-    return { url: typeof data?.url === 'string' && data.url ? data.url : url }
+    identity(sessionId, tabId)
+    return withLock(async () => {
+      const streamInfo = await isStreamConnected()
+      if (!streamInfo.connected) {
+        // First session starts the single shared browser daemon.
+        const data = await runRaw(['open', url])
+        await applyDefaultViewport()
+        const live = await fetchLiveTabs()
+        const first = live.find((item) => item.active) || live[0]
+        if (first) await tabRegistry.bindTab(first, sessionId, { makeActive: true })
+        const enriched = await tabRegistry.enrichTabs(live, sessionId)
+        return {
+          url: typeof data?.url === 'string' && data.url ? data.url : url,
+          tabId: first?.tabId ?? null,
+          tabs: enriched,
+        }
+      }
+
+      const live = await fetchLiveTabs()
+      await tabRegistry.reconcile(live, null)
+      const existing = await tabRegistry.getActiveForSession(sessionId, live)
+      if (existing) {
+        const currentLive = live.find((item) => item.active)
+        if (!currentLive || currentLive.tabId !== existing.tabId) {
+          await runRaw(['tab', '--', existing.tabId])
+        }
+        const data = await runRaw(['open', url])
+        await applyDefaultViewport()
+        const afterLive = await fetchLiveTabs()
+        const matched = afterLive.find((item) => (existing.targetId && item.targetId === existing.targetId) || item.tabId === existing.tabId)
+        if (matched) await tabRegistry.bindTab(matched, sessionId, { makeActive: true })
+        const enriched = await tabRegistry.enrichTabs(afterLive, sessionId)
+        return {
+          url: typeof data?.url === 'string' && data.url ? data.url : url,
+          tabId: matched?.tabId ?? existing.tabId,
+          tabs: enriched,
+        }
+      }
+
+      // Shared browser is already running for another session — open a new tab for this session.
+      const beforeIds = new Set(live.map((item) => item.targetId || item.tabId))
+      const data = await runRaw(['tab', 'new', '--', url])
+      await applyDefaultViewport()
+      const afterLive = await fetchLiveTabs()
+      const created = (typeof data?.tabId === 'string' && afterLive.find((item) => item.tabId === data.tabId))
+        || afterLive.find((item) => !beforeIds.has(item.targetId || item.tabId))
+        || afterLive.find((item) => item.active)
+      if (created) await tabRegistry.bindTab(created, sessionId, { makeActive: true })
+      const enriched = await tabRegistry.enrichTabs(afterLive, sessionId)
+      return {
+        url: typeof data?.url === 'string' && data.url ? data.url : url,
+        tabId: created?.tabId ?? (typeof data?.tabId === 'string' ? data.tabId : null),
+        tabs: enriched,
+      }
+    })
   }
 
   async function navigate(sessionId, tabId, action) {
-    const { name } = identity(sessionId, tabId)
-    try {
-      await run(name, [action])
-    } catch (error) {
-      // `close` on a tab whose browser already exited must stay idempotent.
-      if (action === 'close') return
-      throw error
+    identity(sessionId, tabId)
+    if (action === 'close') {
+      return closeSession(sessionId, tabId)
     }
+    return withLock(async () => {
+      await ensureSessionTab(sessionId)
+      await runRaw([action])
+    })
+  }
+
+  async function closeSession(sessionId, tabId) {
+    identity(sessionId, tabId)
+    return withLock(async () => {
+      const streamInfo = await isStreamConnected()
+      if (!streamInfo.connected) {
+        await tabRegistry.clearSession(sessionId)
+        return { closedShared: false, tabs: [] }
+      }
+      const live = await fetchLiveTabs()
+      await tabRegistry.reconcile(live, null)
+      const owned = await tabRegistry.getSessionTabs(sessionId, live)
+      const remainingCount = live.length - owned.length
+
+      if (owned.length === 0) {
+        await tabRegistry.clearSession(sessionId)
+        return { closedShared: false, tabs: await tabRegistry.enrichTabs(live, sessionId) }
+      }
+
+      if (remainingCount <= 0) {
+        // No other session owns tabs in the shared browser; shut down daemon cleanly.
+        try {
+          await runRaw(['close'])
+        } catch {
+          // Idempotent close.
+        }
+        await tabRegistry.clearSession(sessionId)
+        return { closedShared: true, tabs: [] }
+      }
+
+      for (const tab of owned) {
+        try {
+          await runRaw(['tab', 'close', '--', tab.tabId])
+        } catch {
+          // Tab may already be closed.
+        }
+        await tabRegistry.removeTab(tab.targetId || tab.tabId)
+      }
+      const afterLive = await fetchLiveTabs()
+      return { closedShared: false, tabs: await tabRegistry.enrichTabs(afterLive, sessionId) }
+    })
   }
 
   async function viewport(sessionId, tabId, width, height) {
     const size = parseViewportSize(width, height)
-    const { name } = identity(sessionId, tabId)
-    const data = await run(name, ['set', 'viewport', String(size.width), String(size.height)])
-    return {
-      width: Number.isInteger(data?.width) ? data.width : size.width,
-      height: Number.isInteger(data?.height) ? data.height : size.height,
-    }
+    identity(sessionId, tabId)
+    return withLock(async () => {
+      await ensureSessionTab(sessionId)
+      const data = await runRaw(['set', 'viewport', String(size.width), String(size.height)])
+      return {
+        width: Number.isInteger(data?.width) ? data.width : size.width,
+        height: Number.isInteger(data?.height) ? data.height : size.height,
+      }
+    })
   }
 
   async function snapshot(sessionId, tabId, opts = {}) {
-    const { name } = identity(sessionId, tabId)
-    if (opts.diff === true) return run(name, ['diff', 'snapshot'])
-    const args = ['snapshot']
-    if (opts.interactive !== false) args.push('-i')
-    if (opts.compact !== false) args.push('-c')
-    if (opts.delta === true) {
-      args.push('--delta')
-      if (opts.full === true) args.push('--full')
-    }
-    if (opts.depth !== undefined) {
-      if (!Number.isInteger(opts.depth) || opts.depth < 1 || opts.depth > 20) {
-        throw new InputError('depth must be an integer between 1 and 20')
+    identity(sessionId, tabId)
+    return withLock(async () => {
+      await ensureSessionTab(sessionId)
+      if (opts.diff === true) return runRaw(['diff', 'snapshot'])
+      const args = ['snapshot']
+      if (opts.interactive !== false) args.push('-i')
+      if (opts.compact !== false) args.push('-c')
+      if (opts.delta === true) {
+        args.push('--delta')
+        if (opts.full === true) args.push('--full')
       }
-      args.push('-d', String(opts.depth))
+      if (opts.depth !== undefined) {
+        if (!Number.isInteger(opts.depth) || opts.depth < 1 || opts.depth > 20) {
+          throw new InputError('depth must be an integer between 1 and 20')
+        }
+        args.push('-d', String(opts.depth))
+      }
+      if (typeof opts.selector === 'string' && opts.selector.trim()) {
+        args.push('-s', opts.selector.trim())
+      }
+      return runRaw(args)
+    })
+  }
+
+  async function tabsInternal(sessionId) {
+    const live = await fetchLiveTabs()
+    return tabRegistry.enrichTabs(live, sessionId)
+  }
+
+  async function tabNewInternal(sessionId, inputUrl) {
+    const url = typeof inputUrl === 'string' && inputUrl.trim() ? normalizeUrl(inputUrl) : undefined
+    const streamInfo = await isStreamConnected()
+    if (!streamInfo.connected) {
+      const targetUrl = url || 'about:blank'
+      const data = await runRaw(['open', targetUrl])
+      await applyDefaultViewport()
+      const live = await fetchLiveTabs()
+      const first = live.find((item) => item.active) || live[0]
+      if (first) await tabRegistry.bindTab(first, sessionId, { makeActive: true })
+      const enriched = await tabRegistry.enrichTabs(live, sessionId)
+      return {
+        ...(first?.tabId ? { tabId: first.tabId } : {}),
+        ...(first?.targetId ? { targetId: first.targetId } : {}),
+        url: typeof data?.url === 'string' ? data.url : targetUrl,
+        total: enriched.length,
+        tabs: enriched,
+      }
     }
-    if (typeof opts.selector === 'string' && opts.selector.trim()) {
-      args.push('-s', opts.selector.trim())
+
+    const beforeLive = await fetchLiveTabs()
+    const beforeIds = new Set(beforeLive.map((item) => item.targetId || item.tabId))
+    const data = await runRaw(url ? ['tab', 'new', '--', url] : ['tab', 'new'])
+    const afterLive = await fetchLiveTabs()
+    const created = (typeof data?.tabId === 'string' && afterLive.find((item) => item.tabId === data.tabId))
+      || afterLive.find((item) => !beforeIds.has(item.targetId || item.tabId))
+      || afterLive.find((item) => item.active)
+    if (created) await tabRegistry.bindTab(created, sessionId, { makeActive: true })
+    const enriched = await tabRegistry.enrichTabs(afterLive, sessionId)
+    return {
+      ...(created?.tabId ? { tabId: created.tabId } : (typeof data?.tabId === 'string' ? { tabId: data.tabId } : {})),
+      ...(created?.targetId ? { targetId: created.targetId } : {}),
+      url: typeof data?.url === 'string' ? data.url : (url || 'about:blank'),
+      total: enriched.length,
+      tabs: enriched,
     }
-    return run(name, args)
+  }
+
+  async function tabSwitchInternal(sessionId, targetTabId) {
+    const target = requireTabId(targetTabId)
+    await runRaw(['tab', '--', target])
+    const live = await fetchLiveTabs()
+    const matched = live.find((item) => item.tabId === target || item.label === target || item.targetId === target)
+    if (matched) {
+      await tabRegistry.setActiveForSession(sessionId, matched.targetId || matched.tabId)
+    } else {
+      await tabRegistry.setActiveForSession(sessionId, target)
+    }
+    const enriched = await tabRegistry.enrichTabs(live, sessionId)
+    return { tabId: matched?.tabId || target, tabs: enriched }
+  }
+
+  async function tabCloseInternal(sessionId, targetTabId) {
+    let target = null
+    if (targetTabId !== undefined && targetTabId !== '') {
+      target = requireTabId(targetTabId)
+      await runRaw(['tab', 'close', '--', target])
+    } else {
+      const { active } = await ensureSessionTab(sessionId)
+      target = active?.tabId || null
+      await runRaw(target ? ['tab', 'close', '--', target] : ['tab', 'close'])
+    }
+    if (target) await tabRegistry.removeTab(target)
+    const live = await fetchLiveTabs()
+    const enriched = await tabRegistry.enrichTabs(live, sessionId)
+    return { ok: true, ...(target ? { tabId: target } : {}), tabs: enriched }
   }
 
   async function act(sessionId, tabId, steps) {
@@ -261,124 +536,104 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
     if (!Array.isArray(steps) || steps.length < 1 || steps.length > maxSteps) {
       throw new InputError(`steps must be an array with 1–${maxSteps} actions`)
     }
-    const { name } = identity(sessionId, tabId)
-    const results = []
-    for (let i = 0; i < steps.length; i += 1) {
-      const step = steps[i]
-      if (!step || typeof step !== 'object' || typeof step.op !== 'string') {
-        throw new InputError(`Step ${i + 1} must be an object with an op field`)
-      }
-      const { op } = step
-      try {
-        let data
-        if (op === 'click') {
-          const args = ['click']
-          if (typeof step.button === 'string' && step.button) args.push('--button', step.button)
-          if (typeof step.modifiers === 'string' && step.modifiers) args.push('--modifiers', step.modifiers)
-          args.push(requireString(step.target, 'target'))
-          data = await run(name, args)
-        } else if (op === 'dblclick' || op === 'hover' || op === 'check' || op === 'uncheck') {
-          data = await run(name, [op, requireString(step.target, 'target')])
-        } else if (op === 'fill' || op === 'type') {
-          data = await run(name, [op, requireString(step.target, 'target'), '--', requireString(step.text, 'text', { allowEmpty: true })])
-        } else if (op === 'select') {
-          const args = ['select']
-          if (typeof step.by === 'string' && step.by) args.push('--by', step.by)
-          args.push('--', requireString(step.target, 'target'), ...requireStringArray(step.values, 'values'))
-          data = await run(name, args)
-        } else if (op === 'press') {
-          data = await run(name, ['press', '--', requireString(step.key, 'key')])
-        } else if (op === 'scroll') {
-          if (!SCROLL_DIRECTIONS.has(step.direction)) throw new InputError('scroll direction must be up, down, left, or right')
-          const args = ['scroll', step.direction]
-          if (step.px !== undefined) {
-            const px = Math.round(Number(step.px))
-            if (!Number.isFinite(px) || px < 1 || px > 10_000) throw new InputError('scroll px must be between 1 and 10000')
-            args.push(String(px))
-          }
-          data = await run(name, args)
-        } else if (op === 'wait') {
-          if (typeof step.ms === 'number') {
-            if (!Number.isFinite(step.ms) || step.ms < 1 || step.ms > MAX_WAIT_MS) {
-              throw new InputError(`wait ms must be between 1 and ${MAX_WAIT_MS}`)
-            }
-            data = await run(name, ['wait', String(Math.round(step.ms))])
-          } else if (typeof step.text === 'string' && step.text) {
-            data = await run(name, ['wait', '--text', step.text])
-          } else if (typeof step.url === 'string' && step.url) {
-            data = await run(name, ['wait', '--url', step.url])
-          } else if (typeof step.load === 'string' && step.load) {
-            if (!LOAD_STATES.has(step.load)) throw new InputError('wait load must be domcontentloaded, load, or networkidle')
-            data = await run(name, ['wait', '--load', step.load])
-          } else if (typeof step.target === 'string' && step.target) {
-            data = await run(name, ['wait', step.target])
-          } else {
-            throw new InputError('wait requires one of ms, text, url, load, or target')
-          }
-        } else if (op === 'viewport') {
-          data = await viewport(sessionId, tabId, step.width, step.height)
-        } else if (op === 'tab_new') {
-          data = await tabNew(sessionId, tabId, step.url)
-        } else if (op === 'tab_switch') {
-          data = await tabSwitch(sessionId, tabId, step.tabId)
-        } else if (op === 'tab_close') {
-          data = await tabClose(sessionId, tabId, step.tabId)
-        } else if (op === 'back' || op === 'forward' || op === 'reload') {
-          await navigate(sessionId, tabId, op)
-        } else {
-          throw new InputError(`Unknown act op: ${op}`)
+    identity(sessionId, tabId)
+    return withLock(async () => {
+      await ensureSessionTab(sessionId)
+      const results = []
+      for (let i = 0; i < steps.length; i += 1) {
+        const step = steps[i]
+        if (!step || typeof step !== 'object' || typeof step.op !== 'string') {
+          throw new InputError(`Step ${i + 1} must be an object with an op field`)
         }
-        results.push({ index: i + 1, op, ok: true, dialogOpened: data?.dialogOpened === true })
-      } catch (error) {
-        if (error instanceof InputError) throw error
-        throw new CliError(`Step ${i + 1} (${op}) failed: ${error instanceof Error ? error.message : String(error)}`)
+        const { op } = step
+        try {
+          let data
+          if (op === 'click') {
+            const args = ['click']
+            if (typeof step.button === 'string' && step.button) args.push('--button', step.button)
+            if (typeof step.modifiers === 'string' && step.modifiers) args.push('--modifiers', step.modifiers)
+            args.push(requireString(step.target, 'target'))
+            data = await runRaw(args)
+          } else if (op === 'dblclick' || op === 'hover' || op === 'check' || op === 'uncheck') {
+            data = await runRaw([op, requireString(step.target, 'target')])
+          } else if (op === 'fill' || op === 'type') {
+            data = await runRaw([op, requireString(step.target, 'target'), '--', requireString(step.text, 'text', { allowEmpty: true })])
+          } else if (op === 'select') {
+            const args = ['select']
+            if (typeof step.by === 'string' && step.by) args.push('--by', step.by)
+            args.push('--', requireString(step.target, 'target'), ...requireStringArray(step.values, 'values'))
+            data = await runRaw(args)
+          } else if (op === 'press') {
+            data = await runRaw(['press', '--', requireString(step.key, 'key')])
+          } else if (op === 'scroll') {
+            if (!SCROLL_DIRECTIONS.has(step.direction)) throw new InputError('scroll direction must be up, down, left, or right')
+            const args = ['scroll', step.direction]
+            if (step.px !== undefined) {
+              const px = Math.round(Number(step.px))
+              if (!Number.isFinite(px) || px < 1 || px > 10_000) throw new InputError('scroll px must be between 1 and 10000')
+              args.push(String(px))
+            }
+            data = await runRaw(args)
+          } else if (op === 'wait') {
+            if (typeof step.ms === 'number') {
+              if (!Number.isFinite(step.ms) || step.ms < 1 || step.ms > MAX_WAIT_MS) {
+                throw new InputError(`wait ms must be between 1 and ${MAX_WAIT_MS}`)
+              }
+              data = await runRaw(['wait', String(Math.round(step.ms))])
+            } else if (typeof step.text === 'string' && step.text) {
+              data = await runRaw(['wait', '--text', step.text])
+            } else if (typeof step.url === 'string' && step.url) {
+              data = await runRaw(['wait', '--url', step.url])
+            } else if (typeof step.load === 'string' && step.load) {
+              if (!LOAD_STATES.has(step.load)) throw new InputError('wait load must be domcontentloaded, load, or networkidle')
+              data = await runRaw(['wait', '--load', step.load])
+            } else if (typeof step.target === 'string' && step.target) {
+              data = await runRaw(['wait', step.target])
+            } else {
+              throw new InputError('wait requires one of ms, text, url, load, or target')
+            }
+          } else if (op === 'viewport') {
+            const size = parseViewportSize(step.width, step.height)
+            data = await runRaw(['set', 'viewport', String(size.width), String(size.height)])
+          } else if (op === 'tab_new') {
+            data = await tabNewInternal(sessionId, step.url)
+          } else if (op === 'tab_switch') {
+            data = await tabSwitchInternal(sessionId, step.tabId)
+          } else if (op === 'tab_close') {
+            data = await tabCloseInternal(sessionId, step.tabId)
+          } else if (op === 'back' || op === 'forward' || op === 'reload') {
+            await runRaw([op])
+          } else {
+            throw new InputError(`Unknown act op: ${op}`)
+          }
+          results.push({ index: i + 1, op, ok: true, dialogOpened: data?.dialogOpened === true })
+        } catch (error) {
+          if (error instanceof InputError) throw error
+          throw new CliError(`Step ${i + 1} (${op}) failed: ${error instanceof Error ? error.message : String(error)}`)
+        }
       }
-    }
-    return results
+      return results
+    })
   }
 
   async function tabs(sessionId, tabId) {
-    const { name } = identity(sessionId, tabId)
-    const data = await run(name, ['tab'])
-    const list = Array.isArray(data?.tabs) ? data.tabs : []
-    return list
-      .filter((item) => item && typeof item.tabId === 'string')
-      .map((item) => ({
-        tabId: item.tabId,
-        active: Boolean(item.active),
-        title: typeof item.title === 'string' ? item.title : '',
-        url: typeof item.url === 'string' ? item.url : '',
-        ...(typeof item.label === 'string' && item.label ? { label: item.label } : {}),
-      }))
+    identity(sessionId, tabId)
+    return withLock(() => tabsInternal(sessionId))
   }
 
   async function tabNew(sessionId, tabId, inputUrl) {
-    const { name } = identity(sessionId, tabId)
-    const url = typeof inputUrl === 'string' && inputUrl.trim() ? normalizeUrl(inputUrl) : undefined
-    const data = await run(name, url ? ['tab', 'new', '--', url] : ['tab', 'new'])
-    return {
-      ...(typeof data?.tabId === 'string' ? { tabId: data.tabId } : {}),
-      url: typeof data?.url === 'string' ? data.url : (url || 'about:blank'),
-      ...(typeof data?.total === 'number' ? { total: data.total } : {}),
-    }
+    identity(sessionId, tabId)
+    return withLock(() => tabNewInternal(sessionId, inputUrl))
   }
 
   async function tabSwitch(sessionId, tabId, targetTabId) {
-    const { name } = identity(sessionId, tabId)
-    const target = requireTabId(targetTabId)
-    await run(name, ['tab', '--', target])
-    return { tabId: target }
+    identity(sessionId, tabId)
+    return withLock(() => tabSwitchInternal(sessionId, targetTabId))
   }
 
   async function tabClose(sessionId, tabId, targetTabId) {
-    const { name } = identity(sessionId, tabId)
-    if (targetTabId !== undefined && targetTabId !== '') {
-      const target = requireTabId(targetTabId)
-      await run(name, ['tab', 'close', '--', target])
-      return { tabId: target }
-    }
-    await run(name, ['tab', 'close'])
-    return { ok: true }
+    identity(sessionId, tabId)
+    return withLock(() => tabCloseInternal(sessionId, targetTabId))
   }
 
   async function inspect(sessionId, tabId, opts = {}) {
@@ -386,52 +641,61 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
     if (typeof kind !== 'string' || !INSPECT_KINDS.has(kind)) {
       throw new InputError(`inspect kind must be one of: ${[...INSPECT_KINDS].join(', ')}`)
     }
-    if (kind === 'tabs') return tabs(sessionId, tabId)
-    const { name } = identity(sessionId, tabId)
-    if (kind === 'console') return run(name, ['console', ...(opts.clear ? ['--clear'] : [])])
-    if (kind === 'errors') return run(name, ['errors', ...(opts.clear ? ['--clear'] : [])])
-    if (kind === 'network') {
-      const args = ['network', 'requests']
-      if (typeof opts.filter === 'string' && opts.filter) args.push('--filter', opts.filter)
-      if (opts.clear) args.push('--clear')
-      return run(name, args)
-    }
-    if (kind === 'text') {
-      return typeof opts.selector === 'string' && opts.selector.trim()
-        ? run(name, ['get', 'text', opts.selector.trim()])
-        : run(name, ['read'])
-    }
-    if (kind === 'url') {
-      const urlData = await run(name, ['get', 'url'])
-      const titleData = await run(name, ['get', 'title'])
-      return { url: urlData?.url ?? urlData, title: titleData?.title ?? titleData }
-    }
-    if (kind === 'vitals') return run(name, ['vitals'])
-    if (kind === 'eval') return run(name, ['eval', requireString(opts.script, 'script')])
-    const dir = await mkdtemp(join(tmpdir(), 'dsh-abs-shot-'))
-    const file = join(dir, 'shot.png')
-    try {
-      const args = ['screenshot']
-      if (opts.fullPage === true) args.push('--full')
-      if (opts.annotate === true) args.push('--annotate')
-      args.push(file)
-      await run(name, args)
-      const bytes = await readFile(file)
-      return { bytes, mediaType: 'image/png', fullPage: opts.fullPage === true, annotate: opts.annotate === true }
-    } finally {
-      await rm(dir, { recursive: true, force: true })
-    }
+    identity(sessionId, tabId)
+    return withLock(async () => {
+      if (kind === 'tabs') return tabsInternal(sessionId)
+      await ensureSessionTab(sessionId)
+      if (kind === 'console') return runRaw(['console', ...(opts.clear ? ['--clear'] : [])])
+      if (kind === 'errors') return runRaw(['errors', ...(opts.clear ? ['--clear'] : [])])
+      if (kind === 'network') {
+        const args = ['network', 'requests']
+        if (typeof opts.filter === 'string' && opts.filter) args.push('--filter', opts.filter)
+        if (opts.clear) args.push('--clear')
+        return runRaw(args)
+      }
+      if (kind === 'text') {
+        return typeof opts.selector === 'string' && opts.selector.trim()
+          ? runRaw(['get', 'text', opts.selector.trim()])
+          : runRaw(['read'])
+      }
+      if (kind === 'url') {
+        const urlData = await runRaw(['get', 'url'])
+        const titleData = await runRaw(['get', 'title'])
+        return { url: urlData?.url ?? urlData, title: titleData?.title ?? titleData }
+      }
+      if (kind === 'vitals') return runRaw(['vitals'])
+      if (kind === 'eval') return runRaw(['eval', requireString(opts.script, 'script')])
+      const dir = await mkdtemp(join(tmpdir(), 'dsh-abs-shot-'))
+      const file = join(dir, 'shot.png')
+      try {
+        const args = ['screenshot']
+        if (opts.fullPage === true) args.push('--full')
+        if (opts.annotate === true) args.push('--annotate')
+        args.push(file)
+        await runRaw(args)
+        const bytes = await readFile(file)
+        return { bytes, mediaType: 'image/png', fullPage: opts.fullPage === true, annotate: opts.annotate === true }
+      } finally {
+        await rm(dir, { recursive: true, force: true })
+      }
+    })
   }
 
-  async function closeName(name) {
-    try {
-      await run(name, ['close'])
-    } catch {
-      // The session may already be gone; cleanup is best effort.
-    }
+  async function closeShared() {
+    return withLock(async () => {
+      try {
+        await runRaw(['close'])
+      } catch {
+        // The shared session may already be gone; cleanup is best effort.
+      }
+    })
   }
 
-  /** Pipe one authenticated DSH WebSocket into agent-browser's stream server. */
+  async function closeName(_name) {
+    return closeShared()
+  }
+
+  /** Pipe one authenticated DSH WebSocket into the single shared agent-browser stream server. */
   async function proxy(req, socket, head, sessionId, tabId) {
     const port = await streamPort(sessionId, tabId)
     await new Promise((resolveProxy, rejectProxy) => {
@@ -491,7 +755,29 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
     })
   }
 
-  return { root, command, open, navigate, viewport, snapshot, act, inspect, tabs, tabNew, tabSwitch, tabClose, status, proxy, closeName }
+  return {
+    root,
+    sharedProfileDir,
+    sharedSessionName,
+    command,
+    tabRegistry,
+    open,
+    navigate,
+    closeSession,
+    activateSession,
+    viewport,
+    snapshot,
+    act,
+    inspect,
+    tabs,
+    tabNew,
+    tabSwitch,
+    tabClose,
+    status,
+    proxy,
+    closeShared,
+    closeName,
+  }
 }
 
 async function readJson(req) {
@@ -890,6 +1176,8 @@ export function apply(ctx, config = {}) {
   const browser = createAgentBrowser({
     command: typeof config.command === 'string' ? config.command : 'agent-browser',
     profileRoot,
+    sharedSessionName: typeof config.sharedSessionName === 'string' && config.sharedSessionName ? config.sharedSessionName : SHARED_SESSION_NAME,
+    tabStatePath: typeof config.tabStatePath === 'string' && config.tabStatePath ? config.tabStatePath : defaultTabStatePath(),
     getConfig: getEffectiveConfigSync,
   })
   void getEffectiveConfig().catch(() => {})
@@ -926,7 +1214,12 @@ export function apply(ctx, config = {}) {
           requireOwner(peer)
           if (req.method === 'GET') {
             const effective = await getEffectiveConfig()
-            sendJson(res, 200, { ...effective, profileRoot: browser.root })
+            sendJson(res, 200, {
+              ...effective,
+              profileRoot: browser.sharedProfileDir,
+              sharedProfileDir: browser.sharedProfileDir,
+              sharedSessionName: browser.sharedSessionName,
+            })
             return
           }
           if (req.method !== 'POST') {
@@ -944,7 +1237,12 @@ export function apply(ctx, config = {}) {
               resolveSave(getEffectiveConfigSync())
             }).catch(rejectSave)
           })
-          sendJson(res, 200, { ...updated, profileRoot: browser.root })
+          sendJson(res, 200, {
+            ...updated,
+            profileRoot: browser.sharedProfileDir,
+            sharedProfileDir: browser.sharedProfileDir,
+            sharedSessionName: browser.sharedSessionName,
+          })
         } catch (error) {
           if (errorStatus(error) >= 500 && !(error instanceof HttpError)) ctx.logger?.warn?.(`agent-browser-sidebar: ${error?.message || error}`)
           sendJson(res, errorStatus(error), { error: error instanceof Error ? error.message : 'Unexpected error' })
@@ -989,6 +1287,7 @@ export function apply(ctx, config = {}) {
             return
           }
           if (action === 'tab_new') {
+            opened.add(browser.sharedSessionName)
             sendJson(res, 200, await browser.tabNew(sessionId, tabId, body.url))
             return
           }
@@ -997,16 +1296,26 @@ export function apply(ctx, config = {}) {
             return
           }
           if (action === 'tab_close') {
-            await browser.tabClose(sessionId, tabId, body.targetTabId)
-            sendJson(res, 200, { ok: true })
+            sendJson(res, 200, await browser.tabClose(sessionId, tabId, body.targetTabId))
+            return
+          }
+          if (action === 'tab_list') {
+            sendJson(res, 200, { tabs: await browser.tabs(sessionId, tabId) })
+            return
+          }
+          if (action === 'activate') {
+            sendJson(res, 200, await browser.activateSession(sessionId, tabId))
+            return
+          }
+          if (action === 'close') {
+            const result = await browser.closeSession(sessionId, tabId)
+            if (result?.closedShared) opened.delete(browser.sharedSessionName)
+            pending.delete(sessionId)
+            control.delete(sessionId)
+            sendJson(res, 200, { ok: true, ...result })
             return
           }
           await browser.navigate(sessionId, tabId, action)
-          if (action === 'close') {
-            opened.delete(identityOf(sessionId, tabId, browser.root).name)
-            pending.delete(sessionId)
-            control.delete(sessionId)
-          }
           sendJson(res, 200, { ok: true })
         } catch (error) {
           if (errorStatus(error) >= 500 && !(error instanceof HttpError)) ctx.logger?.warn?.(`agent-browser-sidebar: ${error?.message || error}`)

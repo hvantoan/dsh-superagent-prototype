@@ -6,7 +6,8 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { apply, identityOf, normalizeUrl, parseViewportSize, SKILL_NAME, TOOL_NAME, TOOL_NAMES } from './index.js'
+import { apply, identityOf, normalizeUrl, parseViewportSize, SHARED_PROFILE_SUBDIR, SHARED_SESSION_NAME, SKILL_NAME, TOOL_NAME, TOOL_NAMES } from './index.js'
+import { createTabRegistry } from './src/host/tab-registry.js'
 import { insertTextMessage, keyboardMessages, modifierMask, mouseMessage, pointerPosition, virtualKey } from './src/client/input.js'
 
 const exec = promisify(execFile)
@@ -18,10 +19,11 @@ assert.equal(normalizeUrl('https://example.com/a'), 'https://example.com/a')
 assert.throws(() => normalizeUrl('file:///etc/passwd'), /Only http and https/)
 assert.throws(() => normalizeUrl('javascript:alert(1)'))
 assert.throws(() => normalizeUrl('http://user:secret@localhost:3000'), /username or password/)
-assert.notEqual(identityOf('s', 'tab-1', '/tmp/p').name, identityOf('s', 'tab-2', '/tmp/p').name)
-assert.equal(identityOf('s', 'tab-1', '/tmp/p').name, identityOf('s', 'tab-1', '/tmp/p').name)
-assert.match(identityOf('s', 'tab-1', '/tmp/p').name, /^abs-[0-9a-f]{20}$/)
-assert.equal(identityOf('s', 'tab-1', '/tmp/p').profileDir, '/tmp/p/' + identityOf('s', 'tab-1', '/tmp/p').name)
+assert.equal(identityOf('s1', 'tab-1', '/tmp/p').name, SHARED_SESSION_NAME)
+assert.equal(identityOf('s2', 'tab-2', '/tmp/p').name, SHARED_SESSION_NAME)
+assert.equal(identityOf('s1', 'tab-1', '/tmp/p').profileDir, `/tmp/p/${SHARED_PROFILE_SUBDIR}`)
+assert.equal(identityOf('s2', 'tab-2', '/tmp/p').profileDir, `/tmp/p/${SHARED_PROFILE_SUBDIR}`)
+assert.notEqual(identityOf('s1', 'tab-1', '/tmp/p').key, identityOf('s1', 'tab-2', '/tmp/p').key)
 
 const baseEvent = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }
 const metadata = { deviceWidth: 1280, deviceHeight: 720, pageScaleFactor: 1 }
@@ -108,7 +110,35 @@ const ctx = {
   },
 }
 const prefsPath = join(temp, 'prefs.json')
-apply(ctx, { profileRoot, prefsPath })
+const tabStatePath = join(temp, 'tab-sessions.json')
+const testSessionName = `abs-check-${process.pid}-${Date.now()}`
+
+// --- Tab-registry persistence & reconciliation unit test.
+{
+  const regPath = join(temp, 'unit-tab-sessions.json')
+  const reg = createTabRegistry({ statePath: regPath })
+  await reg.bindTab({ tabId: 't1', targetId: 'TARGET-A', url: 'http://a.test/', title: 'A', active: true }, 'sess-a')
+  await reg.bindTab({ tabId: 't2', targetId: 'TARGET-B', url: 'http://b.test/', title: 'B', active: true }, 'sess-b')
+  await reg.flush()
+
+  // Simulate daemon restart: targetIds survive even when tabIds are renumbered.
+  const reloaded = createTabRegistry({ statePath: regPath })
+  const enriched = await reloaded.enrichTabs([
+    { tabId: 't9', targetId: 'TARGET-A', url: 'http://a.test/', title: 'A', active: false },
+    { tabId: 't10', targetId: 'TARGET-B', url: 'http://b.test/', title: 'B', active: true },
+  ], 'sess-a')
+  assert.equal(enriched[0].sessionId, 'sess-a')
+  assert.equal(enriched[0].isCurrentSession, true)
+  assert.equal(enriched[1].sessionId, 'sess-b')
+  assert.equal(enriched[1].isCurrentSession, false)
+  const activeA = await reloaded.getActiveForSession('sess-a', [
+    { tabId: 't9', targetId: 'TARGET-A', url: 'http://a.test/', title: 'A', active: false },
+    { tabId: 't10', targetId: 'TARGET-B', url: 'http://b.test/', title: 'B', active: true },
+  ])
+  assert.equal(activeA?.tabId, 't9')
+}
+
+apply(ctx, { profileRoot, prefsPath, tabStatePath, sharedSessionName: testSessionName })
 
 const OWNER = { principal: { kind: 'owner' } }
 const USER = { principal: { kind: 'user' } }
@@ -141,7 +171,7 @@ const request = async (method, path, body, headers = {}) => {
 const action = (value, extra = {}) => request('POST', '/agent-browser-sidebar/api', { sessionId, tabId, action: value, ...extra })
 const status = () => request('GET', `/agent-browser-sidebar/api?session=${encodeURIComponent(sessionId)}&tab=${encodeURIComponent(tabId)}`)
 
-const identity = identityOf(sessionId, tabId, profileRoot)
+const identity = identityOf(sessionId, tabId, profileRoot, testSessionName)
 const cli = async (...args) => {
   const { stdout } = await exec('agent-browser', ['--session', identity.name, '--profile', identity.profileDir, '--no-auto-connect', ...args, '--json'], { timeout: 20_000 })
   const parsed = JSON.parse(stdout)
@@ -152,7 +182,8 @@ const cli = async (...args) => {
 let ws
 try {
   // Status before any open, auth rejection, and URL validation.
-  assert.deepEqual((await status()).json, { opened: false })
+  assert.equal((await status()).json.opened, false)
+  assert.equal((await status()).json.sharedOpened, false)
   assert.equal((await request('GET', `/agent-browser-sidebar/api?session=${encodeURIComponent(sessionId)}&tab=${encodeURIComponent(tabId)}`, undefined, { 'x-test-peer': 'user' })).status, 403)
   assert.equal((await action('open', { url: 'file:///etc/passwd' })).status, 400)
   assert.deepEqual(parseViewportSize('390', 844), { width: 390, height: 844 })
@@ -163,7 +194,9 @@ try {
   const opened = await action('open', { url: siteUrl })
   assert.equal(opened.status, 200, opened.text)
   assert.equal(opened.json.url, siteUrl)
-  assert.deepEqual((await status()).json, { opened: true })
+  assert.equal((await status()).json.opened, true)
+  assert.equal((await status()).json.sharedOpened, true)
+  assert.equal((await status()).json.profileDir, join(profileRoot, SHARED_PROFILE_SUBDIR))
   assert.equal((await action('reload')).status, 200)
 
   // Responsive viewport changes reach the real browser before the stream is opened.
@@ -226,10 +259,35 @@ try {
   await sleep(300)
   assert.match((await cli('get', 'url')).url, /\/two\.html$/)
 
+  // Shared backend multi-session test: Session B opens a second tab in the SAME browser & profile.
+  const sessionB = `check-session-b-${Date.now()}`
+  const openedB = await request('POST', '/agent-browser-sidebar/api', { sessionId: sessionB, tabId, action: 'open', url: `${siteUrl}two.html` })
+  assert.equal(openedB.status, 200, openedB.text)
+  const statusA = await status()
+  assert.equal(statusA.json.opened, true)
+  assert.equal(statusA.json.tabs.length, 2)
+  assert.equal(statusA.json.tabs.filter((t) => t.sessionId === sessionId).length, 1)
+  assert.equal(statusA.json.tabs.filter((t) => t.sessionId === sessionB).length, 1)
+  assert.equal(statusA.json.tabs.find((t) => t.sessionId === sessionId)?.isCurrentSession, true)
+  assert.equal(statusA.json.tabs.find((t) => t.sessionId === sessionB)?.isCurrentSession, false)
+
+  // Activate Session A switches shared browser back to Session A's tab.
+  const activatedA = await request('POST', '/agent-browser-sidebar/api', { sessionId, tabId, action: 'activate' })
+  assert.equal(activatedA.status, 200)
+  assert.match((await cli('get', 'url')).url, /\/two\.html$/)
+
+  // Closing Session B removes ONLY Session B's tab while keeping Session A alive.
+  const closedB = await request('POST', '/agent-browser-sidebar/api', { sessionId: sessionB, tabId, action: 'close' })
+  assert.equal(closedB.status, 200)
+  assert.equal(closedB.json.closedShared, false)
+  assert.equal((await status()).json.opened, true)
+  assert.equal((await status()).json.tabs.length, 1)
+
   ws.close()
   ws = undefined
   assert.equal((await action('close')).status, 200)
-  assert.deepEqual((await status()).json, { opened: false })
+  assert.equal((await status()).json.opened, false)
+  assert.equal((await status()).json.sharedOpened, false)
 
   // All 4 agent-facing tools and the embedded skill are registered.
   for (const name of TOOL_NAMES) assert.ok(registeredTools.has(name), `missing tool ${name}`)
@@ -330,7 +388,9 @@ try {
   assert.equal(defaultCfg.json.theme, 'auto')
   assert.equal(defaultCfg.json.streamMaxFps, 12)
   assert.equal(defaultCfg.json.maxActSteps, 15)
-  assert.equal(defaultCfg.json.profileRoot, profileRoot)
+  assert.equal(defaultCfg.json.profileRoot, join(profileRoot, SHARED_PROFILE_SUBDIR))
+  assert.equal(defaultCfg.json.sharedProfileDir, join(profileRoot, SHARED_PROFILE_SUBDIR))
+  assert.equal(defaultCfg.json.sharedSessionName, testSessionName)
 
   assert.equal((await request('POST', '/agent-browser-sidebar/config', { streamMaxFps: 99 })).status, 400)
   assert.equal((await request('POST', '/agent-browser-sidebar/config', { quickUrls: ['file:///etc/passwd'] })).status, 400)

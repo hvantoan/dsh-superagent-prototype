@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { keyboardMessages, mouseMessage, pointerPosition, wheelMessage, insertTextMessage } from './input.js'
 import { EN } from './locales.js'
 import { BrowserToolbar, VIEWPORT_PRESETS } from './BrowserToolbar.jsx'
+import { CanvasIcon } from './canvas-icons.jsx'
 
 const API = '/agent-browser-sidebar/api'
 const CONFIG_API = '/agent-browser-sidebar/config'
@@ -17,24 +18,51 @@ const MIN_VIEWPORT = { width: 240, height: 240 }
 const MAX_VIEWPORT = { width: 3840, height: 2400 }
 const DEFAULT_QUICK_URLS = ['localhost:3000', 'localhost:5173', 'localhost:8080']
 
-function EmptyBrowserIcon() {
+function isLocalUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl) return false
+  try {
+    const parsed = new URL(rawUrl)
+    const host = parsed.hostname.toLowerCase()
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+  } catch {
+    return false
+  }
+}
+
+function faviconUrlOf(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl) return ''
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return ''
+    if (isLocalUrl(rawUrl)) return ''
+    return `${parsed.origin}/favicon.ico`
+  } catch {
+    return ''
+  }
+}
+
+function TabIcon({ url }) {
+  const [failed, setFailed] = useState(false)
+  const src = faviconUrlOf(url)
+  useEffect(() => { setFailed(false) }, [src])
+  if (!src || failed) {
+    return (
+      <span className="abs-tab-icon">
+        <CanvasIcon name={isLocalUrl(url) ? 'local' : 'globe'} size={13} />
+      </span>
+    )
+  }
   return (
-    <svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="4" y="6" width="28" height="24" rx="4" />
-      <path d="M4 12.5h28" />
-      <circle cx="8.5" cy="9.25" r="0.8" fill="currentColor" stroke="none" />
-      <circle cx="11.75" cy="9.25" r="0.8" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="9.25" r="0.8" fill="currentColor" stroke="none" />
-    </svg>
+    <span className="abs-tab-icon">
+      <img src={src} alt="" width="13" height="13" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    </span>
   )
 }
 
-function CloseIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-      <path d="M4 4l8 8M12 4l-8 8" />
-    </svg>
-  )
+function shortSessionLabel(sid) {
+  if (typeof sid !== 'string' || !sid) return ''
+  const cleaned = sid.replace(/^session[-_]/i, '')
+  return cleaned.length > 8 ? cleaned.slice(-6) : cleaned
 }
 
 function readInitialUrl(tab) {
@@ -103,6 +131,7 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
   const [consoleOpen, setConsoleOpen] = useState(false)
   const [consoleLogs, setConsoleLogs] = useState([])
   const [tabs, setTabs] = useState([])
+  const [showAllTabs, setShowAllTabs] = useState(false)
 
   const wsRef = useRef(undefined)
   const maxFpsRef = useRef(12)
@@ -122,6 +151,21 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
   const reconnectAttemptsRef = useRef(0)
 
   useEffect(() => { maxFpsRef.current = streamMaxFps }, [streamMaxFps])
+
+  const refreshTabs = useCallback(async () => {
+    try {
+      const payload = await requestJson(API, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId, tabId, action: 'tab_list' }),
+      })
+      if (Array.isArray(payload?.tabs)) {
+        setTabs(payload.tabs)
+      }
+    } catch {
+      // Keep current tab strip state.
+    }
+  }, [sessionId, tabId])
 
   const send = useCallback((message) => {
     const ws = wsRef.current
@@ -203,9 +247,20 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
         const list = Array.isArray(message.tabs)
           ? message.tabs.filter((item) => item && typeof item.tabId === 'string' && (!item.type || item.type === 'page'))
           : []
-        setTabs(list)
+        setTabs((prev) => {
+          const prevById = new Map(prev.map((p) => [p.tabId, p]))
+          return list.map((item) => {
+            const known = prevById.get(item.tabId)
+            return {
+              ...item,
+              sessionId: item.sessionId ?? known?.sessionId ?? null,
+              isCurrentSession: item.isCurrentSession ?? known?.isCurrentSession ?? false,
+            }
+          })
+        })
         const active = list.find((item) => item.active)
         if (active && typeof active.url === 'string' && !editingRef.current) setAddress(active.url)
+        void refreshTabs()
       } else if (message.type === 'url') {
         if (typeof message.url === 'string' && !editingRef.current) setAddress(message.url)
       } else if (message.type === 'console') {
@@ -271,7 +326,7 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
       reconnectAttemptsRef.current = attempts + 1
       reconnectRef.current = setTimeout(connect, 800 * (attempts + 1))
     }
-  }, [sessionId, tabId, t, syncViewport])
+  }, [sessionId, tabId, t, syncViewport, refreshTabs])
 
   const perform = useCallback(async (action, value) => {
     setError(undefined)
@@ -285,6 +340,7 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
       openedRef.current = true
       setOpened(true)
       if (action === 'open' && typeof payload?.url === 'string') setAddress(payload.url)
+      if (Array.isArray(payload?.tabs)) setTabs(payload.tabs)
       if (action === 'viewport' && payload) {
         const next = { width: payload.width, height: payload.height }
         pendingViewportRef.current = next
@@ -309,8 +365,21 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
       try {
         const status = await requestJson(apiUrl(sessionId, tabId))
         if (cancelled) return
-        if (status?.opened) { openedRef.current = true; setOpened(true); connect() }
-        else if (initialUrl) await perform('open', initialUrl)
+        if (Array.isArray(status?.tabs)) setTabs(status.tabs)
+        if (status?.opened) {
+          openedRef.current = true
+          setOpened(true)
+          await requestJson(API, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ sessionId, tabId, action: 'activate' }),
+          }).then((activated) => {
+            if (!cancelled && Array.isArray(activated?.tabs)) setTabs(activated.tabs)
+          }).catch(() => {})
+          if (!cancelled) connect()
+        } else if (initialUrl) {
+          await perform('open', initialUrl)
+        }
       } catch (failure) {
         if (!cancelled) setError(errorText(failure) || t('error.generic'))
       }
@@ -364,9 +433,27 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
     setError(undefined)
     if (control.mode === 'agent') void setControlMode('user')
     try {
-      await requestJson(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, tabId, action, ...extra }) })
+      const payload = await requestJson(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, tabId, action, ...extra }) })
+      if (Array.isArray(payload?.tabs)) {
+        setTabs(payload.tabs)
+        const hasOwnTabs = payload.tabs.some((item) => item.isCurrentSession)
+        if (action === 'tab_new') {
+          openedRef.current = true
+          setOpened(true)
+          connect()
+        } else if (action === 'tab_close' && !hasOwnTabs) {
+          openedRef.current = false
+          setOpened(false)
+          setHasFrame(false)
+          closeSocket()
+        }
+        const active = payload.tabs.find((item) => item.active)
+        if (active && typeof active.url === 'string' && !editingRef.current) {
+          setAddress(active.url === 'about:blank' ? '' : active.url)
+        }
+      }
     } catch (failure) { setError(errorText(failure)) }
-  }, [sessionId, tabId, control.mode, setControlMode])
+  }, [sessionId, tabId, control.mode, setControlMode, connect, closeSocket])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -385,6 +472,11 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
   const statusLeft = control.mode === 'agent'
     ? `${t('control.agent')}${control.action ? `: ${control.action}` : ''}`
     : (control.mode === 'user' ? t('control.manual') : (live && hasFrame ? t('status.live') : (busy ? t('opening') : (opened ? t('connecting') : t('status.idle')))))
+
+  const sessionTabs = tabs.filter((item) => item.isCurrentSession)
+  const otherTabCount = tabs.length - sessionTabs.length
+  const visibleTabs = showAllTabs || sessionTabs.length === 0 ? tabs : sessionTabs
+  const showTabBar = opened || tabs.length > 0
 
   return (
     <div className="abs-root" data-abs-theme={theme === 'auto' ? undefined : theme}>
@@ -405,24 +497,65 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
         }}
         canOpenSettings={Boolean(canOpenSettings?.())} onOpenSettings={onOpenSettings}
       />
-      {tabs.length >= 2 && (
+      {showTabBar && (
         <div className="abs-tabs" role="tablist" aria-label={t('tabs.list')}>
-          {tabs.map((item) => (
-            <div key={item.tabId} className={`abs-tab${item.active ? ' abs-tab-active' : ''}`}>
-              <button type="button" role="tab" aria-selected={Boolean(item.active)} className="abs-tab-btn" title={item.url || item.title || item.tabId}
-                onClick={() => { void performTabAction('tab_switch', { targetTabId: item.tabId }) }}>{tabLabel(item, t('tabs.untitled'))}</button>
-              <button type="button" className="abs-tab-close" title={t('tabs.close')} aria-label={`${t('tabs.close')}: ${tabLabel(item, item.tabId)}`}
-                onClick={() => { void performTabAction('tab_close', { targetTabId: item.tabId }) }}>×</button>
-            </div>
-          ))}
-          <button type="button" className="abs-tab-new" title={t('tabs.new')} aria-label={t('tabs.new')}
-            onClick={() => { void performTabAction('tab_new') }}>+</button>
+          <div className="abs-tabs-scroll">
+            {visibleTabs.map((item) => {
+              const label = tabLabel(item, t('tabs.untitled'))
+              const foreign = item.sessionId && !item.isCurrentSession
+              const tip = [item.title, item.url, foreign ? `${t('tabs.otherSession')}: ${shortSessionLabel(item.sessionId)}` : ''].filter(Boolean).join(' — ') || item.tabId
+              return (
+                <div key={item.tabId} className={`abs-tab${item.active ? ' abs-tab-active' : ''}${foreign ? ' abs-tab-foreign' : ''}`}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={Boolean(item.active)}
+                    className="abs-tab-btn"
+                    title={tip}
+                    onClick={() => { void performTabAction('tab_switch', { targetTabId: item.tabId }) }}
+                  >
+                    <TabIcon url={item.url} />
+                    <span className="abs-tab-text">{label}</span>
+                    {foreign && <span className="abs-tab-session-badge">{shortSessionLabel(item.sessionId)}</span>}
+                  </button>
+                  <button
+                    type="button"
+                    className="abs-tab-close"
+                    title={t('tabs.close')}
+                    aria-label={`${t('tabs.close')}: ${label}`}
+                    onClick={() => { void performTabAction('tab_close', { targetTabId: item.tabId }) }}
+                  >
+                    <CanvasIcon name="close" size={11} />
+                  </button>
+                </div>
+              )
+            })}
+            <button
+              type="button"
+              className="abs-tab-new"
+              title={t('tabs.new')}
+              aria-label={t('tabs.new')}
+              onClick={() => { void performTabAction('tab_new') }}
+            >
+              <CanvasIcon name="plus" size={13} />
+            </button>
+          </div>
+          {otherTabCount > 0 && (
+            <button
+              type="button"
+              className={`abs-tab-scope${showAllTabs ? ' abs-tab-scope-active' : ''}`}
+              title={t('tabs.sharedHint')}
+              onClick={() => { setShowAllTabs((prev) => !prev) }}
+            >
+              {showAllTabs ? `${t('tabs.scopeAll')} (${tabs.length})` : `${t('tabs.scopeSession')} (${sessionTabs.length}/${tabs.length})`}
+            </button>
+          )}
         </div>
       )}
       <div className="abs-viewport">
         {!opened && !busy && (
           <div className="abs-empty">
-            <EmptyBrowserIcon />
+            <div className="abs-empty-icon"><CanvasIcon name="emptyBrowser" size={44} /></div>
             <div className="abs-empty-title">{t('empty.title')}</div>
             <div className="abs-empty-sub">{t('empty.subtitle')}</div>
             <div className="abs-chips">
@@ -455,7 +588,7 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
       {error && (
         <div className="abs-error" role="alert">
           <span className="abs-error-text">{error}</span>
-          <button type="button" className="abs-error-close" title={t('error.dismiss')} aria-label={t('error.dismiss')} onClick={() => { setError(undefined) }}><CloseIcon /></button>
+          <button type="button" className="abs-error-close" title={t('error.dismiss')} aria-label={t('error.dismiss')} onClick={() => { setError(undefined) }}><CanvasIcon name="close" size={11} /></button>
         </div>
       )}
       {consoleOpen && (

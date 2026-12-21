@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
 		let _deepseek_ai_dsh_client_ui_primitives_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
 		let react_jsx_runtime = require("react/jsx-runtime");
 		//#region src/client/styles.css?raw
-		var styles_default = ".abs-root {\n  --abs-bg: var(--dsw-alias-bg-base);\n  --abs-stage: color-mix(in srgb, var(--dsw-alias-bg-base) 94%, #000);\n  --abs-surface: var(--dsw-alias-bg-layer-1);\n  --abs-surface-hover: var(--dsw-alias-interactive-bg-hover);\n  --abs-surface-active: var(--dsw-alias-interactive-bg-active, var(--dsw-alias-bg-layer-2));\n  --abs-popover-bg: var(--dsw-alias-bg-layer-1);\n  --abs-border: var(--dsw-alias-border-l3);\n  --abs-border-strong: var(--dsw-alias-border-l2);\n  --abs-text: var(--dsw-alias-label-primary);\n  --abs-text-muted: var(--dsw-alias-label-secondary);\n  --abs-text-subtle: var(--dsw-alias-label-tertiary);\n  --abs-text-disabled: var(--dsw-alias-label-quaternary);\n  --abs-accent: var(--dsw-alias-state-business-primary);\n  --abs-live: var(--dsw-alias-state-success-primary);\n  --abs-warn: var(--dsw-alias-state-warn-primary);\n  --abs-error: var(--dsw-alias-state-error-primary);\n  --abs-shadow: var(--dsw-elevation-soft, 0 8px 24px rgba(0, 0, 0, 0.22));\n  --abs-radius: var(--dsw-radius-sm, 6px);\n  --abs-radius-frame: 8px;\n  --abs-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  background: var(--abs-bg);\n  color: var(--abs-text);\n  font: var(--dsw-font-xxs-12);\n}\n.abs-root[data-abs-theme=\"graphite\"] {\n  --abs-bg: #16181C;\n  --abs-stage: #111316;\n  --abs-surface: #1E2127;\n  --abs-surface-hover: #252931;\n  --abs-surface-active: #2A2F38;\n  --abs-popover-bg: #1E2127;\n  --abs-border: rgba(255, 255, 255, 0.07);\n  --abs-border-strong: rgba(255, 255, 255, 0.12);\n  --abs-text: #E4E6EB;\n  --abs-text-muted: #8E95A2;\n  --abs-text-subtle: #6B7280;\n  --abs-text-disabled: rgba(228, 230, 235, 0.28);\n  --abs-accent: #6E8BFF;\n  --abs-live: #4CAF7D;\n  --abs-warn: #D4A054;\n  --abs-error: #E06C75;\n  --abs-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);\n}\n.abs-root[data-abs-theme=\"paper\"] {\n  --abs-bg: #F8F8F6;\n  --abs-stage: #EFEFEC;\n  --abs-surface: #F1F1EE;\n  --abs-surface-hover: #E7E7E2;\n  --abs-surface-active: #DFDFDA;\n  --abs-popover-bg: #FAF9F7;\n  --abs-border: rgba(20, 22, 26, 0.08);\n  --abs-border-strong: rgba(20, 22, 26, 0.14);\n  --abs-text: #1C1E21;\n  --abs-text-muted: #636973;\n  --abs-text-subtle: #7A808B;\n  --abs-text-disabled: rgba(28, 30, 33, 0.30);\n  --abs-accent: #4B6BDB;\n  --abs-live: #2E8B57;\n  --abs-warn: #B87D29;\n  --abs-error: #C84B52;\n  --abs-shadow: 0 8px 24px rgba(20, 22, 26, 0.10);\n}\n.abs-header {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 38px;\n  padding: 0 8px;\n  border-bottom: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n  flex: none;\n}\n.abs-nav {\n  display: inline-flex;\n  align-items: center;\n  gap: 1px;\n  flex: none;\n}\n.abs-tool {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--abs-radius);\n  background: transparent;\n  color: var(--abs-text-muted);\n  cursor: pointer;\n}\n.abs-tool:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-tool:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-tool:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-url-form {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: 26px;\n  padding: 0 4px 0 8px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-surface);\n}\n.abs-url-form:focus-within { border-color: var(--abs-accent); }\n.abs-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--abs-text-disabled);\n}\n.abs-dot-live { background: var(--abs-live); }\n.abs-dot-warn { background: var(--abs-warn); }\n.abs-dot-agent { background: var(--abs-accent); }\n.abs-dot-idle { background: var(--abs-text-disabled); }\n.abs-address {\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--abs-text);\n  font-family: var(--abs-mono);\n  font-size: 11.5px;\n  outline: none;\n}\n.abs-address::placeholder { color: var(--abs-text-subtle); }\n.abs-go-inline {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  padding: 0;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  cursor: pointer;\n}\n.abs-go-inline:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-go-inline:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-go-inline:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-viewport-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex: none;\n  height: 26px;\n  padding: 0 7px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n}\n.abs-viewport-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-viewport-btn[aria-expanded=\"true\"] {\n  background: var(--abs-surface);\n  border-color: var(--abs-accent);\n  color: var(--abs-text);\n}\n.abs-viewport-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-popover {\n  position: absolute;\n  top: calc(100% + 5px);\n  right: 8px;\n  z-index: 20;\n  width: 226px;\n  padding: 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--abs-border-strong);\n  background: var(--abs-popover-bg);\n  box-shadow: var(--abs-shadow);\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.abs-segmented {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 2px;\n  padding: 2px;\n  border-radius: 6px;\n  border: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n}\n.abs-seg-btn {\n  height: 24px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font: inherit;\n  font-size: 11px;\n  cursor: pointer;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.abs-seg-btn:hover:not(:disabled) { color: var(--abs-text); }\n.abs-seg-btn[aria-pressed=\"true\"] {\n  background: var(--abs-surface-active);\n  color: var(--abs-text);\n}\n.abs-seg-btn:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-seg-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-size-form {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n}\n.abs-size {\n  flex: none;\n  width: 56px;\n  height: 26px;\n  padding: 0 6px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-bg);\n  color: var(--abs-text);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  font-variant-numeric: tabular-nums;\n  text-align: center;\n  outline: none;\n}\n.abs-size:focus-visible { border-color: var(--abs-accent); }\n.abs-size:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-times { flex: none; color: var(--abs-text-subtle); font-size: 11px; }\n.abs-apply {\n  flex: 1;\n  min-width: 0;\n  height: 26px;\n  padding: 0 8px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-surface-hover);\n  color: var(--abs-text);\n  font: inherit;\n  font-size: 11px;\n  cursor: pointer;\n}\n.abs-apply:hover:not(:disabled) { background: var(--abs-surface-active); border-color: var(--abs-border-strong); }\n.abs-apply:disabled { color: var(--abs-text-disabled); background: transparent; cursor: default; }\n.abs-apply:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-popover-divider {\n  height: 0.5px;\n  background: var(--abs-border);\n}\n.abs-theme-row {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n.abs-theme-label {\n  color: var(--abs-text-subtle);\n  font-size: 10.5px;\n  letter-spacing: 0.02em;\n}\n.abs-viewport {\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 10px;\n  overflow: hidden;\n  background: var(--abs-stage);\n}\n.abs-canvas {\n  display: block;\n  max-width: 100%;\n  max-height: 100%;\n  width: auto;\n  height: auto;\n  background: #fff;\n  border-radius: var(--abs-radius-frame);\n  box-shadow: 0 0 0 0.5px var(--abs-border-strong), 0 2px 12px rgba(0, 0, 0, 0.14);\n  outline: none;\n  cursor: default;\n}\n.abs-canvas:focus-visible {\n  box-shadow: 0 0 0 1px var(--abs-accent), 0 2px 12px rgba(0, 0, 0, 0.14);\n}\n.abs-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  max-width: 280px;\n  padding: 16px;\n  text-align: center;\n  user-select: none;\n}\n.abs-empty-icon {\n  color: var(--abs-text-subtle);\n  margin-bottom: 4px;\n}\n.abs-empty-title {\n  color: var(--abs-text);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.3;\n}\n.abs-empty-sub {\n  color: var(--abs-text-muted);\n  font-size: 12px;\n  line-height: 1.4;\n}\n.abs-chips {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 6px;\n  margin-top: 8px;\n}\n.abs-chip {\n  height: 24px;\n  padding: 0 9px;\n  border: 0.5px solid var(--abs-border-strong);\n  border-radius: 999px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  cursor: pointer;\n}\n.abs-chip:hover:not(:disabled) {\n  background: var(--abs-surface-hover);\n  border-color: var(--abs-accent);\n  color: var(--abs-text);\n}\n.abs-chip:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; }\n.abs-notice {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 16px;\n  color: var(--abs-text-muted);\n  background: color-mix(in srgb, var(--abs-stage) 82%, transparent);\n  pointer-events: none;\n  text-align: center;\n}\n.abs-error {\n  flex: none;\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 6px 8px 6px 10px;\n  border-top: 0.5px solid var(--abs-border);\n  background: color-mix(in srgb, var(--abs-error) 10%, var(--abs-bg));\n  color: var(--abs-error);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n.abs-error-text { flex: 1; min-width: 0; }\n.abs-error-close {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  padding: 0;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-error);\n  cursor: pointer;\n}\n.abs-error-close:hover { background: color-mix(in srgb, var(--abs-error) 16%, transparent); }\n.abs-error-close:focus-visible { outline: 1px solid var(--abs-error); outline-offset: -1px; }\n.abs-status-bar {\n  flex: none;\n  height: 24px;\n  padding: 0 8px 0 10px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-top: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  user-select: none;\n}\n.abs-status-group {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.abs-status-actions {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex: none;\n}\n.abs-status-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 18px;\n  padding: 0 6px;\n  border: 0.5px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  line-height: 1;\n  cursor: pointer;\n}\n.abs-status-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); border-color: var(--abs-border); }\n.abs-status-btn[aria-pressed=\"true\"] { background: var(--abs-surface); color: var(--abs-text); border-color: var(--abs-border-strong); }\n.abs-status-btn-active { border-color: var(--abs-accent); color: var(--abs-accent); }\n.abs-status-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-console-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 14px;\n  height: 13px;\n  padding: 0 3px;\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--abs-error) 20%, transparent);\n  color: var(--abs-error);\n  font-size: 9.5px;\n  font-variant-numeric: tabular-nums;\n}\n.abs-console {\n  flex: none;\n  max-height: 148px;\n  display: flex;\n  flex-direction: column;\n  border-top: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n}\n.abs-console-head {\n  flex: none;\n  height: 24px;\n  padding: 0 8px 0 10px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-bottom: 0.5px solid var(--abs-border);\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 10px;\n}\n.abs-console-list {\n  flex: 1;\n  min-height: 40px;\n  overflow-y: auto;\n  padding: 4px 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  font-family: var(--abs-mono);\n  font-size: 10.5px;\n  line-height: 1.4;\n}\n.abs-console-empty {\n  padding: 8px 0;\n  color: var(--abs-text-subtle);\n  text-align: center;\n}\n.abs-console-row {\n  word-break: break-word;\n  white-space: pre-wrap;\n  color: var(--abs-text-muted);\n}\n.abs-console-row-error { color: var(--abs-error); }\n.abs-console-row-warning,\n.abs-console-row-warn { color: var(--abs-warn); }\n.abs-console-row-info { color: var(--abs-text); }\n.abs-tabs {\n  flex: none;\n  height: 24px;\n  padding: 0 6px;\n  display: flex;\n  align-items: center;\n  gap: 3px;\n  border-bottom: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n.abs-tabs::-webkit-scrollbar { display: none; }\n.abs-tab {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 150px;\n  height: 18px;\n  padding: 0 4px 0 7px;\n  border: 0.5px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 10px;\n  flex: none;\n}\n.abs-tab:hover { background: var(--abs-surface-hover); color: var(--abs-text-muted); }\n.abs-tab-active {\n  background: var(--abs-surface);\n  border-color: var(--abs-border);\n  color: var(--abs-text);\n}\n.abs-tab-btn {\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.abs-tab-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; border-radius: 2px; }\n.abs-tab-close,\n.abs-tab-new {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  padding: 0;\n  border: 0;\n  border-radius: 3px;\n  background: transparent;\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  line-height: 1;\n  cursor: pointer;\n}\n.abs-tab-close { width: 14px; height: 14px; }\n.abs-tab-new { width: 18px; height: 18px; margin-left: 1px; }\n.abs-tab-close:hover,\n.abs-tab-new:hover { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-tab-close:focus-visible,\n.abs-tab-new:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.abs-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.abs-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.abs-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.abs-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.abs-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.abs-row-2col {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n}\n.abs-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.abs-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.abs-save-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.abs-settings-err {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n";
+		var styles_default = ".abs-sidebar-title {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  min-width: 0;\n  white-space: nowrap;\n}\n.abs-sidebar-title-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.abs-root {\n  --abs-bg: var(--dsw-alias-bg-base);\n  --abs-stage: color-mix(in srgb, var(--dsw-alias-bg-base) 94%, #000);\n  --abs-surface: var(--dsw-alias-bg-layer-1);\n  --abs-surface-hover: var(--dsw-alias-interactive-bg-hover);\n  --abs-surface-active: var(--dsw-alias-interactive-bg-active, var(--dsw-alias-bg-layer-2));\n  --abs-popover-bg: var(--dsw-alias-bg-layer-1);\n  --abs-border: var(--dsw-alias-border-l3);\n  --abs-border-strong: var(--dsw-alias-border-l2);\n  --abs-text: var(--dsw-alias-label-primary);\n  --abs-text-muted: var(--dsw-alias-label-secondary);\n  --abs-text-subtle: var(--dsw-alias-label-tertiary);\n  --abs-text-disabled: var(--dsw-alias-label-quaternary);\n  --abs-accent: var(--dsw-alias-state-business-primary);\n  --abs-live: var(--dsw-alias-state-success-primary);\n  --abs-warn: var(--dsw-alias-state-warn-primary);\n  --abs-error: var(--dsw-alias-state-error-primary);\n  --abs-shadow: var(--dsw-elevation-soft, 0 8px 24px rgba(0, 0, 0, 0.22));\n  --abs-radius: var(--dsw-radius-sm, 6px);\n  --abs-radius-frame: 8px;\n  --abs-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  background: var(--abs-bg);\n  color: var(--abs-text);\n  font: var(--dsw-font-xxs-12);\n}\n.abs-root[data-abs-theme=\"graphite\"] {\n  --abs-bg: #16181C;\n  --abs-stage: #111316;\n  --abs-surface: #1E2127;\n  --abs-surface-hover: #252931;\n  --abs-surface-active: #2A2F38;\n  --abs-popover-bg: #1E2127;\n  --abs-border: rgba(255, 255, 255, 0.07);\n  --abs-border-strong: rgba(255, 255, 255, 0.12);\n  --abs-text: #E4E6EB;\n  --abs-text-muted: #8E95A2;\n  --abs-text-subtle: #6B7280;\n  --abs-text-disabled: rgba(228, 230, 235, 0.28);\n  --abs-accent: #6E8BFF;\n  --abs-live: #4CAF7D;\n  --abs-warn: #D4A054;\n  --abs-error: #E06C75;\n  --abs-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);\n}\n.abs-root[data-abs-theme=\"paper\"] {\n  --abs-bg: #F8F8F6;\n  --abs-stage: #EFEFEC;\n  --abs-surface: #F1F1EE;\n  --abs-surface-hover: #E7E7E2;\n  --abs-surface-active: #DFDFDA;\n  --abs-popover-bg: #FAF9F7;\n  --abs-border: rgba(20, 22, 26, 0.08);\n  --abs-border-strong: rgba(20, 22, 26, 0.14);\n  --abs-text: #1C1E21;\n  --abs-text-muted: #636973;\n  --abs-text-subtle: #7A808B;\n  --abs-text-disabled: rgba(28, 30, 33, 0.30);\n  --abs-accent: #4B6BDB;\n  --abs-live: #2E8B57;\n  --abs-warn: #B87D29;\n  --abs-error: #C84B52;\n  --abs-shadow: 0 8px 24px rgba(20, 22, 26, 0.10);\n}\n.abs-header {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 38px;\n  padding: 0 8px;\n  border-bottom: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n  flex: none;\n}\n.abs-nav {\n  display: inline-flex;\n  align-items: center;\n  gap: 1px;\n  flex: none;\n}\n.abs-tool {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0.5px solid transparent;\n  border-radius: var(--abs-radius);\n  background: transparent !important;\n  box-shadow: none !important;\n  color: var(--abs-text-muted);\n  cursor: pointer;\n  transition: background 120ms ease, border-color 120ms ease;\n}\n.abs-canvas-icon {\n  display: block;\n  flex: none;\n  pointer-events: none;\n}\n.abs-tool:disabled .abs-canvas-icon,\n.abs-go-inline:disabled .abs-canvas-icon {\n  opacity: 0.35;\n  filter: grayscale(0.8);\n}\n.abs-tab-close .abs-canvas-icon {\n  opacity: 0.55;\n  filter: grayscale(0.6);\n  transition: opacity 120ms ease, filter 120ms ease;\n}\n.abs-tab-close:hover .abs-canvas-icon {\n  opacity: 1;\n  filter: none;\n}\n.abs-tool:hover:not(:disabled) {\n  background: var(--abs-surface-hover) !important;\n  border-color: var(--abs-border);\n  color: var(--abs-text);\n}\n.abs-tool:disabled {\n  background: transparent !important;\n  border-color: transparent;\n  color: var(--abs-text-disabled);\n  cursor: default;\n}\n.abs-tool:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-url-form {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: 26px;\n  padding: 0 4px 0 8px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-surface);\n}\n.abs-url-form:focus-within { border-color: var(--abs-accent); }\n.abs-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--abs-text-disabled);\n}\n.abs-dot-live { background: var(--abs-live); }\n.abs-dot-warn { background: var(--abs-warn); }\n.abs-dot-agent { background: var(--abs-accent); }\n.abs-dot-idle { background: var(--abs-text-disabled); }\n.abs-address {\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--abs-text);\n  font-family: var(--abs-mono);\n  font-size: 11.5px;\n  outline: none;\n}\n.abs-address::placeholder { color: var(--abs-text-subtle); }\n.abs-go-inline {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  padding: 0;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  cursor: pointer;\n}\n.abs-go-inline:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-go-inline:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-go-inline:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-viewport-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0.5px solid transparent;\n  border-radius: var(--abs-radius);\n  background: transparent;\n  color: var(--abs-text-muted);\n  cursor: pointer;\n  transition: background 120ms ease, border-color 120ms ease;\n}\n.abs-viewport-btn:hover { background: var(--abs-surface-hover); border-color: var(--abs-border); color: var(--abs-text); }\n.abs-viewport-btn[aria-expanded=\"true\"] {\n  background: var(--abs-surface);\n  border-color: var(--abs-accent);\n  color: var(--abs-text);\n}\n.abs-viewport-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-popover {\n  position: absolute;\n  top: calc(100% + 5px);\n  right: 8px;\n  z-index: 20;\n  width: 226px;\n  padding: 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--abs-border-strong);\n  background: var(--abs-popover-bg);\n  box-shadow: var(--abs-shadow);\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.abs-segmented {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 2px;\n  padding: 2px;\n  border-radius: 6px;\n  border: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n}\n.abs-seg-btn {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 2px;\n  min-height: 52px;\n  padding: 6px 4px;\n  border: 0.5px solid transparent;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font: inherit;\n  font-size: 10.5px;\n  cursor: pointer;\n  white-space: nowrap;\n  overflow: hidden;\n  transition: background 120ms ease, border-color 120ms ease;\n}\n.abs-seg-label {\n  font-size: 11px;\n  font-weight: 500;\n  line-height: 1.2;\n}\n.abs-seg-dims {\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 9.5px;\n  line-height: 1.1;\n  font-variant-numeric: tabular-nums;\n}\n.abs-seg-btn:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-seg-btn[aria-pressed=\"true\"] {\n  background: var(--abs-surface-active);\n  border-color: var(--abs-accent);\n  color: var(--abs-text);\n}\n.abs-seg-btn:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-seg-btn:disabled .abs-canvas-icon { opacity: 0.35; filter: grayscale(0.8); }\n.abs-seg-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-size-form {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n}\n.abs-size {\n  flex: none;\n  width: 56px;\n  height: 26px;\n  padding: 0 6px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-bg);\n  color: var(--abs-text);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  font-variant-numeric: tabular-nums;\n  text-align: center;\n  outline: none;\n}\n.abs-size:focus-visible { border-color: var(--abs-accent); }\n.abs-size:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-times { flex: none; color: var(--abs-text-subtle); font-size: 11px; }\n.abs-apply {\n  flex: 1;\n  min-width: 0;\n  height: 26px;\n  padding: 0 8px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-surface-hover);\n  color: var(--abs-text);\n  font: inherit;\n  font-size: 11px;\n  cursor: pointer;\n}\n.abs-apply:hover:not(:disabled) { background: var(--abs-surface-active); border-color: var(--abs-border-strong); }\n.abs-apply:disabled { color: var(--abs-text-disabled); background: transparent; cursor: default; }\n.abs-apply:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-popover-divider {\n  height: 0.5px;\n  background: var(--abs-border);\n}\n.abs-theme-row {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n.abs-theme-label {\n  color: var(--abs-text-subtle);\n  font-size: 10.5px;\n  letter-spacing: 0.02em;\n}\n.abs-viewport {\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 10px;\n  overflow: hidden;\n  background: var(--abs-stage);\n}\n.abs-canvas {\n  display: block;\n  max-width: 100%;\n  max-height: 100%;\n  width: auto;\n  height: auto;\n  background: #fff;\n  border-radius: var(--abs-radius-frame);\n  box-shadow: 0 0 0 0.5px var(--abs-border-strong), 0 2px 12px rgba(0, 0, 0, 0.14);\n  outline: none;\n  cursor: default;\n}\n.abs-canvas:focus-visible {\n  box-shadow: 0 0 0 1px var(--abs-accent), 0 2px 12px rgba(0, 0, 0, 0.14);\n}\n.abs-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  max-width: 280px;\n  padding: 16px;\n  text-align: center;\n  user-select: none;\n}\n.abs-empty-icon {\n  color: var(--abs-text-subtle);\n  margin-bottom: 4px;\n}\n.abs-empty-title {\n  color: var(--abs-text);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.3;\n}\n.abs-empty-sub {\n  color: var(--abs-text-muted);\n  font-size: 12px;\n  line-height: 1.4;\n}\n.abs-chips {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 6px;\n  margin-top: 8px;\n}\n.abs-chip {\n  height: 24px;\n  padding: 0 9px;\n  border: 0.5px solid var(--abs-border-strong);\n  border-radius: 999px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  cursor: pointer;\n}\n.abs-chip:hover:not(:disabled) {\n  background: var(--abs-surface-hover);\n  border-color: var(--abs-accent);\n  color: var(--abs-text);\n}\n.abs-chip:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; }\n.abs-notice {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 16px;\n  color: var(--abs-text-muted);\n  background: color-mix(in srgb, var(--abs-stage) 82%, transparent);\n  pointer-events: none;\n  text-align: center;\n}\n.abs-error {\n  flex: none;\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 6px 8px 6px 10px;\n  border-top: 0.5px solid var(--abs-border);\n  background: color-mix(in srgb, var(--abs-error) 10%, var(--abs-bg));\n  color: var(--abs-error);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n.abs-error-text { flex: 1; min-width: 0; }\n.abs-error-close {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  padding: 0;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-error);\n  cursor: pointer;\n}\n.abs-error-close:hover { background: color-mix(in srgb, var(--abs-error) 16%, transparent); }\n.abs-error-close:focus-visible { outline: 1px solid var(--abs-error); outline-offset: -1px; }\n.abs-status-bar {\n  flex: none;\n  height: 24px;\n  padding: 0 8px 0 10px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-top: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  user-select: none;\n}\n.abs-status-group {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.abs-status-actions {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex: none;\n}\n.abs-status-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 18px;\n  padding: 0 6px;\n  border: 0.5px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  line-height: 1;\n  cursor: pointer;\n}\n.abs-status-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); border-color: var(--abs-border); }\n.abs-status-btn[aria-pressed=\"true\"] { background: var(--abs-surface); color: var(--abs-text); border-color: var(--abs-border-strong); }\n.abs-status-btn-active { border-color: var(--abs-accent); color: var(--abs-accent); }\n.abs-status-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-console-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 14px;\n  height: 13px;\n  padding: 0 3px;\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--abs-error) 20%, transparent);\n  color: var(--abs-error);\n  font-size: 9.5px;\n  font-variant-numeric: tabular-nums;\n}\n.abs-console {\n  flex: none;\n  max-height: 148px;\n  display: flex;\n  flex-direction: column;\n  border-top: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n}\n.abs-console-head {\n  flex: none;\n  height: 24px;\n  padding: 0 8px 0 10px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-bottom: 0.5px solid var(--abs-border);\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 10px;\n}\n.abs-console-list {\n  flex: 1;\n  min-height: 40px;\n  overflow-y: auto;\n  padding: 4px 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  font-family: var(--abs-mono);\n  font-size: 10.5px;\n  line-height: 1.4;\n}\n.abs-console-empty {\n  padding: 8px 0;\n  color: var(--abs-text-subtle);\n  text-align: center;\n}\n.abs-console-row {\n  word-break: break-word;\n  white-space: pre-wrap;\n  color: var(--abs-text-muted);\n}\n.abs-console-row-error { color: var(--abs-error); }\n.abs-console-row-warning,\n.abs-console-row-warn { color: var(--abs-warn); }\n.abs-console-row-info { color: var(--abs-text); }\n.abs-tabs {\n  flex: none;\n  height: 30px;\n  padding: 0 6px;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  border-bottom: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n}\n.abs-tabs-scroll {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  gap: 3px;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n.abs-tabs-scroll::-webkit-scrollbar { display: none; }\n.abs-tab {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 176px;\n  height: 22px;\n  padding: 0 3px 0 6px;\n  border: 0.5px solid transparent;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: inherit;\n  font-size: 11.5px;\n  flex: none;\n}\n.abs-tab:hover { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-tab-active {\n  background: var(--abs-surface);\n  border-color: var(--abs-border-strong);\n  color: var(--abs-text);\n  font-weight: 500;\n}\n.abs-tab-foreign {\n  opacity: 0.78;\n  border-style: dashed;\n  border-color: var(--abs-border);\n}\n.abs-tab-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n  min-width: 0;\n  max-width: 146px;\n}\n.abs-tab-icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 13px;\n  height: 13px;\n  color: var(--abs-text-subtle);\n}\n.abs-tab-icon img {\n  display: block;\n  width: 12px;\n  height: 12px;\n  border-radius: 2px;\n  object-fit: contain;\n}\n.abs-tab-active .abs-tab-icon { color: var(--abs-accent); }\n.abs-tab-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.abs-tab-session-badge {\n  flex: none;\n  padding: 0 4px;\n  border-radius: 3px;\n  background: var(--abs-surface-hover);\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 9.5px;\n  line-height: 14px;\n}\n.abs-tab-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; border-radius: 2px; }\n.abs-tab-close,\n.abs-tab-new {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  padding: 0;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-subtle);\n  cursor: pointer;\n}\n.abs-tab-close { width: 16px; height: 16px; }\n.abs-tab-new { width: 22px; height: 22px; margin-left: 1px; }\n.abs-tab-close:hover,\n.abs-tab-new:hover { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-tab-close:focus-visible,\n.abs-tab-new:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-tab-scope {\n  flex: none;\n  height: 20px;\n  padding: 0 6px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: 999px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 10.5px;\n  line-height: 1;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.abs-tab-scope:hover { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-tab-scope-active {\n  background: var(--abs-surface);\n  border-color: var(--abs-accent);\n  color: var(--abs-text);\n}\n.abs-tab-scope:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.abs-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.abs-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.abs-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.abs-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.abs-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.abs-row-2col {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n}\n.abs-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.abs-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.abs-save-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.abs-settings-err {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n";
 		//#endregion
 		//#region src/client/locales.js
 		const NAMESPACE = "agentBrowserSidebar";
@@ -57,6 +57,10 @@ window.__ModuleLoader__.load({
 			"tabs.new": "New tab",
 			"tabs.close": "Close tab",
 			"tabs.untitled": "Untitled",
+			"tabs.scopeSession": "Session",
+			"tabs.scopeAll": "All",
+			"tabs.otherSession": "Other session",
+			"tabs.sharedHint": "Shared browser profile across all workspaces",
 			"viewport.label": "Browser viewport",
 			"viewport.hint": "Click the view to control the page. Press Esc to leave the view.",
 			"stream.lost": "The live stream disconnected. Press Reload to reconnect.",
@@ -121,6 +125,10 @@ window.__ModuleLoader__.load({
 			"tabs.new": "Tab mới",
 			"tabs.close": "Đóng tab",
 			"tabs.untitled": "Chưa đặt tên",
+			"tabs.scopeSession": "Session",
+			"tabs.scopeAll": "Tất cả",
+			"tabs.otherSession": "Session khác",
+			"tabs.sharedHint": "Dùng chung 1 profile trình duyệt cho tất cả workspace",
 			"viewport.label": "Khung xem trình duyệt",
 			"viewport.hint": "Click vào khung để điều khiển trang. Nhấn Esc để rời khỏi khung.",
 			"stream.lost": "Mất kết nối stream. Nhấn Tải lại để kết nối lại.",
@@ -276,6 +284,364 @@ window.__ModuleLoader__.load({
 			};
 		}
 		//#endregion
+		//#region src/client/canvas-icons.jsx
+		/**
+		* HiDPI `<canvas>` icon renderer for `@local/dsh-agent-browser-sidebar`.
+		* Renders crisp, colorful, Retina-scaled icons harmonious with both light and
+		* dark themes.
+		*/
+		function roundRect(ctx, x, y, w, h, r) {
+			const rad = Math.min(r, w / 2, h / 2);
+			ctx.beginPath();
+			ctx.moveTo(x + rad, y);
+			ctx.arcTo(x + w, y, x + w, y + h, rad);
+			ctx.arcTo(x + w, y + h, x, y + h, rad);
+			ctx.arcTo(x, y + h, x, y, rad);
+			ctx.arcTo(x, y, x + w, y, rad);
+			ctx.closePath();
+		}
+		function drawBack(ctx, s) {
+			const grad = ctx.createLinearGradient(0, 0, s, s);
+			grad.addColorStop(0, "#3B82F6");
+			grad.addColorStop(1, "#2563EB");
+			ctx.strokeStyle = grad;
+			ctx.lineWidth = s * .125;
+			ctx.lineCap = "round";
+			ctx.lineJoin = "round";
+			ctx.beginPath();
+			ctx.moveTo(s * .63, s * .22);
+			ctx.lineTo(s * .33, s * .5);
+			ctx.lineTo(s * .63, s * .78);
+			ctx.stroke();
+		}
+		function drawForward(ctx, s) {
+			const grad = ctx.createLinearGradient(0, 0, s, s);
+			grad.addColorStop(0, "#3B82F6");
+			grad.addColorStop(1, "#2563EB");
+			ctx.strokeStyle = grad;
+			ctx.lineWidth = s * .125;
+			ctx.lineCap = "round";
+			ctx.lineJoin = "round";
+			ctx.beginPath();
+			ctx.moveTo(s * .37, s * .22);
+			ctx.lineTo(s * .67, s * .5);
+			ctx.lineTo(s * .37, s * .78);
+			ctx.stroke();
+		}
+		function drawReload(ctx, s) {
+			const grad = ctx.createLinearGradient(0, 0, s, s);
+			grad.addColorStop(0, "#06B6D4");
+			grad.addColorStop(1, "#0D9488");
+			ctx.strokeStyle = grad;
+			ctx.lineWidth = s * .12;
+			ctx.lineCap = "round";
+			ctx.lineJoin = "round";
+			ctx.beginPath();
+			ctx.arc(s * .5, s * .5, s * .31, -Math.PI * .15, Math.PI * 1.55, false);
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.moveTo(s * .78, s * .17);
+			ctx.lineTo(s * .8, s * .39);
+			ctx.lineTo(s * .58, s * .36);
+			ctx.stroke();
+		}
+		function drawEnter(ctx, s) {
+			const grad = ctx.createLinearGradient(0, 0, s, s);
+			grad.addColorStop(0, "#10B981");
+			grad.addColorStop(1, "#059669");
+			ctx.strokeStyle = grad;
+			ctx.lineWidth = s * .125;
+			ctx.lineCap = "round";
+			ctx.lineJoin = "round";
+			ctx.beginPath();
+			ctx.moveTo(s * .78, s * .22);
+			ctx.lineTo(s * .78, s * .52);
+			ctx.quadraticCurveTo(s * .78, s * .66, s * .64, s * .66);
+			ctx.lineTo(s * .24, s * .66);
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.moveTo(s * .42, s * .48);
+			ctx.lineTo(s * .23, s * .66);
+			ctx.lineTo(s * .42, s * .84);
+			ctx.stroke();
+		}
+		function drawDesktop(ctx, s) {
+			const screenGrad = ctx.createLinearGradient(s * .1, s * .15, s * .9, s * .7);
+			screenGrad.addColorStop(0, "#6366F1");
+			screenGrad.addColorStop(1, "#0EA5E9");
+			roundRect(ctx, s * .1, s * .14, s * .8, s * .54, s * .1);
+			ctx.fillStyle = screenGrad;
+			ctx.fill();
+			ctx.strokeStyle = "#4F46E5";
+			ctx.lineWidth = s * .06;
+			ctx.stroke();
+			roundRect(ctx, s * .18, s * .22, s * .64, s * .18, s * .04);
+			ctx.fillStyle = "rgba(255,255,255,0.28)";
+			ctx.fill();
+			ctx.strokeStyle = "#6366F1";
+			ctx.lineWidth = s * .09;
+			ctx.lineCap = "round";
+			ctx.beginPath();
+			ctx.moveTo(s * .5, s * .7);
+			ctx.lineTo(s * .5, s * .85);
+			ctx.moveTo(s * .31, s * .86);
+			ctx.lineTo(s * .69, s * .86);
+			ctx.stroke();
+		}
+		function drawTablet(ctx, s) {
+			const screenGrad = ctx.createLinearGradient(s * .2, s * .1, s * .8, s * .9);
+			screenGrad.addColorStop(0, "#8B5CF6");
+			screenGrad.addColorStop(1, "#3B82F6");
+			roundRect(ctx, s * .19, s * .1, s * .62, s * .8, s * .1);
+			ctx.fillStyle = screenGrad;
+			ctx.fill();
+			ctx.strokeStyle = "#6D28D9";
+			ctx.lineWidth = s * .06;
+			ctx.stroke();
+			roundRect(ctx, s * .27, s * .19, s * .46, s * .54, s * .04);
+			ctx.fillStyle = "rgba(255,255,255,0.24)";
+			ctx.fill();
+			ctx.fillStyle = "#FFFFFF";
+			ctx.beginPath();
+			ctx.arc(s * .5, s * .81, s * .04, 0, Math.PI * 2);
+			ctx.fill();
+		}
+		function drawMobile(ctx, s) {
+			const screenGrad = ctx.createLinearGradient(s * .25, s * .08, s * .75, s * .92);
+			screenGrad.addColorStop(0, "#0EA5E9");
+			screenGrad.addColorStop(1, "#10B981");
+			roundRect(ctx, s * .27, s * .08, s * .46, s * .84, s * .1);
+			ctx.fillStyle = screenGrad;
+			ctx.fill();
+			ctx.strokeStyle = "#0284C7";
+			ctx.lineWidth = s * .06;
+			ctx.stroke();
+			roundRect(ctx, s * .34, s * .17, s * .32, s * .56, s * .04);
+			ctx.fillStyle = "rgba(255,255,255,0.24)";
+			ctx.fill();
+			ctx.fillStyle = "#FFFFFF";
+			ctx.beginPath();
+			ctx.arc(s * .5, s * .82, s * .038, 0, Math.PI * 2);
+			ctx.fill();
+		}
+		function drawGear(ctx, s) {
+			const cx = s * .5;
+			const cy = s * .5;
+			const outer = s * .42;
+			const inner = s * .3;
+			const teeth = 8;
+			const grad = ctx.createLinearGradient(0, 0, s, s);
+			grad.addColorStop(0, "#F59E0B");
+			grad.addColorStop(1, "#EA580C");
+			ctx.beginPath();
+			for (let i = 0; i < 16; i += 1) {
+				const angle = i * Math.PI / teeth;
+				const radius = i % 2 === 0 ? outer : inner;
+				const x = cx + Math.cos(angle) * radius;
+				const y = cy + Math.sin(angle) * radius;
+				if (i === 0) ctx.moveTo(x, y);
+				else ctx.lineTo(x, y);
+			}
+			ctx.closePath();
+			ctx.fillStyle = grad;
+			ctx.fill();
+			ctx.beginPath();
+			ctx.arc(cx, cy, s * .15, 0, Math.PI * 2);
+			ctx.fillStyle = "#FFF7ED";
+			ctx.fill();
+			ctx.strokeStyle = "#C2410C";
+			ctx.lineWidth = s * .04;
+			ctx.stroke();
+		}
+		function drawGlobe(ctx, s) {
+			const cx = s * .5;
+			const cy = s * .5;
+			const r = s * .4;
+			const grad = ctx.createRadialGradient(s * .35, s * .32, r * .1, cx, cy, r);
+			grad.addColorStop(0, "#38BDF8");
+			grad.addColorStop(.55, "#0EA5E9");
+			grad.addColorStop(1, "#2563EB");
+			ctx.beginPath();
+			ctx.arc(cx, cy, r, 0, Math.PI * 2);
+			ctx.fillStyle = grad;
+			ctx.fill();
+			ctx.strokeStyle = "rgba(255,255,255,0.85)";
+			ctx.lineWidth = Math.max(.9, s * .065);
+			ctx.beginPath();
+			ctx.ellipse(cx, cy, r * .48, r * .96, 0, 0, Math.PI * 2);
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.moveTo(cx - r * .94, cy);
+			ctx.lineTo(cx + r * .94, cy);
+			ctx.stroke();
+		}
+		function drawLocal(ctx, s) {
+			const cx = s * .5;
+			const cy = s * .5;
+			const r = s * .4;
+			const grad = ctx.createRadialGradient(s * .35, s * .32, r * .1, cx, cy, r);
+			grad.addColorStop(0, "#34D399");
+			grad.addColorStop(.55, "#10B981");
+			grad.addColorStop(1, "#0D9488");
+			ctx.beginPath();
+			ctx.arc(cx, cy, r, 0, Math.PI * 2);
+			ctx.fillStyle = grad;
+			ctx.fill();
+			ctx.strokeStyle = "rgba(255,255,255,0.88)";
+			ctx.lineWidth = Math.max(.9, s * .07);
+			ctx.beginPath();
+			ctx.arc(cx, cy, r * .45, 0, Math.PI * 2);
+			ctx.stroke();
+			ctx.fillStyle = "#FFFFFF";
+			ctx.beginPath();
+			ctx.arc(cx, cy, r * .16, 0, Math.PI * 2);
+			ctx.fill();
+		}
+		function drawPlus(ctx, s) {
+			const grad = ctx.createLinearGradient(0, 0, s, s);
+			grad.addColorStop(0, "#0EA5E9");
+			grad.addColorStop(1, "#0D9488");
+			ctx.strokeStyle = grad;
+			ctx.lineWidth = s * .14;
+			ctx.lineCap = "round";
+			ctx.beginPath();
+			ctx.moveTo(s * .5, s * .22);
+			ctx.lineTo(s * .5, s * .78);
+			ctx.moveTo(s * .22, s * .5);
+			ctx.lineTo(s * .78, s * .5);
+			ctx.stroke();
+		}
+		function drawClose(ctx, s) {
+			ctx.strokeStyle = "#E11D48";
+			ctx.lineWidth = s * .13;
+			ctx.lineCap = "round";
+			ctx.beginPath();
+			ctx.moveTo(s * .26, s * .26);
+			ctx.lineTo(s * .74, s * .74);
+			ctx.moveTo(s * .74, s * .26);
+			ctx.lineTo(s * .26, s * .74);
+			ctx.stroke();
+		}
+		function drawEmptyBrowser(ctx, s) {
+			const x = s * .08;
+			const y = s * .14;
+			const w = s * .84;
+			const h = s * .72;
+			const bodyGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+			bodyGrad.addColorStop(0, "#EFF6FF");
+			bodyGrad.addColorStop(1, "#ECFEFF");
+			roundRect(ctx, x, y, w, h, s * .12);
+			ctx.fillStyle = bodyGrad;
+			ctx.fill();
+			const borderGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+			borderGrad.addColorStop(0, "#3B82F6");
+			borderGrad.addColorStop(1, "#0D9488");
+			ctx.strokeStyle = borderGrad;
+			ctx.lineWidth = s * .045;
+			ctx.stroke();
+			ctx.save();
+			roundRect(ctx, x, y, w, h, s * .12);
+			ctx.clip();
+			ctx.fillStyle = "rgba(59, 130, 246, 0.14)";
+			ctx.fillRect(x, y, w, s * .19);
+			ctx.restore();
+			ctx.strokeStyle = "rgba(59, 130, 246, 0.28)";
+			ctx.lineWidth = Math.max(.8, s * .025);
+			ctx.beginPath();
+			ctx.moveTo(x, y + s * .19);
+			ctx.lineTo(x + w, y + s * .19);
+			ctx.stroke();
+			[
+				"#FF5F57",
+				"#FEBC2E",
+				"#28C840"
+			].forEach((color, i) => {
+				ctx.beginPath();
+				ctx.arc(x + s * (.11 + i * .095), y + s * .095, s * .032, 0, Math.PI * 2);
+				ctx.fillStyle = color;
+				ctx.fill();
+			});
+			const triGrad = ctx.createLinearGradient(s * .4, s * .42, s * .65, s * .72);
+			triGrad.addColorStop(0, "#0EA5E9");
+			triGrad.addColorStop(1, "#0D9488");
+			ctx.beginPath();
+			ctx.moveTo(s * .43, s * .45);
+			ctx.lineTo(s * .64, s * .58);
+			ctx.lineTo(s * .43, s * .71);
+			ctx.closePath();
+			ctx.fillStyle = triGrad;
+			ctx.fill();
+		}
+		function drawCustomSize(ctx, s) {
+			const grad = ctx.createLinearGradient(s * .1, s * .1, s * .9, s * .9);
+			grad.addColorStop(0, "#EC4899");
+			grad.addColorStop(1, "#8B5CF6");
+			roundRect(ctx, s * .12, s * .16, s * .76, s * .68, s * .1);
+			ctx.strokeStyle = grad;
+			ctx.lineWidth = s * .08;
+			ctx.stroke();
+			ctx.fillStyle = "rgba(139, 92, 246, 0.18)";
+			ctx.fill();
+			ctx.strokeStyle = grad;
+			ctx.lineWidth = s * .08;
+			ctx.lineCap = "round";
+			ctx.lineJoin = "round";
+			ctx.beginPath();
+			ctx.moveTo(s * .34, s * .66);
+			ctx.lineTo(s * .66, s * .34);
+			ctx.moveTo(s * .5, s * .34);
+			ctx.lineTo(s * .66, s * .34);
+			ctx.lineTo(s * .66, s * .5);
+			ctx.moveTo(s * .5, s * .66);
+			ctx.lineTo(s * .34, s * .66);
+			ctx.lineTo(s * .34, s * .5);
+			ctx.stroke();
+		}
+		const DRAWERS = {
+			back: drawBack,
+			forward: drawForward,
+			reload: drawReload,
+			enter: drawEnter,
+			desktop: drawDesktop,
+			tablet: drawTablet,
+			mobile: drawMobile,
+			custom: drawCustomSize,
+			gear: drawGear,
+			globe: drawGlobe,
+			local: drawLocal,
+			plus: drawPlus,
+			close: drawClose,
+			emptyBrowser: drawEmptyBrowser
+		};
+		function CanvasIcon({ name, size = 14, className = "" }) {
+			const ref = (0, react.useRef)(null);
+			(0, react.useEffect)(() => {
+				const canvas = ref.current;
+				if (!canvas) return;
+				const draw = DRAWERS[name];
+				if (!draw) return;
+				const dpr = Math.max(2, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 2);
+				canvas.width = Math.round(size * dpr);
+				canvas.height = Math.round(size * dpr);
+				const ctx = canvas.getContext("2d");
+				if (!ctx) return;
+				ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				ctx.clearRect(0, 0, size, size);
+				draw(ctx, size);
+			}, [name, size]);
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("canvas", {
+				ref,
+				width: size,
+				height: size,
+				className: className ? `abs-canvas-icon ${className}` : "abs-canvas-icon",
+				style: {
+					width: `${size}px`,
+					height: `${size}px`
+				},
+				"aria-hidden": "true"
+			});
+		}
+		//#endregion
 		//#region src/client/BrowserToolbar.jsx
 		/**
 		* Compact header toolbar for the Local web sidebar using DSH UI primitives.
@@ -298,122 +664,6 @@ window.__ModuleLoader__.load({
 				height: 844
 			}
 		];
-		function ArrowIcon({ direction }) {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "14",
-				height: "14",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.5",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: direction === "back" ? "M10 3.5 5.5 8 10 12.5" : "M6 3.5 10.5 8 6 12.5" })
-			});
-		}
-		function ReloadIcon() {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "14",
-				height: "14",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.5",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12.75 7.5A4.75 4.75 0 1 1 11.4 4.2M12.75 2.5v2.75H10" })
-			});
-		}
-		function EnterIcon() {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "13",
-				height: "13",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.5",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12.5 3.5v4.5a2 2 0 0 1-2 2H4M6.5 7.5 4 10l2.5 2.5" })
-			});
-		}
-		function DeviceIcon({ presetId }) {
-			if (presetId === "tablet") return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "13",
-				height: "13",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.4",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-					x: "3",
-					y: "1.75",
-					width: "10",
-					height: "12.5",
-					rx: "1.6"
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M7.25 12h1.5" })]
-			});
-			if (presetId === "mobile") return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "13",
-				height: "13",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.4",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-					x: "4.5",
-					y: "1.5",
-					width: "7",
-					height: "13",
-					rx: "1.6"
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M7.25 12.25h1.5" })]
-			});
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "13",
-				height: "13",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.4",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-					x: "1.75",
-					y: "2.5",
-					width: "12.5",
-					height: "8.5",
-					rx: "1.4"
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M5.5 13.5h5M8 11v2.5" })]
-			});
-		}
-		function GearIcon() {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "13",
-				height: "13",
-				viewBox: "0 0 24 24",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.8",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-					cx: "12",
-					cy: "12",
-					r: "3"
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" })]
-			});
-		}
 		function BrowserToolbar({ t, opened, busy, controlsDisabled, sizeDisabled, dotState, address, setAddress, addressRef, editingRef, onSubmit, onPerform, viewport, presetId, popoverOpen, setPopoverOpen, popoverRef, triggerRef, widthDraft, setWidthDraft, heightDraft, setHeightDraft, viewportEditingRef, onSizeBlur, onChoosePreset, onSubmitSize, canOpenSettings, onOpenSettings }) {
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 				className: "abs-header",
@@ -434,7 +684,10 @@ window.__ModuleLoader__.load({
 									onClick: () => {
 										onPerform("back");
 									},
-									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ArrowIcon, { direction: "back" })
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+										name: "back",
+										size: 14
+									})
 								})
 							}),
 							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
@@ -450,7 +703,10 @@ window.__ModuleLoader__.load({
 									onClick: () => {
 										onPerform("forward");
 									},
-									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ArrowIcon, { direction: "forward" })
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+										name: "forward",
+										size: 14
+									})
 								})
 							}),
 							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
@@ -466,7 +722,10 @@ window.__ModuleLoader__.load({
 									onClick: () => {
 										onPerform("reload");
 									},
-									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ReloadIcon, {})
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+										name: "reload",
+										size: 14
+									})
 								})
 							})
 						]
@@ -505,22 +764,33 @@ window.__ModuleLoader__.load({
 								title: t("go"),
 								"aria-label": t("go"),
 								disabled: busy || !address.trim(),
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(EnterIcon, {})
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+									name: "enter",
+									size: 13
+								})
 							})
 						]
 					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
-						ref: triggerRef,
-						type: "button",
-						className: "abs-viewport-btn",
-						title: t("size.preset"),
-						"aria-label": `${t("size.preset")}: ${viewport.width}×${viewport.height}`,
-						"aria-haspopup": "dialog",
-						"aria-expanded": popoverOpen,
-						onClick: () => {
-							setPopoverOpen((prev) => !prev);
-						},
-						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(DeviceIcon, { presetId }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: `${viewport.width}×${viewport.height}` })]
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
+						label: `${t("size.preset")}: ${viewport.width}×${viewport.height}`,
+						side: "bottom",
+						portal: true,
+						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							ref: triggerRef,
+							type: "button",
+							className: "abs-viewport-btn",
+							title: `${t("size.preset")}: ${viewport.width}×${viewport.height}`,
+							"aria-label": `${t("size.preset")}: ${viewport.width}×${viewport.height}`,
+							"aria-haspopup": "dialog",
+							"aria-expanded": popoverOpen,
+							onClick: () => {
+								setPopoverOpen((prev) => !prev);
+							},
+							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+								name: presetId === "tablet" ? "tablet" : presetId === "mobile" ? "mobile" : presetId === "custom" ? "custom" : "desktop",
+								size: 15
+							})
+						})
 					}),
 					canOpenSettings && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
 						label: t("settings.open"),
@@ -532,7 +802,10 @@ window.__ModuleLoader__.load({
 							className: "abs-tool",
 							"aria-label": t("settings.open"),
 							onClick: onOpenSettings,
-							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(GearIcon, {})
+							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+								name: "gear",
+								size: 14
+							})
 						})
 					}),
 					popoverOpen && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
@@ -544,15 +817,30 @@ window.__ModuleLoader__.load({
 							className: "abs-segmented",
 							role: "group",
 							"aria-label": t("size.preset"),
-							children: VIEWPORT_PRESETS.map((item) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							children: VIEWPORT_PRESETS.map((item) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
 								type: "button",
 								className: "abs-seg-btn",
+								title: `${t(`size.${item.id}`)} (${item.width}×${item.height})`,
+								"aria-label": `${t(`size.${item.id}`)} (${item.width}×${item.height})`,
 								"aria-pressed": presetId === item.id,
 								disabled: sizeDisabled,
 								onClick: () => {
 									onChoosePreset(item);
 								},
-								children: t(`size.${item.id}`)
+								children: [
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+										name: item.id,
+										size: 16
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: "abs-seg-label",
+										children: t(`size.${item.id}`)
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: "abs-seg-dims",
+										children: `${item.width}×${item.height}`
+									})
+								]
 							}, item.id))
 						}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("form", {
 							className: "abs-size-form",
@@ -639,62 +927,56 @@ window.__ModuleLoader__.load({
 			"localhost:5173",
 			"localhost:8080"
 		];
-		function EmptyBrowserIcon() {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "34",
-				height: "34",
-				viewBox: "0 0 36 36",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.25",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: [
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-						x: "4",
-						y: "6",
-						width: "28",
-						height: "24",
-						rx: "4"
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M4 12.5h28" }),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-						cx: "8.5",
-						cy: "9.25",
-						r: "0.8",
-						fill: "currentColor",
-						stroke: "none"
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-						cx: "11.75",
-						cy: "9.25",
-						r: "0.8",
-						fill: "currentColor",
-						stroke: "none"
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-						cx: "15",
-						cy: "9.25",
-						r: "0.8",
-						fill: "currentColor",
-						stroke: "none"
-					})
-				]
+		function isLocalUrl(rawUrl) {
+			if (typeof rawUrl !== "string" || !rawUrl) return false;
+			try {
+				const host = new URL(rawUrl).hostname.toLowerCase();
+				return host === "localhost" || host === "127.0.0.1" || host === "::1";
+			} catch {
+				return false;
+			}
+		}
+		function faviconUrlOf(rawUrl) {
+			if (typeof rawUrl !== "string" || !rawUrl) return "";
+			try {
+				const parsed = new URL(rawUrl);
+				if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+				if (isLocalUrl(rawUrl)) return "";
+				return `${parsed.origin}/favicon.ico`;
+			} catch {
+				return "";
+			}
+		}
+		function TabIcon({ url }) {
+			const [failed, setFailed] = (0, react.useState)(false);
+			const src = faviconUrlOf(url);
+			(0, react.useEffect)(() => {
+				setFailed(false);
+			}, [src]);
+			if (!src || failed) return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: "abs-tab-icon",
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+					name: isLocalUrl(url) ? "local" : "globe",
+					size: 13
+				})
+			});
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				className: "abs-tab-icon",
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("img", {
+					src,
+					alt: "",
+					width: "13",
+					height: "13",
+					loading: "lazy",
+					referrerPolicy: "no-referrer",
+					onError: () => setFailed(true)
+				})
 			});
 		}
-		function CloseIcon() {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "12",
-				height: "12",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.5",
-				strokeLinecap: "round",
-				"aria-hidden": "true",
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M4 4l8 8M12 4l-8 8" })
-			});
+		function shortSessionLabel(sid) {
+			if (typeof sid !== "string" || !sid) return "";
+			const cleaned = sid.replace(/^session[-_]/i, "");
+			return cleaned.length > 8 ? cleaned.slice(-6) : cleaned;
 		}
 		function readInitialUrl(tab) {
 			const url = tab?.params?.url;
@@ -767,6 +1049,7 @@ window.__ModuleLoader__.load({
 			const [consoleOpen, setConsoleOpen] = (0, react.useState)(false);
 			const [consoleLogs, setConsoleLogs] = (0, react.useState)([]);
 			const [tabs, setTabs] = (0, react.useState)([]);
+			const [showAllTabs, setShowAllTabs] = (0, react.useState)(false);
 			const wsRef = (0, react.useRef)(void 0);
 			const maxFpsRef = (0, react.useRef)(12);
 			const consoleIdRef = (0, react.useRef)(0);
@@ -786,6 +1069,20 @@ window.__ModuleLoader__.load({
 			(0, react.useEffect)(() => {
 				maxFpsRef.current = streamMaxFps;
 			}, [streamMaxFps]);
+			const refreshTabs = (0, react.useCallback)(async () => {
+				try {
+					const payload = await requestJson(API$1, {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({
+							sessionId,
+							tabId,
+							action: "tab_list"
+						})
+					});
+					if (Array.isArray(payload?.tabs)) setTabs(payload.tabs);
+				} catch {}
+			}, [sessionId, tabId]);
 			const send = (0, react.useCallback)((message) => {
 				const ws = wsRef.current;
 				if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
@@ -877,9 +1174,20 @@ window.__ModuleLoader__.load({
 					if (message.type === "status") setLive(message.connected !== false);
 					else if (message.type === "tabs") {
 						const list = Array.isArray(message.tabs) ? message.tabs.filter((item) => item && typeof item.tabId === "string" && (!item.type || item.type === "page")) : [];
-						setTabs(list);
+						setTabs((prev) => {
+							const prevById = new Map(prev.map((p) => [p.tabId, p]));
+							return list.map((item) => {
+								const known = prevById.get(item.tabId);
+								return {
+									...item,
+									sessionId: item.sessionId ?? known?.sessionId ?? null,
+									isCurrentSession: item.isCurrentSession ?? known?.isCurrentSession ?? false
+								};
+							});
+						});
 						const active = list.find((item) => item.active);
 						if (active && typeof active.url === "string" && !editingRef.current) setAddress(active.url);
+						refreshTabs();
 					} else if (message.type === "url") {
 						if (typeof message.url === "string" && !editingRef.current) setAddress(message.url);
 					} else if (message.type === "console") {
@@ -950,7 +1258,8 @@ window.__ModuleLoader__.load({
 				sessionId,
 				tabId,
 				t,
-				syncViewport
+				syncViewport,
+				refreshTabs
 			]);
 			const perform = (0, react.useCallback)(async (action, value) => {
 				setError(void 0);
@@ -975,6 +1284,7 @@ window.__ModuleLoader__.load({
 					openedRef.current = true;
 					setOpened(true);
 					if (action === "open" && typeof payload?.url === "string") setAddress(payload.url);
+					if (Array.isArray(payload?.tabs)) setTabs(payload.tabs);
 					if (action === "viewport" && payload) {
 						const next = {
 							width: payload.width,
@@ -1006,10 +1316,22 @@ window.__ModuleLoader__.load({
 					try {
 						const status = await requestJson(apiUrl(sessionId, tabId));
 						if (cancelled) return;
+						if (Array.isArray(status?.tabs)) setTabs(status.tabs);
 						if (status?.opened) {
 							openedRef.current = true;
 							setOpened(true);
-							connect();
+							await requestJson(API$1, {
+								method: "POST",
+								headers: { "content-type": "application/json" },
+								body: JSON.stringify({
+									sessionId,
+									tabId,
+									action: "activate"
+								})
+							}).then((activated) => {
+								if (!cancelled && Array.isArray(activated?.tabs)) setTabs(activated.tabs);
+							}).catch(() => {});
+							if (!cancelled) connect();
 						} else if (initialUrl) await perform("open", initialUrl);
 					} catch (failure) {
 						if (!cancelled) setError(errorText(failure) || t("error.generic"));
@@ -1096,7 +1418,7 @@ window.__ModuleLoader__.load({
 				setError(void 0);
 				if (control.mode === "agent") setControlMode("user");
 				try {
-					await requestJson(API$1, {
+					const payload = await requestJson(API$1, {
 						method: "POST",
 						headers: { "content-type": "application/json" },
 						body: JSON.stringify({
@@ -1106,6 +1428,22 @@ window.__ModuleLoader__.load({
 							...extra
 						})
 					});
+					if (Array.isArray(payload?.tabs)) {
+						setTabs(payload.tabs);
+						const hasOwnTabs = payload.tabs.some((item) => item.isCurrentSession);
+						if (action === "tab_new") {
+							openedRef.current = true;
+							setOpened(true);
+							connect();
+						} else if (action === "tab_close" && !hasOwnTabs) {
+							openedRef.current = false;
+							setOpened(false);
+							setHasFrame(false);
+							closeSocket();
+						}
+						const active = payload.tabs.find((item) => item.active);
+						if (active && typeof active.url === "string" && !editingRef.current) setAddress(active.url === "about:blank" ? "" : active.url);
+					}
 				} catch (failure) {
 					setError(errorText(failure));
 				}
@@ -1113,7 +1451,9 @@ window.__ModuleLoader__.load({
 				sessionId,
 				tabId,
 				control.mode,
-				setControlMode
+				setControlMode,
+				connect,
+				closeSocket
 			]);
 			(0, react.useEffect)(() => {
 				const canvas = canvasRef.current;
@@ -1133,6 +1473,10 @@ window.__ModuleLoader__.load({
 			const errorCount = consoleLogs.filter((entry) => entry.level === "error").length;
 			const dotState = control.mode === "agent" ? "agent" : control.mode === "user" ? "warn" : live && hasFrame ? "live" : busy || opened ? "warn" : "idle";
 			const statusLeft = control.mode === "agent" ? `${t("control.agent")}${control.action ? `: ${control.action}` : ""}` : control.mode === "user" ? t("control.manual") : live && hasFrame ? t("status.live") : busy ? t("opening") : opened ? t("connecting") : t("status.idle");
+			const sessionTabs = tabs.filter((item) => item.isCurrentSession);
+			const otherTabCount = tabs.length - sessionTabs.length;
+			const visibleTabs = showAllTabs || sessionTabs.length === 0 ? tabs : sessionTabs;
+			const showTabBar = opened || tabs.length > 0;
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 				className: "abs-root",
 				"data-abs-theme": theme === "auto" ? void 0 : theme,
@@ -1189,41 +1533,77 @@ window.__ModuleLoader__.load({
 						canOpenSettings: Boolean(canOpenSettings?.()),
 						onOpenSettings
 					}),
-					tabs.length >= 2 && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+					showTabBar && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 						className: "abs-tabs",
 						role: "tablist",
 						"aria-label": t("tabs.list"),
-						children: [tabs.map((item) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-							className: `abs-tab${item.active ? " abs-tab-active" : ""}`,
-							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-								type: "button",
-								role: "tab",
-								"aria-selected": Boolean(item.active),
-								className: "abs-tab-btn",
-								title: item.url || item.title || item.tabId,
-								onClick: () => {
-									performTabAction("tab_switch", { targetTabId: item.tabId });
-								},
-								children: tabLabel(item, t("tabs.untitled"))
+						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: "abs-tabs-scroll",
+							children: [visibleTabs.map((item) => {
+								const label = tabLabel(item, t("tabs.untitled"));
+								const foreign = item.sessionId && !item.isCurrentSession;
+								const tip = [
+									item.title,
+									item.url,
+									foreign ? `${t("tabs.otherSession")}: ${shortSessionLabel(item.sessionId)}` : ""
+								].filter(Boolean).join(" — ") || item.tabId;
+								return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: `abs-tab${item.active ? " abs-tab-active" : ""}${foreign ? " abs-tab-foreign" : ""}`,
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
+										type: "button",
+										role: "tab",
+										"aria-selected": Boolean(item.active),
+										className: "abs-tab-btn",
+										title: tip,
+										onClick: () => {
+											performTabAction("tab_switch", { targetTabId: item.tabId });
+										},
+										children: [
+											/* @__PURE__ */ (0, react_jsx_runtime.jsx)(TabIcon, { url: item.url }),
+											/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+												className: "abs-tab-text",
+												children: label
+											}),
+											foreign && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+												className: "abs-tab-session-badge",
+												children: shortSessionLabel(item.sessionId)
+											})
+										]
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+										type: "button",
+										className: "abs-tab-close",
+										title: t("tabs.close"),
+										"aria-label": `${t("tabs.close")}: ${label}`,
+										onClick: () => {
+											performTabAction("tab_close", { targetTabId: item.tabId });
+										},
+										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+											name: "close",
+											size: 11
+										})
+									})]
+								}, item.tabId);
 							}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 								type: "button",
-								className: "abs-tab-close",
-								title: t("tabs.close"),
-								"aria-label": `${t("tabs.close")}: ${tabLabel(item, item.tabId)}`,
+								className: "abs-tab-new",
+								title: t("tabs.new"),
+								"aria-label": t("tabs.new"),
 								onClick: () => {
-									performTabAction("tab_close", { targetTabId: item.tabId });
+									performTabAction("tab_new");
 								},
-								children: "×"
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+									name: "plus",
+									size: 13
+								})
 							})]
-						}, item.tabId)), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+						}), otherTabCount > 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 							type: "button",
-							className: "abs-tab-new",
-							title: t("tabs.new"),
-							"aria-label": t("tabs.new"),
+							className: `abs-tab-scope${showAllTabs ? " abs-tab-scope-active" : ""}`,
+							title: t("tabs.sharedHint"),
 							onClick: () => {
-								performTabAction("tab_new");
+								setShowAllTabs((prev) => !prev);
 							},
-							children: "+"
+							children: showAllTabs ? `${t("tabs.scopeAll")} (${tabs.length})` : `${t("tabs.scopeSession")} (${sessionTabs.length}/${tabs.length})`
 						})]
 					}),
 					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
@@ -1232,7 +1612,13 @@ window.__ModuleLoader__.load({
 							!opened && !busy && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 								className: "abs-empty",
 								children: [
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)(EmptyBrowserIcon, {}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+										className: "abs-empty-icon",
+										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+											name: "emptyBrowser",
+											size: 44
+										})
+									}),
 									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
 										className: "abs-empty-title",
 										children: t("empty.title")
@@ -1327,7 +1713,10 @@ window.__ModuleLoader__.load({
 							onClick: () => {
 								setError(void 0);
 							},
-							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CloseIcon, {})
+							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+								name: "close",
+								size: 11
+							})
 						})]
 					}),
 					consoleOpen && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
@@ -1776,26 +2165,9 @@ window.__ModuleLoader__.load({
 		}
 		function GuideIcon(props) {
 			const size = typeof props?.size === "number" ? props.size : 16;
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: size,
-				height: size,
-				viewBox: "0 0 24 24",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "1.6",
-				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				"aria-hidden": "true",
-				children: [
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-						cx: "12",
-						cy: "12",
-						r: "9"
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M3 12h18" }),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12 3a14 14 0 0 1 0 18" }),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12 3a14 14 0 0 0 0 18" })
-				]
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+				name: "globe",
+				size
 			});
 		}
 		function apply(ctx) {
@@ -1845,6 +2217,21 @@ window.__ModuleLoader__.load({
 				key: PACKAGE_ID,
 				locale: NAMESPACE
 			}, Pane)), "agent-browser-sidebar: body");
+			const TabTitle = ({ t: translate }) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+				className: "abs-sidebar-title",
+				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(CanvasIcon, {
+					name: "emptyBrowser",
+					size: 14
+				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+					className: "abs-sidebar-title-text",
+					children: (translate || t)("type.label")
+				})]
+			});
+			ctx.effect(() => ctx.slots.inject("sidebar.right.pane.tab.title", () => ctx.slots.register({
+				name: "sidebar.right.pane.tab.title",
+				key: PACKAGE_ID,
+				locale: NAMESPACE
+			}, TabTitle)), "agent-browser-sidebar: title");
 			const registerIntoRegistry = (registry) => registry.register({
 				id: "browser",
 				label: () => t("panel.label"),

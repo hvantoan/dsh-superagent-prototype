@@ -3,70 +3,13 @@
  * Keeps quick Viewport switching inline; the gear button jumps to `vt-agents -> Settings -> Local Browser`.
  */
 import { Button, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { CanvasIcon } from './canvas-icons.jsx'
 
 export const VIEWPORT_PRESETS = [
   { id: 'desktop', width: 1280, height: 800 },
   { id: 'tablet', width: 768, height: 1024 },
   { id: 'mobile', width: 390, height: 844 },
 ]
-
-function ArrowIcon({ direction }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={direction === 'back' ? 'M10 3.5 5.5 8 10 12.5' : 'M6 3.5 10.5 8 6 12.5'} />
-    </svg>
-  )
-}
-
-function ReloadIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12.75 7.5A4.75 4.75 0 1 1 11.4 4.2M12.75 2.5v2.75H10" />
-    </svg>
-  )
-}
-
-function EnterIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12.5 3.5v4.5a2 2 0 0 1-2 2H4M6.5 7.5 4 10l2.5 2.5" />
-    </svg>
-  )
-}
-
-function DeviceIcon({ presetId }) {
-  if (presetId === 'tablet') {
-    return (
-      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3" y="1.75" width="10" height="12.5" rx="1.6" />
-        <path d="M7.25 12h1.5" />
-      </svg>
-    )
-  }
-  if (presetId === 'mobile') {
-    return (
-      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="4.5" y="1.5" width="7" height="13" rx="1.6" />
-        <path d="M7.25 12.25h1.5" />
-      </svg>
-    )
-  }
-  return (
-    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.4" />
-      <path d="M5.5 13.5h5M8 11v2.5" />
-    </svg>
-  )
-}
-
-function GearIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  )
-}
 
 export function BrowserToolbar({
   t,
@@ -103,17 +46,17 @@ export function BrowserToolbar({
       <div className="abs-nav">
         <Tooltip label={t('back')} side="bottom" portal>
           <Button variant="toolbar" size="sm" className="abs-tool" aria-label={t('back')} disabled={controlsDisabled} onClick={() => { void onPerform('back') }}>
-            <ArrowIcon direction="back" />
+            <CanvasIcon name="back" size={14} />
           </Button>
         </Tooltip>
         <Tooltip label={t('forward')} side="bottom" portal>
           <Button variant="toolbar" size="sm" className="abs-tool" aria-label={t('forward')} disabled={controlsDisabled} onClick={() => { void onPerform('forward') }}>
-            <ArrowIcon direction="forward" />
+            <CanvasIcon name="forward" size={14} />
           </Button>
         </Tooltip>
         <Tooltip label={t('reload')} side="bottom" portal>
           <Button variant="toolbar" size="sm" className="abs-tool" aria-label={t('reload')} disabled={!opened || busy} onClick={() => { void onPerform('reload') }}>
-            <ReloadIcon />
+            <CanvasIcon name="reload" size={14} />
           </Button>
         </Tooltip>
       </div>
@@ -139,26 +82,27 @@ export function BrowserToolbar({
           aria-label={t('go')}
           disabled={busy || !address.trim()}
         >
-          <EnterIcon />
+          <CanvasIcon name="enter" size={13} />
         </button>
       </form>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="abs-viewport-btn"
-        title={t('size.preset')}
-        aria-label={`${t('size.preset')}: ${viewport.width}×${viewport.height}`}
-        aria-haspopup="dialog"
-        aria-expanded={popoverOpen}
-        onClick={() => { setPopoverOpen((prev) => !prev) }}
-      >
-        <DeviceIcon presetId={presetId} />
-        <span>{`${viewport.width}×${viewport.height}`}</span>
-      </button>
+      <Tooltip label={`${t('size.preset')}: ${viewport.width}×${viewport.height}`} side="bottom" portal>
+        <button
+          ref={triggerRef}
+          type="button"
+          className="abs-viewport-btn"
+          title={`${t('size.preset')}: ${viewport.width}×${viewport.height}`}
+          aria-label={`${t('size.preset')}: ${viewport.width}×${viewport.height}`}
+          aria-haspopup="dialog"
+          aria-expanded={popoverOpen}
+          onClick={() => { setPopoverOpen((prev) => !prev) }}
+        >
+          <CanvasIcon name={presetId === 'tablet' ? 'tablet' : (presetId === 'mobile' ? 'mobile' : (presetId === 'custom' ? 'custom' : 'desktop'))} size={15} />
+        </button>
+      </Tooltip>
       {canOpenSettings && (
         <Tooltip label={t('settings.open')} side="bottom" portal>
           <Button variant="toolbar" size="sm" className="abs-tool" aria-label={t('settings.open')} onClick={onOpenSettings}>
-            <GearIcon />
+            <CanvasIcon name="gear" size={14} />
           </Button>
         </Tooltip>
       )}
@@ -170,11 +114,15 @@ export function BrowserToolbar({
                 key={item.id}
                 type="button"
                 className="abs-seg-btn"
+                title={`${t(`size.${item.id}`)} (${item.width}×${item.height})`}
+                aria-label={`${t(`size.${item.id}`)} (${item.width}×${item.height})`}
                 aria-pressed={presetId === item.id}
                 disabled={sizeDisabled}
                 onClick={() => { onChoosePreset(item) }}
               >
-                {t(`size.${item.id}`)}
+                <CanvasIcon name={item.id} size={16} />
+                <span className="abs-seg-label">{t(`size.${item.id}`)}</span>
+                <span className="abs-seg-dims">{`${item.width}×${item.height}`}</span>
               </button>
             ))}
           </div>

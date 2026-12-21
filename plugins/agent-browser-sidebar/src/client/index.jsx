@@ -7,6 +7,7 @@ import cssText from './styles.css?raw'
 import { EN, NAMESPACE, VI } from './locales.js'
 import { BrowserPane } from './BrowserPane.jsx'
 import { BrowserSettings } from './BrowserSettings.jsx'
+import { CanvasIcon } from './canvas-icons.jsx'
 
 const PACKAGE_ID = '@local/dsh-agent-browser-sidebar'
 const KIND = 'agent-browser'
@@ -36,14 +37,7 @@ function getRegistry(ctx) {
 
 function GuideIcon(props) {
   const size = typeof props?.size === 'number' ? props.size : 16
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18" />
-      <path d="M12 3a14 14 0 0 1 0 18" />
-      <path d="M12 3a14 14 0 0 0 0 18" />
-    </svg>
-  )
+  return <CanvasIcon name="globe" size={size} />
 }
 
 export function apply(ctx) {
@@ -91,6 +85,19 @@ export function apply(ctx) {
     key: PACKAGE_ID,
     locale: NAMESPACE,
   }, Pane)), 'agent-browser-sidebar: body')
+
+  const TabTitle = ({ t: translate }) => (
+    <span className="abs-sidebar-title">
+      <CanvasIcon name="emptyBrowser" size={14} />
+      <span className="abs-sidebar-title-text">{(translate || t)('type.label')}</span>
+    </span>
+  )
+
+  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
+    name: 'sidebar.right.pane.tab.title',
+    key: PACKAGE_ID,
+    locale: NAMESPACE,
+  }, TabTitle)), 'agent-browser-sidebar: title')
 
   const registerIntoRegistry = (registry) => registry.register({
     id: 'browser',
