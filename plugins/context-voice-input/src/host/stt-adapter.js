@@ -160,6 +160,7 @@ async function readSafeErrorMessage(response) {
     try {
       const parsed = JSON.parse(sliced)
       if (typeof parsed?.error?.message === 'string') message = parsed.error.message.slice(0, 240)
+      else if (typeof parsed?.error === 'string') message = parsed.error.slice(0, 240)
       else if (typeof parsed?.message === 'string') message = parsed.message.slice(0, 240)
     } catch {
       // Plain text error body.
