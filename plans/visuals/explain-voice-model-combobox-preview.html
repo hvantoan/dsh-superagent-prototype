@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview: Voice Settings ModelCombobox (Proposed Outcome)</title>
+<style>
+  :root {
+    --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.18);
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115;
+    --bg-card: #161a22;
+    --bg-elev: #1d222c;
+    --bg-input: #11141b;
+    --border: #2a3140;
+    --border-strong: #3c465b;
+    --text: #e6ebf5;
+    --text-muted: #9aa6be;
+    --text-soft: #75829c;
+    --accent: #5b8cff;
+    --accent-soft: rgba(91, 140, 255, 0.16);
+    --accent-text: #a6c3ff;
+    --ok: #38c172;
+    --ok-soft: rgba(56, 193, 114, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.14);
+    --code-bg: #0c0e13;
+  }
+  [data-theme="light"] {
+    --bg: #f5f7fb;
+    --bg-card: #ffffff;
+    --bg-elev: #f0f3f9;
+    --bg-input: #ffffff;
+    --border: #d8e0ec;
+    --border-strong: #b6c2d6;
+    --text: #161c26;
+    --text-muted: #4b576d;
+    --text-soft: #6e7b93;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --accent-text: #1d4ed8;
+    --ok: #15803d;
+    --ok-soft: rgba(21, 128, 61, 0.1);
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.1);
+    --danger: #b91c1c;
+    --danger-soft: rgba(185, 28, 28, 0.1);
+    --code-bg: #eef2f8;
+    --shadow-pop: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-main { max-width: 740px; }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text-muted);
+  }
+  .badge-accent {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    color: var(--accent-text);
+  }
+  .badge-warn {
+    background: var(--warn-soft);
+    border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+    color: var(--warn);
+  }
+  .badge-ok {
+    background: var(--ok-soft);
+    border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+    color: var(--ok);
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  p { margin: 0; color: var(--text-muted); font-size: 14px; }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+  .btn {
+    appearance: none;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:hover { background: color-mix(in srgb, var(--bg-elev) 82%, var(--text) 8%); }
+  .btn:focus-visible, input:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { filter: brightness(1.08); background: var(--accent); }
+  .btn-warn {
+    background: var(--warn-soft);
+    border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+    color: var(--warn);
+  }
+  .mockup-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .seg button {
+    appearance: none;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 5px 11px;
+    border-radius: 5px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--bg-elev);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .sim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .toggle-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    margin-bottom: 18px;
+  }
+  .status-ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); color: var(--ok); }
+  .status-warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 38%, transparent); color: var(--warn); }
+  .status-loading { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--accent-text); }
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .field-meta {
+    font-size: 11.5px;
+    color: var(--text-soft);
+    font-family: var(--font-mono);
+  }
+  .combo-wrap {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .combo-box {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+  }
+  .combo-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .combo-input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    padding: 9px 36px 9px 11px;
+    outline: none;
+  }
+  .combo-chevron {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    bottom: 2px;
+    width: 30px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .combo-chevron:hover { background: var(--bg-elev); color: var(--text); }
+  .combo-chevron svg { transition: transform 120ms ease; }
+  .combo-box[data-open="true"] .combo-chevron svg { transform: rotate(180deg); }
+  .combo-pop {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-pop);
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 6px;
+    display: none;
+  }
+  .combo-pop.open { display: block; }
+  .group-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+    padding: 8px 8px 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    padding: 7px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .opt:hover, .opt[data-active="true"] { background: var(--accent-soft); color: var(--accent-text); }
+  .opt[aria-selected="true"] { font-weight: 600; }
+  .opt-tags { display: inline-flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .pill-mini {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--bg-elev);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .pill-audio {
+    background: var(--ok-soft);
+    color: var(--ok);
+    border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  }
+  .pill-dsh {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .pop-note {
+    padding: 7px 9px;
+    font-size: 11.5px;
+    color: var(--text-soft);
+    border-top: 1px dashed var(--border);
+    margin-top: 4px;
+  }
+  .custom-hint {
+    font-size: 11.5px;
+    color: var(--accent-text);
+  }
+  .field-hint {
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+  .json-box {
+    margin-top: 18px;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+  .cmp-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+  }
+  .cmp-card ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    color: var(--text-muted);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .diagram-wrap {
+    overflow-x: auto;
+    padding: 10px 0 4px;
+  }
+  .diagram-svg {
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+    display: block;
+  }
+  .notes-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--bg-elev);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .mono-title { font-family: var(--font-mono); font-size: 12px; color: var(--text-soft); margin-bottom: 6px; }
+  .spin {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .spin, .combo-chevron svg { animation: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div class="hero-main">
+      <div class="badges">
+        <span class="badge badge-warn">Proposed Outcome Preview (Giả định — chưa triển khai)</span>
+        <span class="badge badge-accent">Interactive Mockup</span>
+        <span class="badge">100% Offline</span>
+      </div>
+      <h1>Voice Settings: ModelCombobox chọn từ Provider API + nhập tay</h1>
+      <p>Bản xem trước tương tác cho 3 trường chọn model trong <code>vt-agents → Settings → Voice Input</code>: vừa xổ toàn bộ danh sách theo nhóm từ API của provider, vừa gõ lọc hoặc nhập tên model tùy ý.</p>
+    </div>
+    <button type="button" class="btn" id="themeToggle" aria-label="Chuyển giao diện Sáng / Tối">☀️ Chuyển Light / Dark</button>
+  </header>
+
+  <section class="card" aria-labelledby="demo-title">
+    <div class="mockup-top">
+      <div>
+        <h2 id="demo-title" style="margin-bottom:4px;">1. Mockup tương tác — Tab Voice Input</h2>
+        <p>Thử bấm vào nút <code>▾</code> hoặc gõ từ khóa (ví dụ <code>gemini</code>, <code>scribe</code>, <code>flash</code>, hoặc tên tự bịa như <code>my/custom-stt</code>).</p>
+      </div>
+      <div class="sim-controls">
+        <div class="seg" role="group" aria-label="Mô phỏng nguồn STT">
+          <button type="button" id="srcDsh" aria-pressed="true">DSH Provider (nine-router)</button>
+          <button type="button" id="srcCustom" aria-pressed="false">Custom Proxy</button>
+        </div>
+        <label class="toggle-inline">
+          <input type="checkbox" id="sim404" />
+          Giả lập <code>/models/stt</code> trả 404
+        </label>
+        <button type="button" class="btn" id="refreshBtn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar status-ok" role="status"></div>
+
+    <div class="fields">
+      <div class="field" id="fieldStt"></div>
+      <div class="field" id="fieldChatAudio"></div>
+      <div class="field" id="fieldFixer"></div>
+    </div>
+
+    <div class="mono-title" style="margin-top:18px;">State sẽ được lưu khi bấm Save (chỉ là dữ liệu giả lập trong preview — không có API key):</div>
+    <div class="json-box" id="statePreview"></div>
+  </section>
+
+  <section class="card" aria-labelledby="cmp-title">
+    <h2 id="cmp-title">2. So sánh Trước → Sau</h2>
+    <div class="grid-2">
+      <div class="cmp-card">
+        <h3>Hiện tại (trước khi nâng cấp)</h3>
+        <ul>
+          <li>Dùng HTML <code>&lt;datalist&gt;</code> native: khi ô đã có giá trị mặc định, trình duyệt tự lọc sạch gợi ý nếu không khớp tiền tố.</li>
+          <li>Không có nút mũi tên <code>▾</code> để mở danh sách model.</li>
+          <li>Ô <strong>Chat-audio fallback model</strong> chưa nối API nào cả (chỉ nhập tay).</li>
+          <li>Backend <code>/context-voice/models</code> chỉ gọi <code>/models/stt</code>, bỏ qua <code>/models</code> (543 model kèm cờ <code>capabilities.audioInput</code>).</li>
+          <li>Lỗi thiếu key từ <code>https://9router.henmio.com/v1</code> bị nuốt im, người dùng không biết vì sao dropdown trống.</li>
+        </ul>
+      </div>
+      <div class="cmp-card" style="border-color: color-mix(in srgb, var(--accent) 45%, transparent);">
+        <h3>Sau khi nâng cấp (đề xuất)</h3>
+        <ul>
+          <li><code>ModelCombobox</code> thuần React + token <code>--dsw-*</code>: bấm <code>▾</code> hoặc focus luôn mở toàn bộ danh sách phân nhóm dù ô đang có giá trị.</li>
+          <li>Áp dụng đồng nhất cho cả <strong>STT Model</strong>, <strong>Chat-audio fallback</strong>, và <strong>Fixer model</strong>.</li>
+          <li>Vẫn cho phép gõ model ID tùy ý không nằm trong API (kèm nhãn <em>Custom value</em>).</li>
+          <li>Tải song song <code>/models/stt</code> và <code>/models</code> với cache 60s ở Host (bypass khi bấm <strong>Refresh</strong>).</li>
+          <li>Báo rõ trạng thái số lượng model hoặc lý do lỗi (ví dụ <code>API key required</code> + nút chuyển nhanh sang <code>DSH Provider</code>).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="arch-title">
+    <h2 id="arch-title">3. Luồng dữ liệu đề xuất (Mental Model)</h2>
+    <div class="diagram-wrap">
+      <svg class="diagram-svg" viewBox="0 0 880 250" role="img" aria-labelledby="diagTitle diagDesc">
+        <title id="diagTitle">Luồng tải danh sách model từ Provider API và DSH ctx.llm</title>
+        <desc id="diagDesc">VoiceSettings gọi song song /context-voice/models và /context-voice/fixer-models. Phía Host cache 60 giây và gọi song song /models/stt và /models trên provider baseUrl.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+          </marker>
+        </defs>
+        <g style="color: var(--text-soft);">
+          <!-- Client UI box -->
+          <rect x="18" y="42" width="215" height="166" rx="12" fill="var(--bg-elev)" stroke="var(--accent)" stroke-width="1.6" />
+          <text x="125" y="68" text-anchor="middle" fill="var(--accent-text)" font-size="13" font-weight="700">VoiceSettings.jsx</text>
+          <rect x="34" y="84" width="183" height="32" rx="6" fill="var(--bg-card)" stroke="var(--border)" />
+          <text x="125" y="104" text-anchor="middle" fill="var(--text)" font-size="11.5" font-family="monospace">STT Model Combobox</text>
+          <rect x="34" y="124" width="183" height="32" rx="6" fill="var(--bg-card)" stroke="var(--border)" />
+          <text x="125" y="144" text-anchor="middle" fill="var(--text)" font-size="11.5" font-family="monospace">Chat-Audio Combobox</text>
+          <rect x="34" y="164" width="183" height="32" rx="6" fill="var(--bg-card)" stroke="var(--border)" />
+          <text x="125" y="184" text-anchor="middle" fill="var(--text)" font-size="11.5" font-family="monospace">Fixer Model Combobox</text>
+
+          <!-- Host box -->
+          <rect x="315" y="42" width="230" height="106" rx="12" fill="var(--bg-elev)" stroke="var(--border-strong)" stroke-width="1.4" />
+          <text x="430" y="68" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Host: /context-voice/models</text>
+          <text x="430" y="88" text-anchor="middle" fill="var(--text-muted)" font-size="11.5">Owner auth + SSRF guard</text>
+          <rect x="335" y="102" width="190" height="30" rx="6" fill="var(--bg-card)" stroke="var(--border)" />
+          <text x="430" y="121" text-anchor="middle" fill="var(--ok)" font-size="11" font-family="monospace">60s TTL Cache (bypass w/ refresh=1)</text>
+
+          <!-- Fixer endpoint -->
+          <rect x="315" y="164" width="230" height="46" rx="10" fill="var(--bg-elev)" stroke="var(--border-strong)" stroke-width="1.4" />
+          <text x="430" y="184" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Host: /context-voice/fixer-models</text>
+          <text x="430" y="200" text-anchor="middle" fill="var(--text-muted)" font-size="11">DSH ctx.llm (3 configured models)</text>
+
+          <!-- Upstream provider -->
+          <rect x="635" y="34" width="225" height="62" rx="10" fill="var(--bg-card)" stroke="var(--ok)" stroke-width="1.4" />
+          <text x="747" y="59" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="700">GET {baseUrl}/models/stt</text>
+          <text x="747" y="79" text-anchor="middle" fill="var(--text-muted)" font-size="11">3 STT models (fallback All on 404)</text>
+
+          <rect x="635" y="110" width="225" height="62" rx="10" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.4" />
+          <text x="747" y="135" text-anchor="middle" fill="var(--accent-text)" font-size="12" font-weight="700">GET {baseUrl}/models</text>
+          <text x="747" y="155" text-anchor="middle" fill="var(--text-muted)" font-size="11">543 models (10 audioInput: true)</text>
+
+          <rect x="635" y="184" width="225" height="40" rx="10" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.2" />
+          <text x="747" y="208" text-anchor="middle" fill="var(--text)" font-size="11.5" font-family="monospace">flash · coding · deepseek-v4.1-flash</text>
+
+          <!-- Arrows -->
+          <line x1="233" y1="98" x2="313" y2="98" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)" />
+          <line x1="233" y1="184" x2="313" y2="184" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)" />
+          <line x1="545" y1="74" x2="633" y2="65" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)" />
+          <line x1="545" y1="114" x2="633" y2="138" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)" />
+          <line x1="545" y1="194" x2="633" y2="202" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)" />
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="payload-title">
+    <h2 id="payload-title">4. Ví dụ payload mở rộng của <code>GET /context-voice/models</code></h2>
+    <p style="margin-bottom:10px;">Minh họa dựa trên dữ liệu thực tế đo từ <code>nine-router</code> (<code>http://127.0.0.1:20128/v1</code>) — không chứa secret:</p>
+    <div class="json-box">{
+  "proxyBaseUrl": "http://127.0.0.1:20128/v1",
+  "sttSupported": true,
+  "sttModels": [
+    { "id": "el/scribe_v1", "name": "el/scribe_v1" },
+    { "id": "el/scribe_v2", "name": "el/scribe_v2" },
+    { "id": "el/scribe_v3", "name": "el/scribe_v3" }
+  ],
+  "modelsSupported": true,
+  "models": [
+    { "id": "dao/dva/gemini-3-7-flash-low", "name": "dao/dva/gemini-3-7-flash-low", "audioInput": true },
+    { "id": "dao/opencode-go/gemini-4-argon", "name": "dao/opencode-go/gemini-4-argon", "audioInput": true },
+    { "id": "flash", "name": "flash", "audioInput": false }
+    // ... tổng 543 model (10 có audioInput: true)
+  ],
+  "cached": false,
+  "error": null
+}</div>
+  </section>
+
+  <section class="card" aria-labelledby="assump-title">
+    <h2 id="assump-title">5. Giả định, Ràng buộc & Non-goals</h2>
+    <ul class="notes-list">
+      <li><span class="badge badge-warn">Giả định 1</span> Giới hạn render tối đa <strong>80 mục / lần lọc</strong> trong dropdown kèm dòng thông báo <em>"Còn N model khác — gõ thêm để lọc"</em> để DOM mượt khi provider trả 543+ model mà không cần cài thư viện virtualizer.</li>
+      <li><span class="badge badge-warn">Giả định 2</span> Ở ô <strong>Fixer model</strong>, dù chọn từ nhóm <em>DSH ctx.llm</em> hay <em>Provider models</em>, runtime <code>fixer.js</code> vẫn giữ nguyên cơ chế thử <code>ctx.llm</code> trước rồi mới fallback sang proxy.</li>
+      <li><span class="badge badge-ok">Bảo mật</span> Giữ nguyên nguyên tắc <strong>không thêm ô nhập raw API key</strong> trên trình duyệt cho Custom Proxy. Khi thiếu key sẽ báo lỗi rõ ràng kèm nút chuyển nhanh sang <code>DSH Provider</code> hoặc hướng dẫn đặt <code>DSH_VOICE_API_KEY</code> phía Host.</li>
+      <li><span class="badge">Non-goal</span> Không thêm thư viện UI ngoài (Radix/Downshift/cmdk/Tailwind); không đụng tới <code>Local Browser</code> hay các tab Settings khác của <code>vt-agents</code>.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(() => {
+  const MAX_RENDER = 80;
+
+  // Real samples captured from nine-router (127.0.0.1:20128/v1) and DSH ctx.llm
+  const STT_REAL = [
+    { id: 'el/scribe_v1', name: 'el/scribe_v1' },
+    { id: 'el/scribe_v2', name: 'el/scribe_v2' },
+    { id: 'el/scribe_v3', name: 'el/scribe_v3' },
+  ];
+
+  const AUDIO_REAL = [
+    'dao/dva/gemini-3-7-flash-high',
+    'dao/dva/gemini-3-7-flash-medium',
+    'dao/dva/gemini-3-7-flash-low',
+    'dao/dva/gemini-3-1-pro-high',
+    'dao/dva/gemini-3-1-pro-low',
+    'dao/opencode-go/mimo-v2.6-flash',
+    'dao/opencode-go/mimo-v2.6-pro',
+    'dao/opencode-go/gemini-4-argon',
+    'ocg/muse-spark-1.3-contributor',
+    'openrouter/meta/muse-ember-1.1:free',
+  ].map((id) => ({ id, name: id, audioInput: true }));
+
+  const DSH_FIXER_REAL = [
+    { id: 'flash', name: 'flash', key: 'nine-router/flash', badge: 'ctx.llm' },
+    { id: 'coding', name: 'coding', key: 'nine-router/coding', badge: 'ctx.llm' },
+    { id: 'dao/opencode-go/deepseek-v4.1-flash', name: 'dao/opencode-go/deepseek-v4.1-flash', key: 'nine-router/dao/opencode-go/deepseek-v4.1-flash', badge: 'ctx.llm' },
+  ];
+
+  const OTHER_SEED = [
+    'inboxos',
+    'google/gemini-2.5-flash-lite',
+    'google/gemini-2.5-pro',
+    'groq/whisper-large-v3-turbo',
+    'openai/whisper-1',
+    'openai/gpt-4o-mini-transcribe',
+    'openai/gpt-4o-audio-preview',
+    'anthropic/claude-sonnet-4.5',
+    'deepseek/deepseek-chat',
+    'deepseek/deepseek-reasoner',
+    'qwen/qwen3-coder',
+    'mistral/voxtral-mini',
+  ].map((id) => ({ id, name: id, audioInput: false }));
+
+  // Pad synthetic tail entries purely to demonstrate the 533 non-audio scale & 80-row render cap.
+  const OTHER_MODELS = [...OTHER_SEED];
+  for (let i = 1; i <= 533 - OTHER_SEED.length; i++) {
+    const id = `provider-model-${String(i).padStart(3, '0')}`;
+    OTHER_MODELS.push({ id, name: id, audioInput: false });
+  }
+  const ALL_PROVIDER_MODELS = [...AUDIO_REAL, ...OTHER_MODELS];
+
+  const state = {
+    source: 'dsh-provider',
+    providerId: 'nine-router',
+    sim404: false,
+    loading: false,
+    cached: false,
+    sttModel: 'el/scribe_v3',
+    chatAudioModel: 'dao/dva/gemini-3-7-flash-low',
+    fixerModel: 'flash',
+  };
+
+  function getGroups(fieldKey) {
+    const hasProvider = state.source === 'dsh-provider';
+    if (fieldKey === 'sttModel') {
+      if (!hasProvider) return [];
+      if (!state.sim404) {
+        return [{ label: 'STT Models (/models/stt)', count: STT_REAL.length, items: STT_REAL, tone: 'stt' }];
+      }
+      return [{ label: 'Fallback: Provider models (/models)', count: ALL_PROVIDER_MODELS.length, items: ALL_PROVIDER_MODELS, tone: 'all' }];
+    }
+    if (fieldKey === 'chatAudioModel') {
+      if (!hasProvider) return [];
+      return [
+        { label: 'Audio-capable', count: AUDIO_REAL.length, items: AUDIO_REAL, tone: 'audio' },
+        { label: 'All provider models', count: OTHER_MODELS.length, items: OTHER_MODELS, tone: 'all' },
+      ];
+    }
+    const groups = [{ label: 'DSH ctx.llm', count: DSH_FIXER_REAL.length, items: DSH_FIXER_REAL, tone: 'dsh' }];
+    if (hasProvider) {
+      groups.push({ label: 'Provider models (/models)', count: ALL_PROVIDER_MODELS.length, items: ALL_PROVIDER_MODELS, tone: 'all' });
+    }
+    return groups;
+  }
+
+  function isKnownValue(fieldKey, val) {
+    return getGroups(fieldKey).some((g) => g.items.some((item) => item.id === val));
+  }
+
+  function createCombobox(container, opts) {
+    const { key, label, meta, placeholder, hint } = opts;
+    container.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'field-head';
+    head.innerHTML = `<label for="in-${key}">${label}</label><span class="field-meta">${meta}</span>`;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'combo-wrap';
+
+    const box = document.createElement('div');
+    box.className = 'combo-box';
+    box.dataset.open = 'false';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = `in-${key}`;
+    input.className = 'combo-input';
+    input.value = state[key];
+    input.placeholder = placeholder;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', `pop-${key}`);
+
+    const chev = document.createElement('button');
+    chev.type = 'button';
+    chev.className = 'combo-chevron';
+    chev.setAttribute('aria-label', `Mở danh sách ${label}`);
+    chev.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
+
+    const pop = document.createElement('div');
+    pop.id = `pop-${key}`;
+    pop.className = 'combo-pop';
+    pop.setAttribute('role', 'listbox');
+
+    const hintRow = document.createElement('div');
+    hintRow.className = 'field-hint';
+
+    let open = false;
+    let activeIdx = -1;
+    let filterMode = false; // false = show ALL even if input has value!
+    let flatBtns = [];
+
+    function updateHint() {
+      const val = state[key].trim();
+      if (val && !isKnownValue(key, val)) {
+        hintRow.innerHTML = `<span class="custom-hint">Custom value:</span> <code>${escapeHtml(val)}</code> (không nằm trong danh sách API hiện tại — vẫn lưu được bình thường).`;
+      } else {
+        hintRow.textContent = hint;
+      }
+    }
+
+    function setOpen(next, shouldFilter = false) {
+      open = next;
+      filterMode = shouldFilter;
+      box.dataset.open = String(open);
+      input.setAttribute('aria-expanded', String(open));
+      pop.classList.toggle('open', open);
+      if (open) {
+        activeIdx = -1;
+        renderList();
+      }
+    }
+
+    function renderList() {
+      pop.innerHTML = '';
+      flatBtns = [];
+      const q = filterMode ? input.value.trim().toLowerCase() : '';
+      const groups = getGroups(key);
+      let renderedCount = 0;
+      let omittedCount = 0;
+
+      for (const g of groups) {
+        const matched = q ? g.items.filter((item) => item.id.toLowerCase().includes(q) || (item.name || '').toLowerCase().includes(q)) : g.items;
+        if (matched.length === 0) continue;
+
+        const gEl = document.createElement('div');
+        gEl.className = 'group-label';
+        gEl.innerHTML = `<span>${escapeHtml(g.label)}</span><span>${matched.length}</span>`;
+        pop.appendChild(gEl);
+
+        for (const item of matched) {
+          if (renderedCount >= MAX_RENDER) {
+            omittedCount += 1;
+            continue;
+          }
+          renderedCount += 1;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'opt';
+          b.setAttribute('role', 'option');
+          b.setAttribute('aria-selected', String(item.id === state[key]));
+          const tags = [];
+          if (item.audioInput || g.tone === 'audio') tags.push(`<span class="pill-mini pill-audio">audio</span>`);
+          if (g.tone === 'dsh') tags.push(`<span class="pill-mini pill-dsh">ctx.llm</span>`);
+          if (g.tone === 'stt') tags.push(`<span class="pill-mini">stt</span>`);
+          b.innerHTML = `<span>${escapeHtml(item.id)}</span><span class="opt-tags">${tags.join('')}</span>`;
+          b.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            state[key] = item.id;
+            input.value = item.id;
+            setOpen(false);
+            updateHint();
+            updateStatePreview();
+          });
+          pop.appendChild(b);
+          flatBtns.push(b);
+        }
+      }
+
+      if (renderedCount === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'pop-note';
+        empty.style.borderTop = '0';
+        empty.textContent = groups.length === 0
+          ? 'Không tải được danh sách từ Custom Proxy (thiếu API key). Bạn vẫn có thể nhập tay model ID ở trên.'
+          : `Không tìm thấy model khớp "${input.value.trim()}". Giữ Enter hoặc rời ô để dùng làm custom value.`;
+        pop.appendChild(empty);
+      } else if (omittedCount > 0) {
+        const note = document.createElement('div');
+        note.className = 'pop-note';
+        note.textContent = `Còn ${omittedCount} model khác (giới hạn render ${MAX_RENDER} mục để giữ mượt) — gõ thêm từ khóa để lọc.`;
+        pop.appendChild(note);
+      }
+    }
+
+    function setActive(idx) {
+      flatBtns.forEach((b, i) => { b.dataset.active = String(i === idx); });
+      if (idx >= 0 && flatBtns[idx]) flatBtns[idx].scrollIntoView({ block: 'nearest' });
+    }
+
+    input.addEventListener('focus', () => setOpen(true, false));
+    input.addEventListener('input', () => {
+      state[key] = input.value;
+      setOpen(true, true);
+      updateHint();
+      updateStatePreview();
+    });
+    input.addEventListener('blur', () => {
+      window.setTimeout(() => setOpen(false), 120);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!open) setOpen(true, false);
+        if (flatBtns.length > 0) {
+          activeIdx = (activeIdx + 1) % flatBtns.length;
+          setActive(activeIdx);
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (flatBtns.length > 0) {
+          activeIdx = activeIdx <= 0 ? flatBtns.length - 1 : activeIdx - 1;
+          setActive(activeIdx);
+        }
+      } else if (e.key === 'Enter' && open && activeIdx >= 0 && flatBtns[activeIdx]) {
+        e.preventDefault();
+        flatBtns[activeIdx].dispatchEvent(new MouseEvent('mousedown'));
+      } else if (e.key === 'Escape') {
+        setOpen(false);
+      }
+    });
+    chev.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      if (open) setOpen(false);
+      else { input.focus(); setOpen(true, false); }
+    });
+
+    box.appendChild(input);
+    box.appendChild(chev);
+    box.appendChild(pop);
+    wrap.appendChild(box);
+    container.appendChild(head);
+    container.appendChild(wrap);
+    container.appendChild(hintRow);
+    updateHint();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderStatus() {
+    const bar = document.getElementById('statusBar');
+    if (state.loading) {
+      bar.className = 'status-bar status-loading';
+      bar.innerHTML = `<span><span class="spin" aria-hidden="true"></span> Đang tải song song <code>/models/stt</code> và <code>/models</code>…</span><span>bypass cache</span>`;
+      return;
+    }
+    if (state.source === 'custom') {
+      bar.className = 'status-bar status-warn';
+      bar.innerHTML = `<span>⚠ <strong>https://9router.henmio.com/v1</strong>: API key required for remote API access — hãy đặt <code>DSH_VOICE_API_KEY</code> phía Host hoặc dùng DSH Provider.</span><button type="button" class="btn btn-warn" id="quickSwitchDsh">Chuyển sang DSH Provider (nine-router)</button>`;
+      document.getElementById('quickSwitchDsh').addEventListener('click', () => {
+        state.source = 'dsh-provider';
+        state.sttModel = 'el/scribe_v3';
+        state.chatAudioModel = 'dao/dva/gemini-3-7-flash-low';
+        syncAll();
+      });
+      return;
+    }
+    bar.className = 'status-bar status-ok';
+    const sttTxt = state.sim404 ? '0 STT (/models/stt 404 → fallback All)' : '3 STT';
+    const cacheTxt = state.cached ? 'nine-router · from 60s cache' : 'nine-router · fresh';
+    bar.innerHTML = `<span>✓ ${sttTxt} · 10 audio · 543 provider models</span><span style="font-family:var(--font-mono);font-size:11.5px;">${cacheTxt}</span>`;
+  }
+
+  function updateStatePreview() {
+    document.getElementById('statePreview').textContent = JSON.stringify({
+      sttSource: state.source,
+      sttProviderId: state.source === 'dsh-provider' ? state.providerId : '',
+      proxyBaseUrl: 'https://9router.henmio.com/v1',
+      sttModel: state.sttModel,
+      chatAudioModel: state.chatAudioModel,
+      fixerModel: state.fixerModel,
+    }, null, 2);
+  }
+
+  function syncAll() {
+    document.getElementById('srcDsh').setAttribute('aria-pressed', String(state.source === 'dsh-provider'));
+    document.getElementById('srcCustom').setAttribute('aria-pressed', String(state.source === 'custom'));
+    renderStatus();
+    createCombobox(document.getElementById('fieldStt'), {
+      key: 'sttModel',
+      label: 'STT Model',
+      meta: state.sim404 ? 'fallback: /models' : '/models/stt',
+      placeholder: 'Chọn hoặc nhập model STT...',
+      hint: state.sim404 ? 'Giả lập /models/stt trả 404 nên tự fallback sang /models.' : 'Ưu tiên model từ /models/stt; gõ để lọc hoặc nhập tay.',
+    });
+    createCombobox(document.getElementById('fieldChatAudio'), {
+      key: 'chatAudioModel',
+      label: 'Chat-audio fallback model',
+      meta: 'audioInput: true ↑',
+      placeholder: 'Chọn hoặc nhập model chat-audio...',
+      hint: 'Nhóm Audio-capable (10 model có capabilities.audioInput: true) được đẩy lên đầu; bên dưới là 533 model còn lại.',
+    });
+    createCombobox(document.getElementById('fieldFixer'), {
+      key: 'fixerModel',
+      label: 'Fixer model (Stage 2)',
+      meta: 'ctx.llm ↑ + /models',
+      placeholder: 'Chọn hoặc nhập fixer model...',
+      hint: 'Nhóm DSH ctx.llm (3 model đã khai báo trong DSH) lên đầu; có thể chọn thêm model fallback từ provider.',
+    });
+    updateStatePreview();
+  }
+
+  document.getElementById('srcDsh').addEventListener('click', () => {
+    state.source = 'dsh-provider';
+    state.sttModel = 'el/scribe_v3';
+    state.cached = true;
+    syncAll();
+  });
+  document.getElementById('srcCustom').addEventListener('click', () => {
+    state.source = 'custom';
+    state.sttModel = 'groq/whisper-large-v3-turbo';
+    state.cached = false;
+    syncAll();
+  });
+  document.getElementById('sim404').addEventListener('change', (e) => {
+    state.sim404 = e.target.checked;
+    syncAll();
+  });
+  document.getElementById('refreshBtn').addEventListener('click', () => {
+    state.loading = true;
+    renderStatus();
+    window.setTimeout(() => {
+      state.loading = false;
+      state.cached = false;
+      renderStatus();
+    }, 650);
+  });
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const html = document.documentElement;
+    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  });
+
+  syncAll();
+})();
+</script>
+</body>
+</html>
