@@ -4,6 +4,7 @@
  * Exposes owner-only, DSH-authenticated HTTP routes for context-aware voice
  * dictation through 9Router (Stage 1 STT) and DSH `ctx.llm` (Stage 2 fixer).
  */
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -30,6 +31,7 @@ import {
   DEFAULT_CHAT_AUDIO_MODEL,
   DEFAULT_PROXY_BASE_URL,
   DEFAULT_STT_MODEL,
+  listProviderModels,
   listSttModels,
   normalizeBaseUrl,
   SttError,
@@ -42,6 +44,7 @@ import {
   DEFAULT_MAX_DURATION_SECONDS,
   validateWave,
 } from './src/host/wav.js'
+import { redactSecrets } from './src/host/redact.js'
 
 export const name = '@local/dsh-context-voice-input'
 export const inject = ['webServer']
@@ -49,6 +52,7 @@ export const inject = ['webServer']
 const ROUTE = '/context-voice'
 const MAX_SMALL_BODY_BYTES = 64 * 1024
 const PREFETCH_CACHE_TTL_MS = 20_000
+const MODEL_CACHE_TTL_MS = 60_000
 const DEFAULT_GLOSSARY = ['DSH', 'Cordis', 'Vitest', '9Router', 'vt-agents', 'agent-browser-sidebar']
 const STT_MODES = new Set(['auto', 'transcriptions', 'chat-audio'])
 const STT_SOURCES = new Set(['custom', 'dsh-provider'])
@@ -346,6 +350,7 @@ function currentSessionSeq(ctx, sessionId) {
 export async function apply(ctx, rawConfig = {}) {
   const gitCache = new Map()
   const prefetchCache = new Map()
+  const modelCache = new Map()
   let persistedPrefs = null
   let saveQueue = Promise.resolve()
 
@@ -383,8 +388,8 @@ export async function apply(ctx, rawConfig = {}) {
   const resolveSttConnection = async (effective, override = {}) => {
     const trustedBase = strOr(rawConfig.proxyBaseUrl, DEFAULT_PROXY_BASE_URL)
     const hostKey = resolveRawHostApiKey(rawConfig)
-    const source = override.sttSource !== undefined ? override.sttSource : effective.sttSource
-    const providerId = override.sttProviderId !== undefined ? override.sttProviderId : effective.sttProviderId
+    const source = override.sttSource === undefined ? effective.sttSource : override.sttSource
+    const providerId = override.sttProviderId === undefined ? effective.sttProviderId : override.sttProviderId
     if (source === 'dsh-provider' && providerId) {
       const conn = await resolveDshSttProviderConnection(ctx, providerId)
       if (conn) {
@@ -541,22 +546,70 @@ export async function apply(ctx, rawConfig = {}) {
             throw new HttpError(400, 'Invalid source parameter')
           }
           const effective = await getEffectiveConfig()
-          const conn = await resolveSttConnection(effective, {
-            ...(sourceParam !== undefined ? { sttSource: sourceParam } : {}),
-            ...(hasProviderId ? { sttProviderId: providerIdParam } : {}),
-            ...(baseUrlParam ? { proxyBaseUrl: baseUrlParam } : {}),
-          })
-          const result = await listSttModels({
-            baseUrl: conn.baseUrl,
-            apiKey: conn.apiKey,
-            signal: abort.signal,
-          })
-          sendJson(res, 200, {
+          const override = {}
+          if (sourceParam !== undefined) override.sttSource = sourceParam
+          if (hasProviderId) override.sttProviderId = providerIdParam
+          if (baseUrlParam) override.proxyBaseUrl = baseUrlParam
+          const conn = await resolveSttConnection(effective, override)
+          const refresh = url.searchParams.get('refresh') === '1'
+          const now = Date.now()
+          for (const [key, entry] of modelCache) {
+            const age = now - entry.at
+            if (age < 0 || age >= MODEL_CACHE_TTL_MS) modelCache.delete(key)
+          }
+          const hash = createHash('sha256').update(conn.apiKey || '').digest('hex').slice(0, 12)
+          const cacheKey = `${conn.baseUrl}|${hash}`
+          const cached = refresh ? undefined : modelCache.get(cacheKey)
+          if (cached) {
+            const age = now - cached.at
+            if (age >= 0 && age < MODEL_CACHE_TTL_MS) {
+              sendJson(res, 200, { ...cached.payload, cached: true })
+              return
+            }
+          }
+
+          const [sttSettled, providerSettled] = await Promise.allSettled([
+            listSttModels({ baseUrl: conn.baseUrl, apiKey: conn.apiKey, signal: abort.signal }),
+            listProviderModels({ baseUrl: conn.baseUrl, apiKey: conn.apiKey, signal: abort.signal }),
+          ])
+          if (abort.signal.aborted) return
+
+          const safeError = (value) => {
+            let message = value instanceof Error ? value.message : String(value || '')
+            if (conn.apiKey && conn.apiKey.length >= 4) message = message.split(conn.apiKey).join('[REDACTED]')
+            return redactSecrets(message).slice(0, 300)
+          }
+          const normalize = (settled) => {
+            if (settled.status === 'fulfilled' && settled.value && typeof settled.value === 'object') {
+              const value = settled.value
+              return {
+                supported: Boolean(value.supported),
+                models: Array.isArray(value.models) ? value.models : [],
+                ...(value.error ? { error: safeError(value.error) } : {}),
+              }
+            }
+            return { supported: false, models: [], error: safeError(settled.reason) }
+          }
+          const sttResult = normalize(sttSettled)
+          const providerResult = normalize(providerSettled)
+          const errors = [sttResult.error, providerResult.error].filter(Boolean)
+          const payload = {
             proxyBaseUrl: conn.baseUrl,
-            supported: result.supported,
-            models: result.models,
-            ...(result.error ? { error: result.error } : {}),
-          })
+            sttSupported: sttResult.supported,
+            sttModels: sttResult.models,
+            ...(sttResult.error ? { sttError: sttResult.error } : {}),
+            modelsSupported: providerResult.supported,
+            models: providerResult.models,
+            ...(providerResult.error ? { modelsError: providerResult.error } : {}),
+            cached: false,
+            error: errors[0] || null,
+          }
+          if (errors.length === 0) {
+            modelCache.set(cacheKey, { at: Date.now(), payload })
+          } else {
+            modelCache.delete(cacheKey)
+          }
+          sendJson(res, 200, payload)
         } catch (error) {
           if (!abort.signal.aborted) handleError(res, error, 'models')
         } finally {
@@ -711,7 +764,7 @@ export async function apply(ctx, rawConfig = {}) {
             rawText,
             packet,
             config: {
-              autoFix: body.autoFix !== undefined ? Boolean(body.autoFix) : effective.autoFix,
+              autoFix: body.autoFix === undefined ? effective.autoFix : Boolean(body.autoFix),
               fixerProvider: effective.fixerProvider,
               fixerModel: effective.fixerModel,
               fixerTimeoutMs: effective.fixerTimeoutMs,
@@ -746,6 +799,7 @@ export async function apply(ctx, rawConfig = {}) {
   ctx.effect(() => () => {
     gitCache.clear()
     prefetchCache.clear()
+    modelCache.clear()
   }, 'context-voice-input: caches')
 }
 

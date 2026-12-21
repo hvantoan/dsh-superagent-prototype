@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
 		let _deepseek_ai_dsh_client_ui_primitives_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
 		let react_jsx_runtime = require("react/jsx-runtime");
 		//#region src/client/styles.css?raw
-		var styles_default = ".cvi-root {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font: var(--dsw-font-xxs-12, 12px/1.3 system-ui, sans-serif);\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-icon-btn {\n  min-width: 28px;\n  padding-inline: 6px;\n}\n.cvi-bar {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  padding: 0 6px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.1));\n}\n.cvi-wave {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  height: 16px;\n}\n.cvi-wave-bar {\n  width: 2px;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-business-primary, #4f7cff);\n  transition: height 70ms linear;\n}\n.cvi-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  max-width: 196px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-pill {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 24px;\n  padding: 0 4px 0 8px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 11px;\n}\n.cvi-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.cvi-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.cvi-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-row-grow {\n  flex: 1 1 220px;\n  min-width: 0;\n}\n.cvi-switch-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 4px 0;\n}\n.cvi-select,\n.cvi-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.cvi-select:focus-visible,\n.cvi-textarea:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary, #4f7cff);\n  outline-offset: -1px;\n}\n.cvi-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-error {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n";
+		var styles_default = ".cvi-root {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  font: var(--dsw-font-xxs-12, 12px/1.3 system-ui, sans-serif);\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-icon-btn {\n  min-width: 28px;\n  padding-inline: 6px;\n}\n.cvi-bar {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  padding: 0 6px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.1));\n}\n.cvi-wave {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  height: 16px;\n}\n.cvi-wave-bar {\n  width: 2px;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-business-primary, #4f7cff);\n  transition: height 70ms linear;\n}\n.cvi-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  max-width: 196px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-pill {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 24px;\n  padding: 0 4px 0 8px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 11px;\n}\n.cvi-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.cvi-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.cvi-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-row-grow {\n  flex: 1 1 220px;\n  min-width: 0;\n}\n.cvi-switch-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 4px 0;\n}\n.cvi-select,\n.cvi-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.cvi-select:focus-visible,\n.cvi-textarea:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary, #4f7cff);\n  outline-offset: -1px;\n}\n.cvi-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-error {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n\n.cvi-models-status {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 12px;\n  line-height: 18px;\n}\n.cvi-status-ok {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-status-warn {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #f59e0b) 40%, transparent);\n  color: var(--dsw-alias-state-warning-primary, #f59e0b);\n}\n.cvi-status-loading {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-field {\n  position: relative;\n}\n.cvi-combo-head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n.cvi-combo-meta {\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-box {\n  position: relative;\n  display: flex;\n  align-items: center;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-base, transparent);\n}\n.cvi-combo-box:focus-within,\n.cvi-combo-box[data-open=\"true\"] {\n  border-color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-input {\n  width: 100%;\n  box-sizing: border-box;\n  border: 0;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 18px;\n  padding: 8px 34px 8px 10px;\n  outline: none;\n}\n.cvi-combo-input::placeholder {\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-chevron {\n  position: absolute;\n  right: 2px;\n  top: 2px;\n  bottom: 2px;\n  width: 28px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n}\n.cvi-combo-chevron:hover {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-combo-chevron:disabled {\n  cursor: default;\n  opacity: 0.5;\n}\n.cvi-combo-chevron svg {\n  transition: transform 120ms ease;\n}\n.cvi-combo-box[data-open=\"true\"] .cvi-combo-chevron svg {\n  transform: rotate(180deg);\n}\n.cvi-combo-pop {\n  position: absolute;\n  top: calc(100% + 5px);\n  left: 0;\n  right: 0;\n  z-index: 30;\n  max-height: 290px;\n  overflow-y: auto;\n  padding: 6px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #161a22));\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.18);\n}\n.cvi-combo-group-label {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 8px 8px 4px;\n  font-size: 10.5px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n  text-transform: uppercase;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-opt {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 7px 9px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  text-align: left;\n  cursor: pointer;\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n}\n.cvi-combo-opt:hover,\n.cvi-combo-opt[data-active=\"true\"] {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.14));\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-opt[aria-selected=\"true\"] {\n  font-weight: 600;\n}\n.cvi-combo-opt-id {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.cvi-combo-opt-tags {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-shrink: 0;\n}\n.cvi-pill-mini {\n  padding: 1px 6px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-family: var(--dsw-font-sans, inherit);\n  font-size: 10px;\n  font-weight: 600;\n}\n.cvi-pill-audio {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-pill-dsh {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-note {\n  margin-top: 4px;\n  padding: 7px 9px;\n  border-top: 1px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  color: var(--dsw-alias-label-tertiary, inherit);\n  font-size: 11.5px;\n}\n.cvi-combo-note-empty {\n  margin-top: 0;\n  border-top: 0;\n}\n.cvi-combo-hint {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-custom-hint {\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n";
 		//#endregion
 		//#region src/client/locales.js
 		const NAMESPACE = "contextVoiceInput";
@@ -63,6 +63,30 @@ window.__ModuleLoader__.load({
 			"settings.apiKey.source.provider-missing": "Provider missing",
 			"settings.fixerCard": "Stage 2 · Context Fixer & Glossary",
 			"settings.fixerModel": "Fixer model (ctx.llm)",
+			"settings.combo.open": "Open model list",
+			"settings.combo.group.stt": "STT Models (/models/stt)",
+			"settings.combo.group.sttFallback": "Fallback: Provider models (/models)",
+			"settings.combo.group.audio": "Audio-capable (audioInput: true)",
+			"settings.combo.group.other": "All provider models",
+			"settings.combo.group.provider": "Provider models (/models)",
+			"settings.combo.group.dsh": "DSH ctx.llm",
+			"settings.combo.empty": "No models loaded for this source. You can still type a custom model ID.",
+			"settings.combo.noMatch": "No model matches \"{q}\". Keep typing to use it as a custom model ID.",
+			"settings.combo.remaining": "{n} more models — type to narrow down.",
+			"settings.combo.customValue": "Custom value: {value} (not in the current model list — still saved as-is).",
+			"settings.sttModel.placeholder": "Select or type an STT model…",
+			"settings.sttModel.hint": "Prefers /models/stt; falls back to /models. Type to filter or enter any custom model ID.",
+			"settings.chatAudioModel.placeholder": "Select or type a chat-audio model…",
+			"settings.chatAudioModel.hint": "Audio-capable models (audioInput: true) are listed first; all other provider models follow.",
+			"settings.fixerModel.placeholder": "Select or type a fixer model…",
+			"settings.fixerModel.hint": "DSH ctx.llm models are listed first; provider fallback models follow.",
+			"settings.status.loading": "Loading /models/stt and /models in parallel…",
+			"settings.status.summary": "{stt} STT · {audio} audio-capable · {provider} provider models",
+			"settings.status.error": "Model discovery failed: {error}",
+			"settings.status.customError": "Custom Proxy error: {error}",
+			"settings.status.customHint": "Set DSH_VOICE_API_KEY on the Host or switch to a DSH Provider with an API key.",
+			"settings.status.switchToDsh": "Switch to DSH Provider ({name})",
+			"settings.status.cached": "60s cache",
 			"settings.autoFix": "Auto-fix transcript with context",
 			"settings.autoFix.hint": "Fixes technical terms, removes fillers, and resolves spoken self-corrections with deterministic guardrails.",
 			"settings.sendContext": "Include session & git context",
@@ -126,6 +150,30 @@ window.__ModuleLoader__.load({
 			"settings.apiKey.source.provider-missing": "Provider không tồn tại",
 			"settings.fixerCard": "Tầng 2 · Chỉnh ngữ cảnh & Từ điển",
 			"settings.fixerModel": "Model chỉnh ngữ cảnh (ctx.llm)",
+			"settings.combo.open": "Mở danh sách model",
+			"settings.combo.group.stt": "Model STT (/models/stt)",
+			"settings.combo.group.sttFallback": "Dự phòng: model Provider (/models)",
+			"settings.combo.group.audio": "Hỗ trợ audio (audioInput: true)",
+			"settings.combo.group.other": "Tất cả model Provider",
+			"settings.combo.group.provider": "Model Provider (/models)",
+			"settings.combo.group.dsh": "DSH ctx.llm",
+			"settings.combo.empty": "Chưa tải được model cho nguồn này. Bạn vẫn có thể nhập tay model ID.",
+			"settings.combo.noMatch": "Không tìm thấy model khớp \"{q}\". Tiếp tục gõ để dùng làm custom model ID.",
+			"settings.combo.remaining": "Còn {n} model khác — gõ thêm để lọc.",
+			"settings.combo.customValue": "Giá trị tùy chỉnh: {value} (không có trong danh sách hiện tại — vẫn lưu bình thường).",
+			"settings.sttModel.placeholder": "Chọn hoặc nhập model STT…",
+			"settings.sttModel.hint": "Ưu tiên /models/stt, tự dự phòng sang /models. Gõ để lọc hoặc nhập model ID tùy ý.",
+			"settings.chatAudioModel.placeholder": "Chọn hoặc nhập model chat-audio…",
+			"settings.chatAudioModel.hint": "Nhóm model hỗ trợ audio (audioInput: true) đứng đầu; các model Provider còn lại theo sau.",
+			"settings.fixerModel.placeholder": "Chọn hoặc nhập model fixer…",
+			"settings.fixerModel.hint": "Model DSH ctx.llm đứng đầu; model dự phòng từ Provider theo sau.",
+			"settings.status.loading": "Đang tải song song /models/stt và /models…",
+			"settings.status.summary": "{stt} STT · {audio} model audio · {provider} model Provider",
+			"settings.status.error": "Không tải được danh sách model: {error}",
+			"settings.status.customError": "Lỗi Custom Proxy: {error}",
+			"settings.status.customHint": "Hãy đặt DSH_VOICE_API_KEY phía Host hoặc chuyển sang DSH Provider đã có API key.",
+			"settings.status.switchToDsh": "Chuyển sang DSH Provider ({name})",
+			"settings.status.cached": "cache 60s",
 			"settings.autoFix": "Tự sửa bản chép theo ngữ cảnh",
 			"settings.autoFix.hint": "Sửa thuật ngữ kỹ thuật, bỏ từ đệm và xử lý câu tự sửa với guardrail chống ảo giác.",
 			"settings.sendContext": "Gửi ngữ cảnh hội thoại & git",
@@ -854,6 +902,269 @@ window.__ModuleLoader__.load({
 				});
 			};
 		}
+		function normalizeGroups(groups) {
+			if (!Array.isArray(groups)) return [];
+			return groups.filter((group) => group && typeof group.label === "string" && Array.isArray(group.items) && group.items.length > 0);
+		}
+		function matchesQuery(item, query) {
+			if (!query) return true;
+			const id = typeof item?.id === "string" ? item.id.toLowerCase() : "";
+			const name = typeof item?.name === "string" ? item.name.toLowerCase() : "";
+			return id.includes(query) || name.includes(query);
+		}
+		function ModelCombobox({ id, label, meta = "", value = "", onChange, groups = [], disabled = false, placeholder = "", hint = "", loading = false, labels = {}, listboxId = `${id}-listbox` }) {
+			const [open, setOpen] = (0, react.useState)(false);
+			const [filterMode, setFilterMode] = (0, react.useState)(false);
+			const [activeIndex, setActiveIndex] = (0, react.useState)(-1);
+			const rootRef = (0, react.useRef)(null);
+			const inputRef = (0, react.useRef)(null);
+			const listRef = (0, react.useRef)(null);
+			const availableGroups = (0, react.useMemo)(() => normalizeGroups(groups), [groups]);
+			const text = typeof value === "string" ? value : "";
+			const query = filterMode ? text.trim().toLowerCase() : "";
+			const { renderedGroups, flatOptions, totalMatched, knownValue } = (0, react.useMemo)(() => {
+				const renderedGroups = [];
+				const flatOptions = [];
+				let totalMatched = 0;
+				for (const group of availableGroups) {
+					const matched = query ? group.items.filter((item) => matchesQuery(item, query)) : group.items;
+					if (matched.length === 0) continue;
+					totalMatched += matched.length;
+					const visible = [];
+					for (const item of matched) {
+						if (flatOptions.length >= 80) break;
+						const option = {
+							item,
+							group,
+							index: flatOptions.length
+						};
+						flatOptions.push(option);
+						visible.push(option);
+					}
+					if (visible.length > 0) renderedGroups.push({
+						key: `${group.label}-${group.tone || "default"}`,
+						label: group.label,
+						tone: group.tone || "default",
+						matchedCount: matched.length,
+						options: visible
+					});
+				}
+				const trimmed = text.trim();
+				const knownValue = availableGroups.some((group) => group.items.some((item) => item.id === trimmed));
+				return {
+					renderedGroups,
+					flatOptions,
+					totalMatched,
+					knownValue
+				};
+			}, [
+				availableGroups,
+				query,
+				text
+			]);
+			(0, react.useEffect)(() => {
+				if (!open) return void 0;
+				const onDocMouseDown = (event) => {
+					if (!rootRef.current?.contains(event.target)) {
+						setOpen(false);
+						setActiveIndex(-1);
+					}
+				};
+				document.addEventListener("mousedown", onDocMouseDown);
+				return () => document.removeEventListener("mousedown", onDocMouseDown);
+			}, [open]);
+			(0, react.useEffect)(() => {
+				if (!open || activeIndex < 0) return;
+				const container = listRef.current;
+				const active = container?.querySelector(`[data-index="${activeIndex}"]`);
+				if (!container || !active?.getBoundingClientRect) return;
+				const containerRect = container.getBoundingClientRect();
+				const activeRect = active.getBoundingClientRect();
+				if (activeRect.top < containerRect.top) container.scrollTop -= containerRect.top - activeRect.top;
+				else if (activeRect.bottom > containerRect.bottom) container.scrollTop += activeRect.bottom - containerRect.bottom;
+			}, [activeIndex, open]);
+			const close = () => {
+				setOpen(false);
+				setActiveIndex(-1);
+			};
+			const openFullList = () => {
+				setOpen(true);
+				setFilterMode(false);
+				setActiveIndex(-1);
+			};
+			const choose = (nextValue) => {
+				onChange?.(nextValue);
+				setOpen(false);
+				setFilterMode(false);
+				setActiveIndex(-1);
+			};
+			const handleKeyDown = (event) => {
+				if (disabled) return;
+				if (event.key === "ArrowDown") {
+					event.preventDefault();
+					if (!open) {
+						setOpen(true);
+						setFilterMode(false);
+						setActiveIndex(flatOptions.length > 0 ? 0 : -1);
+						return;
+					}
+					setActiveIndex((prev) => flatOptions.length > 0 ? (prev + 1) % flatOptions.length : -1);
+				} else if (event.key === "ArrowUp") {
+					event.preventDefault();
+					if (!open) {
+						setOpen(true);
+						setFilterMode(false);
+						setActiveIndex(flatOptions.length > 0 ? flatOptions.length - 1 : -1);
+						return;
+					}
+					setActiveIndex((prev) => prev <= 0 ? flatOptions.length - 1 : prev - 1);
+				} else if (event.key === "Enter" && open) {
+					event.preventDefault();
+					let active;
+					if (activeIndex >= 0) active = flatOptions[activeIndex];
+					if (!active && filterMode) active = flatOptions[0];
+					if (active) choose(active.item.id);
+					else close();
+				} else if (event.key === "Escape" && open) {
+					event.preventDefault();
+					close();
+				} else if (event.key === "Tab" && open) close();
+			};
+			const customValue = !loading && text.trim() && !knownValue;
+			const remaining = totalMatched - flatOptions.length;
+			let emptyText = labels.empty || "No models loaded. You can still type a custom model ID.";
+			if (availableGroups.length > 0) emptyText = labels.noMatch ? labels.noMatch(text.trim()) : `No model matches "${text.trim()}".`;
+			let hintText = hint;
+			if (customValue) hintText = labels.customValue ? labels.customValue(text.trim()) : `Custom value: ${text.trim()} (not in the current model list — still saved as-is).`;
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+				className: "cvi-field cvi-combo-field",
+				ref: rootRef,
+				children: [
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: "cvi-combo-head",
+						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+							className: "cvi-label",
+							htmlFor: id,
+							children: label
+						}), meta && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+							className: "cvi-combo-meta",
+							children: meta
+						})]
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: "cvi-combo-box",
+						"data-open": open ? "true" : "false",
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+								ref: inputRef,
+								id,
+								type: "text",
+								className: "cvi-combo-input",
+								role: "combobox",
+								"aria-autocomplete": "list",
+								"aria-expanded": open ? "true" : "false",
+								"aria-controls": listboxId,
+								value: text,
+								disabled,
+								placeholder,
+								autoComplete: "off",
+								spellCheck: false,
+								onChange: (event) => {
+									onChange?.(event.target.value);
+									setOpen(true);
+									setFilterMode(true);
+									setActiveIndex(-1);
+								},
+								onFocus: openFullList,
+								onKeyDown: handleKeyDown
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								className: "cvi-combo-chevron",
+								"aria-label": labels.openList || "Open model list",
+								disabled,
+								tabIndex: -1,
+								onMouseDown: (event) => {
+									event.preventDefault();
+									if (disabled) return;
+									if (open) close();
+									else {
+										openFullList();
+										inputRef.current?.focus();
+									}
+								},
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
+									width: "14",
+									height: "14",
+									viewBox: "0 0 16 16",
+									fill: "none",
+									stroke: "currentColor",
+									strokeWidth: "1.8",
+									strokeLinecap: "round",
+									strokeLinejoin: "round",
+									"aria-hidden": "true",
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M4 6l4 4 4-4" })
+								})
+							}),
+							open && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								id: listboxId,
+								className: "cvi-combo-pop",
+								role: "listbox",
+								ref: listRef,
+								children: [renderedGroups.length === 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+									className: "cvi-combo-note cvi-combo-note-empty",
+									children: emptyText
+								}) : renderedGroups.map((group) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: "cvi-combo-group",
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+										className: "cvi-combo-group-label",
+										children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: group.label }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: group.matchedCount })]
+									}), group.options.map(({ item, index }) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
+										type: "button",
+										className: "cvi-combo-opt",
+										role: "option",
+										"data-index": index,
+										"data-active": index === activeIndex ? "true" : "false",
+										"aria-selected": item.id === text,
+										onMouseDown: (event) => {
+											event.preventDefault();
+											choose(item.id);
+										},
+										children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+											className: "cvi-combo-opt-id",
+											children: item.id
+										}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+											className: "cvi-combo-opt-tags",
+											children: [
+												item.audioInput === true && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+													className: "cvi-pill-mini cvi-pill-audio",
+													children: "audio"
+												}),
+												group.tone === "dsh" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+													className: "cvi-pill-mini cvi-pill-dsh",
+													children: "ctx.llm"
+												}),
+												group.tone === "stt" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+													className: "cvi-pill-mini",
+													children: "stt"
+												})
+											]
+										})]
+									}, `${group.key}:${item.id}`))]
+								}, group.key)), remaining > 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+									className: "cvi-combo-note",
+									children: labels.remaining ? labels.remaining(remaining) : `${remaining} more models — type to narrow down.`
+								})]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+						className: customValue ? "cvi-combo-hint cvi-custom-hint" : "cvi-combo-hint",
+						children: hintText
+					})
+				]
+			});
+		}
 		//#endregion
 		//#region src/client/VoiceSettings.jsx
 		/**
@@ -866,6 +1177,9 @@ window.__ModuleLoader__.load({
 		}
 		function asOptStr(value) {
 			return typeof value === "string" ? value : "";
+		}
+		function fmt(template, vars) {
+			return String(template).replace(/\{(\w+)\}/g, (_match, key) => vars[key] === void 0 ? "" : String(vars[key]));
 		}
 		function toFormState(cfg) {
 			const safe = cfg && typeof cfg === "object" ? cfg : {};
@@ -889,8 +1203,12 @@ window.__ModuleLoader__.load({
 			const [err, setErr] = (0, react.useState)("");
 			const [savedNotice, setSavedNotice] = (0, react.useState)(false);
 			const [providers, setProviders] = (0, react.useState)([]);
-			const [sttModels, setSttModels] = (0, react.useState)([]);
 			const [fixerModels, setFixerModels] = (0, react.useState)([]);
+			const [modelsState, setModelsState] = (0, react.useState)({
+				loading: false,
+				data: null,
+				error: ""
+			});
 			const [keyMeta, setKeyMeta] = (0, react.useState)({
 				hasApiKey: false,
 				apiKeySource: "none",
@@ -901,29 +1219,58 @@ window.__ModuleLoader__.load({
 			const dirty = (0, react.useMemo)(() => baseline !== null && JSON.stringify(form) !== JSON.stringify(baseline), [form, baseline]);
 			const modelsReqRef = (0, react.useRef)(0);
 			const modelsAbortRef = (0, react.useRef)(null);
-			const loadSttModels = (0, react.useCallback)(async (targetForm, outerSignal) => {
+			const loadModels = (0, react.useCallback)(async (targetForm, { refresh = false, outerSignal } = {}) => {
 				const reqId = ++modelsReqRef.current;
 				modelsAbortRef.current?.abort();
 				if (targetForm.sttSource === "dsh-provider" && !targetForm.sttProviderId) {
-					setSttModels([]);
+					modelsAbortRef.current = null;
+					setModelsState({
+						loading: false,
+						data: null,
+						error: ""
+					});
 					return;
 				}
 				const controller = new AbortController();
 				modelsAbortRef.current = controller;
 				const onOuterAbort = () => controller.abort();
 				outerSignal?.addEventListener("abort", onOuterAbort, { once: true });
+				setModelsState((prev) => ({
+					...prev,
+					loading: true,
+					error: ""
+				}));
 				try {
 					const params = new URLSearchParams({ source: targetForm.sttSource });
 					if (targetForm.sttSource === "dsh-provider") params.set("providerId", targetForm.sttProviderId);
 					else if (targetForm.proxyBaseUrl) params.set("baseUrl", targetForm.proxyBaseUrl);
+					if (refresh) params.set("refresh", "1");
 					const res = await fetch(`${API_BASE}/models?${params.toString()}`, {
 						cache: "no-store",
 						signal: controller.signal
 					});
-					if (!res.ok || reqId !== modelsReqRef.current) return;
 					const data = await res.json().catch(() => null);
-					if (reqId === modelsReqRef.current && Array.isArray(data?.models)) setSttModels(data.models);
-				} catch {} finally {
+					if (reqId !== modelsReqRef.current) return;
+					if (!res.ok) {
+						setModelsState({
+							loading: false,
+							data: null,
+							error: data?.error || `HTTP ${res.status}`
+						});
+						return;
+					}
+					setModelsState({
+						loading: false,
+						data,
+						error: ""
+					});
+				} catch (error) {
+					if (reqId === modelsReqRef.current && !controller.signal.aborted) setModelsState((prev) => ({
+						...prev,
+						loading: false,
+						error: error instanceof Error ? error.message : String(error)
+					}));
+				} finally {
 					outerSignal?.removeEventListener("abort", onOuterAbort);
 					if (modelsAbortRef.current === controller) modelsAbortRef.current = null;
 				}
@@ -960,14 +1307,14 @@ window.__ModuleLoader__.load({
 					});
 					setProviders(Array.isArray(provData?.providers) ? provData.providers : []);
 					setFixerModels(Array.isArray(fixerData?.models) ? fixerData.models : []);
-					loadSttModels(nextForm, controller.signal);
+					loadModels(nextForm, { outerSignal: controller.signal });
 				}).catch((error) => {
 					if (!controller.signal.aborted) setErr(error instanceof Error ? error.message : String(error));
 				}).finally(() => {
 					if (!controller.signal.aborted) setLoading(false);
 				});
 				return () => controller.abort();
-			}, [loadSttModels]);
+			}, [loadModels]);
 			const selectedProvider = providers.find((p) => p.id === form.sttProviderId);
 			const customUrlChanged = form.sttSource === "custom" && baseline !== null && form.proxyBaseUrl.trim() !== baseline.proxyBaseUrl.trim();
 			const effectiveKeyMeta = form.sttSource === "dsh-provider" ? selectedProvider ? {
@@ -985,6 +1332,73 @@ window.__ModuleLoader__.load({
 			} : keyMeta;
 			const keyTone = effectiveKeyMeta.apiKeyRestricted ? "warning" : effectiveKeyMeta.hasApiKey ? "success" : "neutral";
 			const keyLabel = effectiveKeyMeta.apiKeyRestricted ? t("settings.apiKey.restricted") : effectiveKeyMeta.hasApiKey ? `${t("settings.apiKey.present")} (${t(`settings.apiKey.source.${effectiveKeyMeta.apiKeySource}`)})` : t("settings.apiKey.missing");
+			const modelsData = modelsState.data;
+			const sttModels = Array.isArray(modelsData?.sttModels) ? modelsData.sttModels : [];
+			const providerModels = Array.isArray(modelsData?.models) ? modelsData.models : [];
+			const audioModels = providerModels.filter((m) => m?.audioInput === true);
+			const otherModels = providerModels.filter((m) => m?.audioInput !== true);
+			const modelError = modelsState.error || (typeof modelsData?.error === "string" ? modelsData.error : "");
+			const isLoadingModels = modelsState.loading;
+			let sttGroups = [];
+			if (sttModels.length > 0) sttGroups = [{
+				label: t("settings.combo.group.stt"),
+				items: sttModels,
+				tone: "stt"
+			}];
+			else if (providerModels.length > 0) sttGroups = [{
+				label: t("settings.combo.group.sttFallback"),
+				items: providerModels,
+				tone: "all"
+			}];
+			const chatAudioGroups = [];
+			if (audioModels.length > 0) chatAudioGroups.push({
+				label: t("settings.combo.group.audio"),
+				items: audioModels,
+				tone: "audio"
+			});
+			if (otherModels.length > 0) chatAudioGroups.push({
+				label: t("settings.combo.group.other"),
+				items: otherModels,
+				tone: "all"
+			});
+			const fixerProviderModels = providerModels.filter((m) => !fixerModels.some((f) => f.id === m.id));
+			const fixerGroups = [];
+			if (fixerModels.length > 0) fixerGroups.push({
+				label: t("settings.combo.group.dsh"),
+				items: fixerModels,
+				tone: "dsh"
+			});
+			if (fixerProviderModels.length > 0) fixerGroups.push({
+				label: t("settings.combo.group.provider"),
+				items: fixerProviderModels,
+				tone: "all"
+			});
+			let sttMeta = "";
+			if (sttModels.length > 0) sttMeta = "/models/stt";
+			else if (providerModels.length > 0) sttMeta = "fallback: /models";
+			const chatMeta = providerModels.length > 0 ? "audioInput: true ↑" : "";
+			const fixerMeta = providerModels.length > 0 ? "ctx.llm ↑ + /models" : "ctx.llm";
+			const comboLabels = {
+				openList: t("settings.combo.open"),
+				empty: t("settings.combo.empty"),
+				noMatch: (q) => fmt(t("settings.combo.noMatch"), { q }),
+				remaining: (n) => fmt(t("settings.combo.remaining"), { n }),
+				customValue: (v) => fmt(t("settings.combo.customValue"), { value: v })
+			};
+			const availableDshProvider = providers.find((p) => p.hasApiKey);
+			const switchToDshProvider = (provider) => {
+				const updated = {
+					...form,
+					sttSource: "dsh-provider",
+					sttProviderId: provider.id
+				};
+				setForm(updated);
+				setSavedNotice(false);
+				loadModels(updated);
+			};
+			const refreshModels = () => {
+				loadModels(form, { refresh: true });
+			};
 			const save = async (event) => {
 				event.preventDefault();
 				setSaving(true);
@@ -1019,7 +1433,7 @@ window.__ModuleLoader__.load({
 						apiKeyRestricted: Boolean(payload.apiKeyRestricted)
 					});
 					setSavedNotice(true);
-					loadSttModels(nextForm);
+					loadModels(nextForm);
 				} catch (error) {
 					setErr(error instanceof Error ? error.message : String(error));
 				} finally {
@@ -1030,6 +1444,20 @@ window.__ModuleLoader__.load({
 				className: "cvi-hint",
 				children: t("settings.loading")
 			});
+			let statusClass = "cvi-models-status cvi-status-ok";
+			if (isLoadingModels) statusClass = "cvi-models-status cvi-status-loading";
+			else if (modelError) statusClass = "cvi-models-status cvi-status-warn";
+			let statusContent;
+			if (isLoadingModels) statusContent = /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: t("settings.status.loading") });
+			else if (modelError) statusContent = /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", { children: form.sttSource === "custom" ? fmt(t("settings.status.customError"), { error: modelError }) : fmt(t("settings.status.error"), { error: modelError }) }), form.sttSource === "custom" && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+				className: "cvi-hint",
+				children: [" ", t("settings.status.customHint")]
+			})] });
+			else statusContent = /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: fmt(t("settings.status.summary"), {
+				stt: sttModels.length,
+				audio: audioModels.length,
+				provider: providerModels.length
+			}) });
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("form", {
 				className: "cvi-settings",
 				onSubmit: save,
@@ -1049,6 +1477,35 @@ window.__ModuleLoader__.load({
 								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tag, {
 									tone: keyTone,
 									children: keyLabel
+								})]
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: statusClass,
+								role: "status",
+								children: [statusContent, /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: "cvi-row",
+									children: [
+										!isLoadingModels && modelsData?.cached && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+											className: "cvi-hint",
+											children: t("settings.status.cached")
+										}),
+										form.sttSource === "custom" && modelError && availableDshProvider && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+											variant: "outline",
+											size: "sm",
+											type: "button",
+											disabled: saving,
+											onClick: () => switchToDshProvider(availableDshProvider),
+											children: fmt(t("settings.status.switchToDsh"), { name: availableDshProvider.displayName })
+										}),
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+											variant: "outline",
+											size: "sm",
+											type: "button",
+											disabled: saving || isLoadingModels,
+											onClick: refreshModels,
+											children: t("settings.refreshModels")
+										})
+									]
 								})]
 							}),
 							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
@@ -1076,7 +1533,7 @@ window.__ModuleLoader__.load({
 										};
 										setForm(updated);
 										setSavedNotice(false);
-										loadSttModels(updated);
+										loadModels(updated);
 									}
 								})]
 							}),
@@ -1101,7 +1558,7 @@ window.__ModuleLoader__.load({
 										};
 										setForm(updated);
 										setSavedNotice(false);
-										loadSttModels(updated);
+										loadModels(updated);
 									},
 									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("option", {
 										value: "",
@@ -1168,67 +1625,43 @@ window.__ModuleLoader__.load({
 									}
 								})]
 							}),
-							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-								className: "cvi-field",
-								children: [
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
-										className: "cvi-label",
-										htmlFor: "cvi-stt-model",
-										children: t("settings.sttModel")
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-										className: "cvi-row",
-										children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-											className: "cvi-row-grow",
-											children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input, {
-												id: "cvi-stt-model",
-												list: "cvi-stt-models",
-												disabled: saving,
-												value: form.sttModel,
-												onChange: (e) => {
-													setForm({
-														...form,
-														sttModel: e.target.value
-													});
-													setSavedNotice(false);
-												}
-											})
-										}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-											variant: "outline",
-											size: "sm",
-											type: "button",
-											disabled: saving,
-											onClick: () => void loadSttModels(form),
-											children: t("settings.refreshModels")
-										})]
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("datalist", {
-										id: "cvi-stt-models",
-										children: sttModels.map((m) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("option", {
-											value: m.id,
-											children: m.name
-										}, m.id))
-									})
-								]
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ModelCombobox, {
+								id: "cvi-stt-model",
+								label: t("settings.sttModel"),
+								meta: sttMeta,
+								value: form.sttModel,
+								onChange: (value) => {
+									setForm({
+										...form,
+										sttModel: value
+									});
+									setSavedNotice(false);
+								},
+								groups: sttGroups,
+								disabled: saving,
+								loading: isLoadingModels,
+								placeholder: t("settings.sttModel.placeholder"),
+								hint: t("settings.sttModel.hint"),
+								labels: comboLabels
 							}),
-							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-								className: "cvi-field",
-								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
-									className: "cvi-label",
-									htmlFor: "cvi-chat-audio-model",
-									children: t("settings.chatAudioModel")
-								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input, {
-									id: "cvi-chat-audio-model",
-									disabled: saving,
-									value: form.chatAudioModel,
-									onChange: (e) => {
-										setForm({
-											...form,
-											chatAudioModel: e.target.value
-										});
-										setSavedNotice(false);
-									}
-								})]
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ModelCombobox, {
+								id: "cvi-chat-audio-model",
+								label: t("settings.chatAudioModel"),
+								meta: chatMeta,
+								value: form.chatAudioModel,
+								onChange: (value) => {
+									setForm({
+										...form,
+										chatAudioModel: value
+									});
+									setSavedNotice(false);
+								},
+								groups: chatAudioGroups,
+								disabled: saving,
+								loading: isLoadingModels,
+								placeholder: t("settings.chatAudioModel.placeholder"),
+								hint: t("settings.chatAudioModel.hint"),
+								labels: comboLabels
 							}),
 							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 								className: "cvi-field",
@@ -1272,35 +1705,24 @@ window.__ModuleLoader__.load({
 								className: "cvi-card-title",
 								children: t("settings.fixerCard")
 							}),
-							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-								className: "cvi-field",
-								children: [
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
-										className: "cvi-label",
-										htmlFor: "cvi-fixer-model",
-										children: t("settings.fixerModel")
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input, {
-										id: "cvi-fixer-model",
-										list: "cvi-fixer-models",
-										disabled: saving,
-										value: form.fixerModel,
-										onChange: (e) => {
-											setForm({
-												...form,
-												fixerModel: e.target.value
-											});
-											setSavedNotice(false);
-										}
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("datalist", {
-										id: "cvi-fixer-models",
-										children: fixerModels.map((m) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("option", {
-											value: m.id,
-											children: m.key
-										}, m.key))
-									})
-								]
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ModelCombobox, {
+								id: "cvi-fixer-model",
+								label: t("settings.fixerModel"),
+								meta: fixerMeta,
+								value: form.fixerModel,
+								onChange: (value) => {
+									setForm({
+										...form,
+										fixerModel: value
+									});
+									setSavedNotice(false);
+								},
+								groups: fixerGroups,
+								disabled: saving,
+								loading: isLoadingModels,
+								placeholder: t("settings.fixerModel.placeholder"),
+								hint: t("settings.fixerModel.hint"),
+								labels: comboLabels
 							}),
 							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 								className: "cvi-switch-row",

@@ -15,7 +15,7 @@ A standalone local plugin for DeepSeek Harness (`DSH 0.3.0-rc.3`) that adds cont
 
 ## Unified Settings & UI
 
-- Settings live in **`vt-agents → Settings → Voice Input`**, rendered with DSH's runtime `@deepseek-ai/dsh-client-ui-primitives/client` (0 KB bundled UI library overhead).
+- Settings live in **`vt-agents → Settings → Voice Input`**, rendered with DSH's runtime `@deepseek-ai/dsh-client-ui-primitives/client` (0 KB bundled UI library overhead). Model fields use the shared `ModelCombobox` (grouped API models, typing filter, 80-row DOM cap, custom model IDs).
 - The gear icon next to the microphone is a 1-click shortcut to `vt-agents → Settings → Voice Input` (hidden gracefully when `vt-agents` is not installed).
 - Non-secret preferences persist atomically (`0o600`) to `~/.dsh/context-voice-input/prefs.json` and apply immediately without restarting DSH.
 
@@ -24,7 +24,7 @@ A standalone local plugin for DeepSeek Harness (`DSH 0.3.0-rc.3`) that adds cont
 - `GET/POST /context-voice/config`
 - `GET /context-voice/providers` (sanitized DSH `llm-pi-ai` providers; never returns keys)
 - `GET /context-voice/fixer-models` (DSH `ctx.llm` catalog)
-- `GET /context-voice/models` (discovers `{baseUrl}/models/stt`)
+- `GET /context-voice/models` (discovers `{baseUrl}/models/stt` and `{baseUrl}/models` in parallel; `audioInput` preserved; 60s cache keyed by baseUrl + hashed API key; `?refresh=1` bypasses cache; errors are redacted and never cached)
 - `POST /context-voice/prefetch`
 - `POST /context-voice/transcribe`
 

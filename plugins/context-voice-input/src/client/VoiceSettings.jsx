@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Input, SegmentedControl, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { ModelCombobox } from './ModelCombobox.jsx'
 
 const API_BASE = '/context-voice'
 
@@ -13,6 +14,10 @@ function asStr(value, fallback) {
 
 function asOptStr(value) {
   return typeof value === 'string' ? value : ''
+}
+
+function fmt(template, vars) {
+  return String(template).replace(/\{(\w+)\}/g, (_match, key) => (vars[key] === undefined ? '' : String(vars[key])))
 }
 
 function toFormState(cfg) {
@@ -38,8 +43,8 @@ export function VoiceSettings({ t }) {
   const [err, setErr] = useState('')
   const [savedNotice, setSavedNotice] = useState(false)
   const [providers, setProviders] = useState([])
-  const [sttModels, setSttModels] = useState([])
   const [fixerModels, setFixerModels] = useState([])
+  const [modelsState, setModelsState] = useState({ loading: false, data: null, error: '' })
   const [keyMeta, setKeyMeta] = useState({ hasApiKey: false, apiKeySource: 'none', apiKeyRestricted: false })
   const [baseline, setBaseline] = useState(null)
   const [form, setForm] = useState(() => toFormState({}))
@@ -48,17 +53,19 @@ export function VoiceSettings({ t }) {
   const modelsReqRef = useRef(0)
   const modelsAbortRef = useRef(null)
 
-  const loadSttModels = useCallback(async (targetForm, outerSignal) => {
+  const loadModels = useCallback(async (targetForm, { refresh = false, outerSignal } = {}) => {
     const reqId = ++modelsReqRef.current
     modelsAbortRef.current?.abort()
     if (targetForm.sttSource === 'dsh-provider' && !targetForm.sttProviderId) {
-      setSttModels([])
+      modelsAbortRef.current = null
+      setModelsState({ loading: false, data: null, error: '' })
       return
     }
     const controller = new AbortController()
     modelsAbortRef.current = controller
     const onOuterAbort = () => controller.abort()
     outerSignal?.addEventListener('abort', onOuterAbort, { once: true })
+    setModelsState((prev) => ({ ...prev, loading: true, error: '' }))
     try {
       const params = new URLSearchParams({ source: targetForm.sttSource })
       if (targetForm.sttSource === 'dsh-provider') {
@@ -66,12 +73,19 @@ export function VoiceSettings({ t }) {
       } else if (targetForm.proxyBaseUrl) {
         params.set('baseUrl', targetForm.proxyBaseUrl)
       }
+      if (refresh) params.set('refresh', '1')
       const res = await fetch(`${API_BASE}/models?${params.toString()}`, { cache: 'no-store', signal: controller.signal })
-      if (!res.ok || reqId !== modelsReqRef.current) return
       const data = await res.json().catch(() => null)
-      if (reqId === modelsReqRef.current && Array.isArray(data?.models)) setSttModels(data.models)
-    } catch {
-      // Manual model input remains available when discovery is unsupported.
+      if (reqId !== modelsReqRef.current) return
+      if (!res.ok) {
+        setModelsState({ loading: false, data: null, error: data?.error || `HTTP ${res.status}` })
+        return
+      }
+      setModelsState({ loading: false, data, error: '' })
+    } catch (error) {
+      if (reqId === modelsReqRef.current && !controller.signal.aborted) {
+        setModelsState((prev) => ({ ...prev, loading: false, error: error instanceof Error ? error.message : String(error) }))
+      }
     } finally {
       outerSignal?.removeEventListener('abort', onOuterAbort)
       if (modelsAbortRef.current === controller) modelsAbortRef.current = null
@@ -101,7 +115,7 @@ export function VoiceSettings({ t }) {
         })
         setProviders(Array.isArray(provData?.providers) ? provData.providers : [])
         setFixerModels(Array.isArray(fixerData?.models) ? fixerData.models : [])
-        void loadSttModels(nextForm, controller.signal)
+        void loadModels(nextForm, { outerSignal: controller.signal })
       })
       .catch((error) => {
         if (!controller.signal.aborted) setErr(error instanceof Error ? error.message : String(error))
@@ -110,7 +124,7 @@ export function VoiceSettings({ t }) {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [loadSttModels])
+  }, [loadModels])
 
   const selectedProvider = providers.find((p) => p.id === form.sttProviderId)
   const customUrlChanged = form.sttSource === 'custom' && baseline !== null && form.proxyBaseUrl.trim() !== baseline.proxyBaseUrl.trim()
@@ -128,6 +142,48 @@ export function VoiceSettings({ t }) {
     : effectiveKeyMeta.hasApiKey
       ? `${t('settings.apiKey.present')} (${t(`settings.apiKey.source.${effectiveKeyMeta.apiKeySource}`)})`
       : t('settings.apiKey.missing')
+
+  const modelsData = modelsState.data
+  const sttModels = Array.isArray(modelsData?.sttModels) ? modelsData.sttModels : []
+  const providerModels = Array.isArray(modelsData?.models) ? modelsData.models : []
+  const audioModels = providerModels.filter((m) => m?.audioInput === true)
+  const otherModels = providerModels.filter((m) => m?.audioInput !== true)
+  const modelError = modelsState.error || (typeof modelsData?.error === 'string' ? modelsData.error : '')
+  const isLoadingModels = modelsState.loading
+
+  let sttGroups = []
+  if (sttModels.length > 0) sttGroups = [{ label: t('settings.combo.group.stt'), items: sttModels, tone: 'stt' }]
+  else if (providerModels.length > 0) sttGroups = [{ label: t('settings.combo.group.sttFallback'), items: providerModels, tone: 'all' }]
+  const chatAudioGroups = []
+  if (audioModels.length > 0) chatAudioGroups.push({ label: t('settings.combo.group.audio'), items: audioModels, tone: 'audio' })
+  if (otherModels.length > 0) chatAudioGroups.push({ label: t('settings.combo.group.other'), items: otherModels, tone: 'all' })
+  const fixerProviderModels = providerModels.filter((m) => !fixerModels.some((f) => f.id === m.id))
+  const fixerGroups = []
+  if (fixerModels.length > 0) fixerGroups.push({ label: t('settings.combo.group.dsh'), items: fixerModels, tone: 'dsh' })
+  if (fixerProviderModels.length > 0) fixerGroups.push({ label: t('settings.combo.group.provider'), items: fixerProviderModels, tone: 'all' })
+
+  let sttMeta = ''
+  if (sttModels.length > 0) sttMeta = '/models/stt'
+  else if (providerModels.length > 0) sttMeta = 'fallback: /models'
+  const chatMeta = providerModels.length > 0 ? 'audioInput: true ↑' : ''
+  const fixerMeta = providerModels.length > 0 ? 'ctx.llm ↑ + /models' : 'ctx.llm'
+
+  const comboLabels = {
+    openList: t('settings.combo.open'),
+    empty: t('settings.combo.empty'),
+    noMatch: (q) => fmt(t('settings.combo.noMatch'), { q }),
+    remaining: (n) => fmt(t('settings.combo.remaining'), { n }),
+    customValue: (v) => fmt(t('settings.combo.customValue'), { value: v }),
+  }
+
+  const availableDshProvider = providers.find((p) => p.hasApiKey)
+  const switchToDshProvider = (provider) => {
+    const updated = { ...form, sttSource: 'dsh-provider', sttProviderId: provider.id }
+    setForm(updated)
+    setSavedNotice(false)
+    void loadModels(updated)
+  }
+  const refreshModels = () => { void loadModels(form, { refresh: true }) }
 
   const save = async (event) => {
     event.preventDefault()
@@ -163,7 +219,7 @@ export function VoiceSettings({ t }) {
         apiKeyRestricted: Boolean(payload.apiKeyRestricted),
       })
       setSavedNotice(true)
-      void loadSttModels(nextForm)
+      void loadModels(nextForm)
     } catch (error) {
       setErr(error instanceof Error ? error.message : String(error))
     } finally {
@@ -173,6 +229,28 @@ export function VoiceSettings({ t }) {
 
   if (loading) return <p className="cvi-hint">{t('settings.loading')}</p>
 
+  let statusClass = 'cvi-models-status cvi-status-ok'
+  if (isLoadingModels) statusClass = 'cvi-models-status cvi-status-loading'
+  else if (modelError) statusClass = 'cvi-models-status cvi-status-warn'
+
+  let statusContent
+  if (isLoadingModels) {
+    statusContent = <span>{t('settings.status.loading')}</span>
+  } else if (modelError) {
+    statusContent = (
+      <span>
+        <strong>
+          {form.sttSource === 'custom'
+            ? fmt(t('settings.status.customError'), { error: modelError })
+            : fmt(t('settings.status.error'), { error: modelError })}
+        </strong>
+        {form.sttSource === 'custom' && <span className="cvi-hint"> {t('settings.status.customHint')}</span>}
+      </span>
+    )
+  } else {
+    statusContent = <span>{fmt(t('settings.status.summary'), { stt: sttModels.length, audio: audioModels.length, provider: providerModels.length })}</span>
+  }
+
   return (
     <form className="cvi-settings" onSubmit={save}>
       <p className="cvi-hint">{t('settings.intro')}</p>
@@ -181,6 +259,21 @@ export function VoiceSettings({ t }) {
         <div className="cvi-card-head">
           <h3 className="cvi-card-title">{t('settings.sttCard')}</h3>
           <Tag tone={keyTone}>{keyLabel}</Tag>
+        </div>
+
+        <div className={statusClass} role="status">
+          {statusContent}
+          <div className="cvi-row">
+            {!isLoadingModels && modelsData?.cached && <span className="cvi-hint">{t('settings.status.cached')}</span>}
+            {form.sttSource === 'custom' && modelError && availableDshProvider && (
+              <Button variant="outline" size="sm" type="button" disabled={saving} onClick={() => switchToDshProvider(availableDshProvider)}>
+                {fmt(t('settings.status.switchToDsh'), { name: availableDshProvider.displayName })}
+              </Button>
+            )}
+            <Button variant="outline" size="sm" type="button" disabled={saving || isLoadingModels} onClick={refreshModels}>
+              {t('settings.refreshModels')}
+            </Button>
+          </div>
         </div>
 
         <div className="cvi-field">
@@ -202,7 +295,7 @@ export function VoiceSettings({ t }) {
               }
               setForm(updated)
               setSavedNotice(false)
-              void loadSttModels(updated)
+              void loadModels(updated)
             }}
           />
         </div>
@@ -222,7 +315,7 @@ export function VoiceSettings({ t }) {
                   const updated = { ...form, sttProviderId: e.target.value }
                   setForm(updated)
                   setSavedNotice(false)
-                  void loadSttModels(updated)
+                  void loadModels(updated)
                 }}
               >
                 <option value="">{t('settings.dshProvider.placeholder')}</option>
@@ -263,36 +356,33 @@ export function VoiceSettings({ t }) {
           />
         </div>
 
-        <div className="cvi-field">
-          <label className="cvi-label" htmlFor="cvi-stt-model">{t('settings.sttModel')}</label>
-          <div className="cvi-row">
-            <div className="cvi-row-grow">
-              <Input
-                id="cvi-stt-model"
-                list="cvi-stt-models"
-                disabled={saving}
-                value={form.sttModel}
-                onChange={(e) => { setForm({ ...form, sttModel: e.target.value }); setSavedNotice(false) }}
-              />
-            </div>
-            <Button variant="outline" size="sm" type="button" disabled={saving} onClick={() => void loadSttModels(form)}>
-              {t('settings.refreshModels')}
-            </Button>
-          </div>
-          <datalist id="cvi-stt-models">
-            {sttModels.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </datalist>
-        </div>
+        <ModelCombobox
+          id="cvi-stt-model"
+          label={t('settings.sttModel')}
+          meta={sttMeta}
+          value={form.sttModel}
+          onChange={(value) => { setForm({ ...form, sttModel: value }); setSavedNotice(false) }}
+          groups={sttGroups}
+          disabled={saving}
+          loading={isLoadingModels}
+          placeholder={t('settings.sttModel.placeholder')}
+          hint={t('settings.sttModel.hint')}
+          labels={comboLabels}
+        />
 
-        <div className="cvi-field">
-          <label className="cvi-label" htmlFor="cvi-chat-audio-model">{t('settings.chatAudioModel')}</label>
-          <Input
-            id="cvi-chat-audio-model"
-            disabled={saving}
-            value={form.chatAudioModel}
-            onChange={(e) => { setForm({ ...form, chatAudioModel: e.target.value }); setSavedNotice(false) }}
-          />
-        </div>
+        <ModelCombobox
+          id="cvi-chat-audio-model"
+          label={t('settings.chatAudioModel')}
+          meta={chatMeta}
+          value={form.chatAudioModel}
+          onChange={(value) => { setForm({ ...form, chatAudioModel: value }); setSavedNotice(false) }}
+          groups={chatAudioGroups}
+          disabled={saving}
+          loading={isLoadingModels}
+          placeholder={t('settings.chatAudioModel.placeholder')}
+          hint={t('settings.chatAudioModel.hint')}
+          labels={comboLabels}
+        />
 
         <div className="cvi-field">
           <span className="cvi-label">{t('settings.language')}</span>
@@ -314,19 +404,19 @@ export function VoiceSettings({ t }) {
       <section className="cvi-card">
         <h3 className="cvi-card-title">{t('settings.fixerCard')}</h3>
 
-        <div className="cvi-field">
-          <label className="cvi-label" htmlFor="cvi-fixer-model">{t('settings.fixerModel')}</label>
-          <Input
-            id="cvi-fixer-model"
-            list="cvi-fixer-models"
-            disabled={saving}
-            value={form.fixerModel}
-            onChange={(e) => { setForm({ ...form, fixerModel: e.target.value }); setSavedNotice(false) }}
-          />
-          <datalist id="cvi-fixer-models">
-            {fixerModels.map((m) => <option key={m.key} value={m.id}>{m.key}</option>)}
-          </datalist>
-        </div>
+        <ModelCombobox
+          id="cvi-fixer-model"
+          label={t('settings.fixerModel')}
+          meta={fixerMeta}
+          value={form.fixerModel}
+          onChange={(value) => { setForm({ ...form, fixerModel: value }); setSavedNotice(false) }}
+          groups={fixerGroups}
+          disabled={saving}
+          loading={isLoadingModels}
+          placeholder={t('settings.fixerModel.placeholder')}
+          hint={t('settings.fixerModel.hint')}
+          labels={comboLabels}
+        />
 
         <div className="cvi-switch-row">
           <div>
