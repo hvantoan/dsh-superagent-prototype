@@ -25,6 +25,7 @@ import {
   sliceDraftTail,
   trimSilence,
 } from './src/client/audio.js'
+import { createVoiceSessionStore, formatElapsedSeconds } from './src/client/voice-store.js'
 
 const exec = promisify(execFile)
 
@@ -928,6 +929,110 @@ try {
       await new Promise((resolve) => host.close(resolve))
       await new Promise((resolve) => upstream.close(resolve))
     }
+  }
+
+  // --- 11. VoiceDock shared store & elapsed timer ---
+  {
+    assert.equal(formatElapsedSeconds(0), '00:00')
+    assert.equal(formatElapsedSeconds(-5), '00:00')
+    assert.equal(formatElapsedSeconds(9.8), '00:09')
+    assert.equal(formatElapsedSeconds(65), '01:05')
+    assert.equal(formatElapsedSeconds(600), '10:00')
+
+    let fakeNow = 1000
+    let intervalCb = null
+    let nextTimerId = 1
+    let draft = ''
+    let insertShouldSucceed = true
+    let disposedCount = 0
+
+    class FakeRecording {
+      async start() {}
+      amplitude() { return 0.2 }
+      async stop() { return makeWavBytes(0.2) }
+      async dispose() { disposedCount += 1 }
+    }
+
+    const store = createVoiceSessionStore({
+      RecordingClass: FakeRecording,
+      nowFn: () => fakeNow,
+      setTimeoutFn: () => nextTimerId++,
+      clearTimeoutFn: () => {},
+      setIntervalFn: (fn) => { intervalCb = fn; return nextTimerId++ },
+      clearIntervalFn: () => { intervalCb = null },
+      fetchFn: async (url) => {
+        if (String(url).endsWith('/config')) {
+          return { ok: true, json: async () => ({ maxDurationSeconds: 90, maxAudioBytes: 8 * 1024 * 1024, autoFix: true }) }
+        }
+        if (String(url).endsWith('/prefetch')) {
+          return { ok: true, json: async () => ({}) }
+        }
+        return {
+          ok: true,
+          json: async () => ({ text: 'Fixed text.', rawText: 'raw text', fixed: true }),
+        }
+      },
+    })
+
+    store.syncContext({
+      sessionId: 'dock-s1',
+      inputSnap: { draft: '', occurrences: [] },
+      inputActions: {
+        captureInsertion: () => ({ id: 'span-1' }),
+        insertText: (text) => {
+          if (!insertShouldSucceed) return false
+          draft = text
+          store.syncContext({ inputSnap: { draft, occurrences: [] } })
+          return true
+        },
+        setDraft: (next) => {
+          draft = next
+          store.syncContext({ inputSnap: { draft, occurrences: [] } })
+        },
+      },
+      locked: false,
+      t: (k) => k,
+    })
+
+    await store.start()
+    assert.equal(store.getSnapshot().phase, 'recording')
+    assert.equal(store.isRecording(), true)
+    assert.ok(intervalCb !== null)
+
+    fakeNow += 5200
+    intervalCb()
+    assert.equal(store.getSnapshot().elapsedSeconds, 5)
+
+    await store.finish()
+    assert.equal(store.getSnapshot().phase, 'idle')
+    assert.equal(draft, 'Fixed text.')
+    assert.deepEqual(store.getSnapshot().revertInfo, { rawText: 'raw text', fixedText: 'Fixed text.', showingRaw: false })
+
+    store.toggleRevert()
+    assert.equal(draft, 'raw text')
+    assert.equal(store.getSnapshot().revertInfo.showingRaw, true)
+    store.toggleRevert()
+    assert.equal(draft, 'Fixed text.')
+    store.dismissRevert()
+    assert.equal(store.getSnapshot().revertInfo, null)
+
+    // Conflict keeps pendingText in feedback state until user clicks Insert
+    insertShouldSucceed = false
+    await store.start()
+    await store.finish()
+    assert.equal(store.getSnapshot().phase, 'feedback')
+    assert.equal(store.getSnapshot().pendingText, 'Fixed text.')
+    insertShouldSucceed = true
+    store.insertPending()
+    assert.equal(store.getSnapshot().phase, 'idle')
+    assert.equal(store.getSnapshot().pendingText, '')
+
+    // Cancel aborts active recording and disposes recorder
+    await store.start()
+    store.cancel()
+    assert.equal(store.getSnapshot().phase, 'idle')
+    assert.equal(store.isActive(), false)
+    assert.ok(disposedCount >= 1)
   }
 
   console.log('context-voice-input check: PASS')

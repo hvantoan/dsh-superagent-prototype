@@ -8,16 +8,20 @@ window.__ModuleLoader__.load({
 		let _deepseek_ai_dsh_client_ui_primitives_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
 		let react_jsx_runtime = require("react/jsx-runtime");
 		//#region src/client/styles.css?raw
-		var styles_default = ".cvi-root {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font: var(--dsw-font-xxs-12, 12px/1.3 system-ui, sans-serif);\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-mic-icon {\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  border: 0;\n  border-radius: 999px;\n  corner-shape: round;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease;\n}\n.cvi-mic-icon:hover:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(171, 178, 191, 0.08));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-mic-icon:active:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-active, rgba(171, 178, 191, 0.14));\n}\n.cvi-mic-icon:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n.cvi-mic-icon:focus-visible {\n  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #528bff));\n  outline-offset: 2px;\n}\n.cvi-icon-btn {\n  min-width: 26px;\n  height: 26px;\n  padding-inline: 5px;\n  border-radius: 999px;\n  corner-shape: round;\n}\n.cvi-bar {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 6px;\n  border-radius: 999px;\n  corner-shape: round;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.1));\n}\n.cvi-wave {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  height: 16px;\n}\n.cvi-wave-bar {\n  width: 2px;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-business-primary, #4f7cff);\n  transition: height 70ms linear;\n}\n.cvi-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  max-width: 196px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-pill {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 24px;\n  padding: 0 4px 0 8px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 11px;\n}\n.cvi-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.cvi-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.cvi-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-row-grow {\n  flex: 1 1 220px;\n  min-width: 0;\n}\n.cvi-switch-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 4px 0;\n}\n.cvi-select,\n.cvi-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.cvi-select:focus-visible,\n.cvi-textarea:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary, #4f7cff);\n  outline-offset: -1px;\n}\n.cvi-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-error {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n\n.cvi-models-status {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 12px;\n  line-height: 18px;\n}\n.cvi-status-ok {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-status-warn {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #f59e0b) 40%, transparent);\n  color: var(--dsw-alias-state-warning-primary, #f59e0b);\n}\n.cvi-status-loading {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-field {\n  position: relative;\n}\n.cvi-combo-head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n.cvi-combo-meta {\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-box {\n  position: relative;\n  display: flex;\n  align-items: center;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-base, transparent);\n}\n.cvi-combo-box:focus-within,\n.cvi-combo-box[data-open=\"true\"] {\n  border-color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-input {\n  width: 100%;\n  box-sizing: border-box;\n  border: 0;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 18px;\n  padding: 8px 34px 8px 10px;\n  outline: none;\n}\n.cvi-combo-input::placeholder {\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-chevron {\n  position: absolute;\n  right: 2px;\n  top: 2px;\n  bottom: 2px;\n  width: 28px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n}\n.cvi-combo-chevron:hover {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-combo-chevron:disabled {\n  cursor: default;\n  opacity: 0.5;\n}\n.cvi-combo-chevron svg {\n  transition: transform 120ms ease;\n}\n.cvi-combo-box[data-open=\"true\"] .cvi-combo-chevron svg {\n  transform: rotate(180deg);\n}\n.cvi-combo-pop {\n  position: absolute;\n  top: calc(100% + 5px);\n  left: 0;\n  right: 0;\n  z-index: 30;\n  max-height: 290px;\n  overflow-y: auto;\n  padding: 6px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #161a22));\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.18);\n}\n.cvi-combo-group-label {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 8px 8px 4px;\n  font-size: 10.5px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n  text-transform: uppercase;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-opt {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 7px 9px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  text-align: left;\n  cursor: pointer;\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n}\n.cvi-combo-opt:hover,\n.cvi-combo-opt[data-active=\"true\"] {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.14));\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-opt[aria-selected=\"true\"] {\n  font-weight: 600;\n}\n.cvi-combo-opt-id {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.cvi-combo-opt-tags {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-shrink: 0;\n}\n.cvi-pill-mini {\n  padding: 1px 6px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-family: var(--dsw-font-sans, inherit);\n  font-size: 10px;\n  font-weight: 600;\n}\n.cvi-pill-audio {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-pill-dsh {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-note {\n  margin-top: 4px;\n  padding: 7px 9px;\n  border-top: 1px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  color: var(--dsw-alias-label-tertiary, inherit);\n  font-size: 11.5px;\n}\n.cvi-combo-note-empty {\n  margin-top: 0;\n  border-top: 0;\n}\n.cvi-combo-hint {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-custom-hint {\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n";
+		var styles_default = ".cvi-root {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font: var(--dsw-font-xxs-12, 12px/1.3 system-ui, sans-serif);\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-mic-icon {\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  border: 0;\n  border-radius: 999px;\n  corner-shape: round;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease;\n}\n.cvi-mic-icon:hover:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(171, 178, 191, 0.08));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-mic-icon:active:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-active, rgba(171, 178, 191, 0.14));\n}\n.cvi-mic-icon:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n.cvi-mic-icon:focus-visible {\n  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #528bff));\n  outline-offset: 2px;\n}\n.cvi-mic-icon[data-cvi-recording=\"true\"] {\n  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e06c75) 16%, transparent);\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n.cvi-mic-icon[data-cvi-recording=\"true\"]:hover:not(:disabled) {\n  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e06c75) 24%, transparent);\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n.cvi-sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n/* Mobile-first Voice Dock (`conversation.input.dock`, order 30, below todo/queue) */\n.cvi-dock {\n  box-sizing: border-box;\n  flex: none;\n  overflow: hidden;\n  margin: 0 auto;\n  width: calc(\n    100% -\n    var(--dsh-composer-side-clearance, 16px) * 2 -\n    var(--dsh-composer-dock-inset, 4px) * 4\n  );\n  max-width: calc(\n    var(--dsh-composer-card-max-width, 768px) -\n    var(--dsh-composer-dock-inset, 4px) * 4\n  );\n  border: 0;\n  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.25));\n  border-radius: var(--dsw-radius-lg, 14px);\n  background: var(--dsw-specific-menu, var(--dsw-alias-bg-layer-1, rgba(30, 34, 42, 0.94)));\n  backdrop-filter: var(--dsw-menu-backdrop-filter, blur(12px));\n  box-shadow: var(--dsw-elevation-panel, 0 8px 24px rgba(0, 0, 0, 0.24));\n  color: var(--dsw-alias-label-primary, inherit);\n  font: var(--dsw-font-xs-13, 13px/1.4 system-ui, sans-serif);\n}\n.cvi-dock-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 8px 10px;\n  min-height: 44px;\n  box-sizing: border-box;\n}\n.cvi-dock-recording {\n  gap: 8px;\n}\n.cvi-dock-icon-btn {\n  box-sizing: border-box;\n  display: inline-grid;\n  place-items: center;\n  flex: none;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: 0;\n  border-radius: 999px;\n  corner-shape: round;\n  background: var(--dsw-alias-interactive-bg-hover, rgba(171, 178, 191, 0.08));\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease;\n}\n.cvi-dock-icon-btn:hover:not(:disabled) {\n  background: var(--dsw-alias-interactive-bg-active, rgba(171, 178, 191, 0.16));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-dock-icon-btn:focus-visible,\n.cvi-dock-stop-btn:focus-visible {\n  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #528bff));\n  outline-offset: 2px;\n}\n.cvi-dock-icon-btn-sm {\n  width: 32px;\n  height: 32px;\n  background: transparent;\n}\n.cvi-dock-meter {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n.cvi-rec-dot {\n  flex: none;\n  width: 8px;\n  height: 8px;\n  border-radius: 999px;\n  background: var(--dsw-alias-state-error-primary, #e06c75);\n  animation: cvi-pulse 1.2s ease-in-out infinite;\n}\n@keyframes cvi-pulse {\n  0%, 100% { opacity: 1; transform: scale(1); }\n  50% { opacity: 0.45; transform: scale(0.85); }\n}\n@media (prefers-reduced-motion: reduce) {\n  .cvi-rec-dot {\n    animation: none;\n  }\n}\n.cvi-dock-timer {\n  flex: none;\n  min-width: 40px;\n  font-variant-numeric: tabular-nums;\n  font-size: 13px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-dock-wave {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 2px;\n  flex: 1 1 auto;\n  min-width: 48px;\n  height: 24px;\n  overflow: hidden;\n}\n.cvi-dock-wave-bar {\n  flex: 0 0 3px;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-business-primary, #4f7cff);\n  transition: height 75ms linear;\n}\n.cvi-dock-stop-btn {\n  box-sizing: border-box;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  flex: none;\n  min-height: 36px;\n  padding: 0 14px;\n  border: 0;\n  border-radius: 999px;\n  corner-shape: round;\n  background: var(--dsw-alias-state-error-primary, #e06c75);\n  color: #fff;\n  font: inherit;\n  font-size: 13px;\n  font-weight: 600;\n  cursor: pointer;\n  transition: filter 140ms ease, transform 80ms ease;\n}\n.cvi-dock-stop-btn:hover:not(:disabled) {\n  filter: brightness(1.08);\n}\n.cvi-dock-stop-btn:active:not(:disabled) {\n  transform: scale(0.98);\n}\n.cvi-dock-status {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 13px;\n  line-height: 1.4;\n  color: var(--dsw-alias-label-secondary, inherit);\n  overflow-wrap: anywhere;\n}\n.cvi-dock-feedback {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 12px;\n}\n.cvi-dock-feedback-text {\n  font-size: 13px;\n  line-height: 1.4;\n  color: var(--dsw-alias-label-primary, inherit);\n  overflow-wrap: anywhere;\n}\n.cvi-dock-feedback-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-dock-revert {\n  justify-content: space-between;\n  padding: 6px 10px 6px 12px;\n}\n.cvi-dock-revert-label {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 13px;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-dock-revert-actions {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex: none;\n}\n.cvi-dock-action-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 34px;\n}\n@media (pointer: coarse) {\n  .cvi-mic-icon {\n    width: 40px;\n    height: 40px;\n  }\n  .cvi-dock-row {\n    min-height: 56px;\n    padding: 8px 10px;\n  }\n  .cvi-dock-icon-btn,\n  .cvi-dock-icon-btn-sm {\n    width: 44px;\n    height: 44px;\n  }\n  .cvi-dock-stop-btn {\n    min-height: 44px;\n    padding: 0 16px;\n  }\n  .cvi-dock-action-btn {\n    min-height: 44px;\n    padding-inline: 14px;\n  }\n}\n@media (max-width: 480px) {\n  .cvi-dock-feedback-actions > .cvi-dock-action-btn {\n    flex: 1 1 120px;\n    justify-content: center;\n  }\n}\n.cvi-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.cvi-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.cvi-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.cvi-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.cvi-row-grow {\n  flex: 1 1 220px;\n  min-width: 0;\n}\n.cvi-switch-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 4px 0;\n}\n.cvi-select,\n.cvi-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.cvi-select:focus-visible,\n.cvi-textarea:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary, #4f7cff);\n  outline-offset: -1px;\n}\n.cvi-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.cvi-error {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n\n.cvi-models-status {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-size: 12px;\n  line-height: 18px;\n}\n.cvi-status-ok {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-status-warn {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #f59e0b) 40%, transparent);\n  color: var(--dsw-alias-state-warning-primary, #f59e0b);\n}\n.cvi-status-loading {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-field {\n  position: relative;\n}\n.cvi-combo-head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n.cvi-combo-meta {\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-box {\n  position: relative;\n  display: flex;\n  align-items: center;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-base, transparent);\n}\n.cvi-combo-box:focus-within,\n.cvi-combo-box[data-open=\"true\"] {\n  border-color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-input {\n  width: 100%;\n  box-sizing: border-box;\n  border: 0;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 18px;\n  padding: 8px 34px 8px 10px;\n  outline: none;\n}\n.cvi-combo-input::placeholder {\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-chevron {\n  position: absolute;\n  right: 2px;\n  top: 2px;\n  bottom: 2px;\n  width: 28px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, inherit);\n  cursor: pointer;\n}\n.cvi-combo-chevron:hover {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.cvi-combo-chevron:disabled {\n  cursor: default;\n  opacity: 0.5;\n}\n.cvi-combo-chevron svg {\n  transition: transform 120ms ease;\n}\n.cvi-combo-box[data-open=\"true\"] .cvi-combo-chevron svg {\n  transform: rotate(180deg);\n}\n.cvi-combo-pop {\n  position: absolute;\n  top: calc(100% + 5px);\n  left: 0;\n  right: 0;\n  z-index: 30;\n  max-height: 290px;\n  overflow-y: auto;\n  padding: 6px;\n  border-radius: 10px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.35));\n  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #161a22));\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.18);\n}\n.cvi-combo-group-label {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 8px 8px 4px;\n  font-size: 10.5px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n  text-transform: uppercase;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-combo-opt {\n  width: 100%;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 7px 9px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-primary, inherit);\n  text-align: left;\n  cursor: pointer;\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n}\n.cvi-combo-opt:hover,\n.cvi-combo-opt[data-active=\"true\"] {\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.14));\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-opt[aria-selected=\"true\"] {\n  font-weight: 600;\n}\n.cvi-combo-opt-id {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.cvi-combo-opt-tags {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-shrink: 0;\n}\n.cvi-pill-mini {\n  padding: 1px 6px;\n  border-radius: 999px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));\n  color: var(--dsw-alias-label-secondary, inherit);\n  font-family: var(--dsw-font-sans, inherit);\n  font-size: 10px;\n  font-weight: 600;\n}\n.cvi-pill-audio {\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #38c172) 35%, transparent);\n  color: var(--dsw-alias-state-success-primary, #38c172);\n}\n.cvi-pill-dsh {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4f7cff) 35%, transparent);\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n.cvi-combo-note {\n  margin-top: 4px;\n  padding: 7px 9px;\n  border-top: 1px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  color: var(--dsw-alias-label-tertiary, inherit);\n  font-size: 11.5px;\n}\n.cvi-combo-note-empty {\n  margin-top: 0;\n  border-top: 0;\n}\n.cvi-combo-hint {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.cvi-custom-hint {\n  color: var(--dsw-alias-brand-primary, #4f7cff);\n}\n";
 		//#endregion
 		//#region src/client/locales.js
 		const NAMESPACE = "contextVoiceInput";
 		const EN = {
 			"panel.label": "Voice Input",
+			"dock.label": "Voice input controls",
 			"mic.label": "Dictate with context (Alt+Space)",
+			"mic.label.recording": "Stop recording (Alt+Space)",
 			"mic.stop": "Stop recording",
+			"mic.stopShort": "Stop",
 			"mic.cancel": "Cancel recording",
 			"mic.retry": "Record again",
+			"mic.dismiss": "Close",
 			"mic.settings": "Open Voice settings in vt-agents",
 			"status.requesting": "Allow mic…",
 			"status.recording": "Listening…",
@@ -101,10 +105,14 @@ window.__ModuleLoader__.load({
 		};
 		const VI = {
 			"panel.label": "Voice Input",
+			"dock.label": "Điều khiển ghi âm",
 			"mic.label": "Đọc giọng nói theo ngữ cảnh (Alt+Space)",
+			"mic.label.recording": "Dừng ghi âm (Alt+Space)",
 			"mic.stop": "Dừng ghi âm",
+			"mic.stopShort": "Dừng",
 			"mic.cancel": "Hủy ghi âm",
 			"mic.retry": "Ghi lại",
+			"mic.dismiss": "Đóng",
 			"mic.settings": "Mở cài đặt Voice trong vt-agents",
 			"status.requesting": "Chờ quyền micro…",
 			"status.recording": "Đang nghe…",
@@ -413,14 +421,455 @@ window.__ModuleLoader__.load({
 			}
 		};
 		//#endregion
-		//#region src/client/VoiceActivity.jsx
+		//#region src/client/voice-store.js
 		/**
-		* Composer microphone activity (`conversation.input.activity`) using DSH UI primitives.
-		* The gear button is a 1-click shortcut to `vt-agents -> Settings -> Voice Input`.
+		* Session-scoped client state shared between `VoiceActivity` (composer toolbar mic trigger)
+		* and `VoiceDock` (`conversation.input.dock`, order 30).
 		*/
 		const API_BASE$1 = "/context-voice";
 		const REVERT_PILL_MS = 12e3;
-		function MicIcon() {
+		const DEFAULT_LIMITS = {
+			maxDurationSeconds: 120,
+			maxAudioBytes: 8388608,
+			autoFix: true
+		};
+		/**
+		* Format elapsed recording seconds as `MM:SS`.
+		* @param {number} totalSeconds
+		* @returns {string}
+		*/
+		function formatElapsedSeconds(totalSeconds) {
+			const safe = Number.isFinite(totalSeconds) && totalSeconds > 0 ? Math.floor(totalSeconds) : 0;
+			const mins = Math.floor(safe / 60);
+			const secs = safe % 60;
+			return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+		}
+		function readDraftMeta(snap) {
+			try {
+				return {
+					draftBeforeCursor: typeof snap?.draft === "string" ? sliceDraftTail(snap.draft, 300) : "",
+					references: Array.isArray(snap?.occurrences) ? snap.occurrences.map((occ) => occ?.label || occ?.text || occ?.ref).filter((x) => typeof x === "string" && x.trim()) : []
+				};
+			} catch {
+				return {
+					draftBeforeCursor: "",
+					references: []
+				};
+			}
+		}
+		function createEmptySnapshot() {
+			return {
+				phase: "idle",
+				message: "",
+				pendingText: "",
+				revertInfo: null,
+				elapsedSeconds: 0,
+				maxDurationSeconds: DEFAULT_LIMITS.maxDurationSeconds,
+				recording: null
+			};
+		}
+		/**
+		* Create a single-session voice capture controller compatible with `useSyncExternalStore`.
+		* Accepts optional dependency overrides so Node tests can exercise state transitions directly.
+		*/
+		function createVoiceSessionStore(deps = {}) {
+			const RecordingClass = deps.RecordingClass ?? Recording;
+			const fetchFn = deps.fetchFn ?? ((...args) => fetch(...args));
+			const setTimeoutFn = deps.setTimeoutFn ?? ((fn, ms) => window.setTimeout(fn, ms));
+			const clearTimeoutFn = deps.clearTimeoutFn ?? ((id) => window.clearTimeout(id));
+			const setIntervalFn = deps.setIntervalFn ?? ((fn, ms) => window.setInterval(fn, ms));
+			const clearIntervalFn = deps.clearIntervalFn ?? ((id) => window.clearInterval(id));
+			const nowFn = deps.nowFn ?? (() => Date.now());
+			let state = createEmptySnapshot();
+			let limits = { ...DEFAULT_LIMITS };
+			let active = null;
+			let gen = 0;
+			let revertTimer = null;
+			let elapsedTimer = null;
+			let mounts = 0;
+			let unmountTimer = null;
+			let sessionId = "";
+			let inputSnap = null;
+			let inputActions = null;
+			let locked = false;
+			let t = (key) => key;
+			const listeners = /* @__PURE__ */ new Set();
+			const emit = () => {
+				for (const listener of listeners) listener();
+			};
+			const setState = (patch) => {
+				state = {
+					...state,
+					...patch
+				};
+				emit();
+			};
+			const clearElapsedTimer = () => {
+				if (elapsedTimer !== null) {
+					clearIntervalFn(elapsedTimer);
+					elapsedTimer = null;
+				}
+			};
+			const clearRevertTimer = () => {
+				if (revertTimer !== null) {
+					clearTimeoutFn(revertTimer);
+					revertTimer = null;
+				}
+			};
+			const clearRevertSoon = () => {
+				clearRevertTimer();
+				revertTimer = setTimeoutFn(() => {
+					revertTimer = null;
+					setState({ revertInfo: null });
+				}, REVERT_PILL_MS);
+			};
+			const localizeError = (error) => {
+				const kind = error?.kind;
+				if (kind && [
+					"unavailable",
+					"permission",
+					"deviceMissing",
+					"interrupted",
+					"empty",
+					"cancelled"
+				].includes(kind)) return t(`error.${kind}`);
+				return error instanceof Error ? error.message : t("error.generic");
+			};
+			const cancel = () => {
+				gen += 1;
+				clearElapsedTimer();
+				const current = active;
+				active = null;
+				if (current) {
+					if (current.timer !== null) clearTimeoutFn(current.timer);
+					if (current.phaseTimer !== null) clearTimeoutFn(current.phaseTimer);
+					current.abort.abort();
+					current.recording.dispose().catch(() => {});
+				}
+				setState({
+					phase: "idle",
+					message: "",
+					pendingText: "",
+					elapsedSeconds: 0,
+					recording: null
+				});
+			};
+			const resetForSessionChange = () => {
+				clearRevertTimer();
+				setState({ revertInfo: null });
+				cancel();
+			};
+			const dismissFeedback = () => {
+				if (state.phase !== "feedback") return;
+				setState({
+					phase: "idle",
+					message: "",
+					pendingText: "",
+					elapsedSeconds: 0,
+					recording: null
+				});
+			};
+			const dismissRevert = () => {
+				clearRevertTimer();
+				setState({ revertInfo: null });
+			};
+			const finish = async () => {
+				const current = active;
+				if (!current || current.phase !== "recording") return;
+				current.phase = "transcribing";
+				const run = gen;
+				if (current.timer !== null) {
+					clearTimeoutFn(current.timer);
+					current.timer = null;
+				}
+				clearElapsedTimer();
+				setState({
+					phase: "transcribing",
+					recording: null
+				});
+				try {
+					const wavBytes = await current.recording.stop(current.maxDurationSeconds);
+					if (run !== gen) return;
+					if (wavBytes.byteLength > current.maxAudioBytes) {
+						setState({
+							phase: "feedback",
+							message: t("error.generic"),
+							pendingText: ""
+						});
+						return;
+					}
+					if (current.autoFix) current.phaseTimer = setTimeoutFn(() => {
+						if (run === gen && active === current) setState({ phase: "refining" });
+					}, 900);
+					const meta = readDraftMeta(inputSnap);
+					const response = await fetchFn(`${API_BASE$1}/transcribe`, {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({
+							sessionId,
+							audioBase64: audioBase64(wavBytes),
+							draftBeforeCursor: meta.draftBeforeCursor,
+							references: meta.references
+						}),
+						signal: current.abort.signal
+					});
+					if (current.phaseTimer !== null) {
+						clearTimeoutFn(current.phaseTimer);
+						current.phaseTimer = null;
+					}
+					if (run !== gen) return;
+					const payload = await response.json().catch(() => ({}));
+					if (!response.ok) {
+						setState({
+							phase: "feedback",
+							message: payload?.error || t("error.generic"),
+							pendingText: ""
+						});
+						return;
+					}
+					const finalText = typeof payload?.text === "string" ? payload.text : "";
+					const rawText = typeof payload?.rawText === "string" ? payload.rawText : finalText;
+					if (!finalText) {
+						setState({
+							phase: "feedback",
+							message: t("status.empty"),
+							pendingText: ""
+						});
+						return;
+					}
+					if (!inputActions?.insertText(finalText, current.span)) {
+						setState({
+							phase: "feedback",
+							message: t("status.conflict"),
+							pendingText: finalText
+						});
+						return;
+					}
+					if (payload.fixed && rawText && rawText !== finalText) {
+						setState({
+							phase: "idle",
+							message: "",
+							pendingText: "",
+							elapsedSeconds: 0,
+							revertInfo: {
+								rawText,
+								fixedText: finalText,
+								showingRaw: false
+							}
+						});
+						clearRevertSoon();
+					} else setState({
+						phase: "idle",
+						message: "",
+						pendingText: "",
+						elapsedSeconds: 0,
+						revertInfo: null
+					});
+				} catch (error) {
+					if (current.phaseTimer !== null) {
+						clearTimeoutFn(current.phaseTimer);
+						current.phaseTimer = null;
+					}
+					if (run === gen) setState({
+						phase: "feedback",
+						message: localizeError(error),
+						pendingText: ""
+					});
+				} finally {
+					if (run === gen) active = null;
+				}
+			};
+			const start = async () => {
+				if (locked || active || !inputActions) return;
+				const run = ++gen;
+				const recording = new RecordingClass();
+				const current = {
+					recording,
+					abort: new AbortController(),
+					span: inputActions.captureInsertion(),
+					phase: "requesting",
+					maxDurationSeconds: limits.maxDurationSeconds,
+					maxAudioBytes: limits.maxAudioBytes,
+					autoFix: limits.autoFix,
+					startedAt: 0,
+					timer: null,
+					phaseTimer: null
+				};
+				active = current;
+				setState({
+					phase: "requesting",
+					message: "",
+					pendingText: "",
+					elapsedSeconds: 0,
+					maxDurationSeconds: limits.maxDurationSeconds,
+					recording: null
+				});
+				Promise.resolve().then(() => fetchFn(`${API_BASE$1}/config`, {
+					cache: "no-store",
+					signal: current.abort.signal
+				})).then((res) => res && res.ok ? res.json() : null).then((cfg) => {
+					if (cfg && run === gen) {
+						limits = {
+							maxDurationSeconds: cfg.maxDurationSeconds || DEFAULT_LIMITS.maxDurationSeconds,
+							maxAudioBytes: cfg.maxAudioBytes || DEFAULT_LIMITS.maxAudioBytes,
+							autoFix: cfg.autoFix !== false
+						};
+						if (active) Object.assign(active, limits);
+						setState({ maxDurationSeconds: limits.maxDurationSeconds });
+					}
+				}).catch(() => {});
+				const meta = readDraftMeta(inputSnap);
+				Promise.resolve().then(() => fetchFn(`${API_BASE$1}/prefetch`, {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({
+						sessionId,
+						draftBeforeCursor: meta.draftBeforeCursor,
+						references: meta.references
+					}),
+					signal: current.abort.signal
+				})).catch(() => {});
+				try {
+					await recording.start((error) => {
+						if (run !== gen || active !== current || current.phase === "transcribing") return;
+						active = null;
+						clearElapsedTimer();
+						if (current.timer !== null) clearTimeoutFn(current.timer);
+						current.abort.abort();
+						setState({
+							phase: "feedback",
+							message: localizeError(error),
+							pendingText: "",
+							recording: null
+						});
+					});
+					if (run !== gen || active !== current) return;
+					current.phase = "recording";
+					current.startedAt = nowFn();
+					clearElapsedTimer();
+					elapsedTimer = setIntervalFn(() => {
+						if (run !== gen || active !== current || current.phase !== "recording") return;
+						const nextElapsed = Math.floor((nowFn() - current.startedAt) / 1e3);
+						if (nextElapsed !== state.elapsedSeconds) setState({ elapsedSeconds: nextElapsed });
+					}, 250);
+					current.timer = setTimeoutFn(() => {
+						finish();
+					}, current.maxDurationSeconds * 1e3);
+					setState({
+						phase: "recording",
+						elapsedSeconds: 0,
+						recording
+					});
+				} catch (error) {
+					await recording.dispose().catch(() => {});
+					if (run === gen) {
+						active = null;
+						clearElapsedTimer();
+						setState({
+							phase: "feedback",
+							message: localizeError(error),
+							pendingText: "",
+							recording: null
+						});
+					}
+				}
+			};
+			const toggleRevert = () => {
+				const info = state.revertInfo;
+				if (!info) return;
+				const currentDraft = typeof inputSnap?.draft === "string" ? inputSnap.draft : "";
+				const hasChips = Array.isArray(inputSnap?.occurrences) && inputSnap.occurrences.length > 0;
+				const fromText = info.showingRaw ? info.rawText : info.fixedText;
+				const toText = info.showingRaw ? info.fixedText : info.rawText;
+				if (hasChips || !currentDraft.includes(fromText) || typeof inputActions?.setDraft !== "function") {
+					dismissRevert();
+					return;
+				}
+				const idx = currentDraft.lastIndexOf(fromText);
+				inputActions.setDraft(currentDraft.slice(0, idx) + toText + currentDraft.slice(idx + fromText.length));
+				setState({ revertInfo: {
+					...info,
+					showingRaw: !info.showingRaw
+				} });
+				clearRevertSoon();
+			};
+			const insertPending = () => {
+				if (!state.pendingText || !inputActions) return;
+				if (inputActions.insertText(state.pendingText, inputActions.captureInsertion())) setState({
+					phase: "idle",
+					message: "",
+					pendingText: "",
+					elapsedSeconds: 0,
+					recording: null
+				});
+			};
+			return {
+				getSnapshot: () => state,
+				subscribe: (listener) => {
+					listeners.add(listener);
+					return () => {
+						listeners.delete(listener);
+					};
+				},
+				syncContext: (ctx) => {
+					if (ctx.sessionId !== void 0) sessionId = ctx.sessionId;
+					if (ctx.inputSnap !== void 0) inputSnap = ctx.inputSnap;
+					if (ctx.inputActions !== void 0) inputActions = ctx.inputActions;
+					if (ctx.locked !== void 0) locked = ctx.locked;
+					if (ctx.t !== void 0) t = ctx.t;
+				},
+				retain: () => {
+					if (unmountTimer !== null) {
+						clearTimeoutFn(unmountTimer);
+						unmountTimer = null;
+					}
+					mounts += 1;
+					return () => {
+						mounts = Math.max(0, mounts - 1);
+						if (mounts === 0) unmountTimer = setTimeoutFn(() => {
+							unmountTimer = null;
+							if (mounts === 0) {
+								clearRevertTimer();
+								cancel();
+							}
+						}, 0);
+					};
+				},
+				isActive: () => active !== null,
+				isRecording: () => active?.phase === "recording",
+				isLocked: () => locked,
+				start,
+				finish,
+				cancel,
+				dismissFeedback,
+				dismissRevert,
+				toggleRevert,
+				insertPending,
+				resetForSessionChange
+			};
+		}
+		const sessionStores = /* @__PURE__ */ new Map();
+		/**
+		* Retrieve (or lazily create) the voice store bound to a DSH conversation session.
+		* @param {string} sessionId
+		*/
+		function getVoiceSessionStore(sessionId) {
+			const key = sessionId || "__default__";
+			let store = sessionStores.get(key);
+			if (!store) {
+				store = createVoiceSessionStore();
+				sessionStores.set(key, store);
+			}
+			return store;
+		}
+		//#endregion
+		//#region src/client/VoiceActivity.jsx
+		/**
+		* Composer microphone trigger (`conversation.input.activity`).
+		* Active recording/processing/feedback/revert UI lives in `VoiceDock`
+		* (`conversation.input.dock`, order 30) so the toolbar and Send button never collapse.
+		*/
+		function MicIcon$1() {
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
 				width: "16",
 				height: "16",
@@ -445,10 +894,105 @@ window.__ModuleLoader__.load({
 				]
 			});
 		}
+		function createVoiceActivity() {
+			return function VoiceActivity({ sessionId, useInput, inputActions, locked, onActiveChange, t }) {
+				const store = getVoiceSessionStore(sessionId);
+				const inputSnap = useInput((s) => s);
+				store.syncContext({
+					sessionId,
+					inputSnap,
+					inputActions,
+					locked,
+					t
+				});
+				(0, react.useLayoutEffect)(() => {
+					onActiveChange?.(false);
+				}, [onActiveChange]);
+				(0, react.useEffect)(() => store.retain(), [store]);
+				const { phase } = (0, react.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+				const isRecording = phase === "recording";
+				const isBusy = phase === "requesting" || phase === "transcribing" || phase === "refining";
+				(0, react.useEffect)(() => {
+					const onKeyDown = (event) => {
+						if (event.key === "Escape" && store.isActive()) {
+							event.preventDefault();
+							store.cancel();
+							return;
+						}
+						if (shouldTriggerHotkey(event)) {
+							event.preventDefault();
+							if (store.isRecording()) store.finish();
+							else if (!store.isActive() && !store.isLocked()) store.start();
+						}
+					};
+					document.addEventListener("keydown", onKeyDown);
+					return () => {
+						document.removeEventListener("keydown", onKeyDown);
+					};
+				}, [store]);
+				const handleClick = () => {
+					if (isRecording) store.finish();
+					else if (!isBusy && !locked) store.start();
+				};
+				const label = isRecording ? t("mic.label.recording") : t("mic.label");
+				return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+					className: "cvi-root",
+					children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
+						label,
+						side: "top",
+						portal: true,
+						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: "cvi-mic-icon",
+							"data-cvi-recording": isRecording ? "true" : void 0,
+							"aria-pressed": isRecording,
+							disabled: locked || isBusy,
+							"aria-label": label,
+							onMouseDown: (e) => e.preventDefault(),
+							onClick: handleClick,
+							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(MicIcon$1, {})
+						})
+					})
+				});
+			};
+		}
+		//#endregion
+		//#region src/client/VoiceDock.jsx
+		/**
+		* Mobile-first Voice Dock (`conversation.input.dock`, order 30).
+		* Positioned directly below `todo` (0) and `queue` (20), right above the composer card
+		* for comfortable one-handed thumb reach and full-width readability.
+		*/
+		const WAVE_BAR_COUNT = 18;
+		function MicIcon() {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
+				width: "16",
+				height: "16",
+				viewBox: "0 0 24 24",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.9",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: [
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
+						x: "9",
+						y: "3",
+						width: "6",
+						height: "11",
+						rx: "3"
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M5 10a7 7 0 0 0 14 0" }),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12 17v4" }),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M8 21h8" })
+				]
+			});
+		}
 		function StopIcon() {
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "12",
-				height: "12",
+				width: "13",
+				height: "13",
 				viewBox: "0 0 24 24",
 				fill: "currentColor",
 				"aria-hidden": "true",
@@ -457,14 +1001,14 @@ window.__ModuleLoader__.load({
 					y: "5",
 					width: "14",
 					height: "14",
-					rx: "2"
+					rx: "2.5"
 				})
 			});
 		}
 		function CloseIcon() {
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "13",
-				height: "13",
+				width: "16",
+				height: "16",
 				viewBox: "0 0 24 24",
 				fill: "none",
 				stroke: "currentColor",
@@ -475,387 +1019,157 @@ window.__ModuleLoader__.load({
 			});
 		}
 		function Waveform({ recording }) {
-			const [levels, setLevels] = (0, react.useState)([
-				3,
-				5,
-				4,
-				6,
-				4,
-				5,
-				3
-			]);
+			const [levels, setLevels] = (0, react.useState)(() => Array.from({ length: WAVE_BAR_COUNT }, (_, i) => 4 + i % 3 * 2));
 			(0, react.useEffect)(() => {
 				if (!recording) return;
 				const timer = window.setInterval(() => {
 					const rms = recording.amplitude();
-					const scaled = Math.min(14, Math.max(3, Math.round(rms * 140)));
+					const scaled = Math.min(22, Math.max(4, Math.round(rms * 180)));
 					setLevels((prev) => [...prev.slice(1), scaled]);
 				}, 80);
 				return () => window.clearInterval(timer);
 			}, [recording]);
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-				className: "cvi-wave",
+				className: "cvi-dock-wave",
 				"aria-hidden": "true",
 				children: levels.map((h, idx) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-					className: "cvi-wave-bar",
+					className: "cvi-dock-wave-bar",
 					style: { height: `${h}px` }
 				}, idx))
 			});
 		}
-		function readDraftMeta(snap) {
-			try {
-				return {
-					draftBeforeCursor: typeof snap?.draft === "string" ? sliceDraftTail(snap.draft, 300) : "",
-					references: Array.isArray(snap?.occurrences) ? snap.occurrences.map((occ) => occ?.label || occ?.text || occ?.ref).filter((x) => typeof x === "string" && x.trim()) : []
-				};
-			} catch {
-				return {
-					draftBeforeCursor: "",
-					references: []
-				};
-			}
-		}
-		function createVoiceActivity() {
-			return function VoiceActivity({ sessionId, useInput, inputActions, locked, onActiveChange, t }) {
+		function createVoiceDock() {
+			return function VoiceDock({ sessionId, useInput, inputActions, t }) {
+				const store = getVoiceSessionStore(sessionId);
 				const inputSnap = useInput((s) => s);
-				const inputSnapRef = (0, react.useRef)(inputSnap);
-				inputSnapRef.current = inputSnap;
-				const [phase, setPhase] = (0, react.useState)("idle");
-				const [message, setMessage] = (0, react.useState)("");
-				const [pendingText, setPendingText] = (0, react.useState)("");
-				const [revertInfo, setRevertInfo] = (0, react.useState)(null);
-				const [limits, setLimits] = (0, react.useState)({
-					maxDurationSeconds: 120,
-					maxAudioBytes: 8388608,
-					autoFix: true
-				});
-				const activeRef = (0, react.useRef)(null);
-				const genRef = (0, react.useRef)(0);
-				const revertTimerRef = (0, react.useRef)(null);
-				const startRef = (0, react.useRef)(null);
-				const finishRef = (0, react.useRef)(null);
-				const cancelRef = (0, react.useRef)(null);
-				const lockedRef = (0, react.useRef)(locked);
-				lockedRef.current = locked;
-				const expanded = phase !== "idle";
-				(0, react.useLayoutEffect)(() => {
-					onActiveChange?.(expanded);
-					return () => {
-						onActiveChange?.(false);
-					};
-				}, [expanded, onActiveChange]);
-				const clearRevertSoon = (0, react.useCallback)(() => {
-					if (revertTimerRef.current) window.clearTimeout(revertTimerRef.current);
-					revertTimerRef.current = window.setTimeout(() => setRevertInfo(null), REVERT_PILL_MS);
-				}, []);
-				const cancel = (0, react.useCallback)(() => {
-					genRef.current++;
-					const active = activeRef.current;
-					activeRef.current = null;
-					if (active) {
-						if (active.timer) window.clearTimeout(active.timer);
-						if (active.phaseTimer) window.clearTimeout(active.phaseTimer);
-						active.abort.abort();
-						active.recording.dispose().catch(() => {});
-					}
-					setPendingText("");
-					setMessage("");
-					setPhase("idle");
-				}, []);
-				(0, react.useEffect)(() => {
-					if (revertTimerRef.current) {
-						window.clearTimeout(revertTimerRef.current);
-						revertTimerRef.current = null;
-					}
-					setRevertInfo(null);
-					cancel();
-				}, [cancel, sessionId]);
-				const localizeError = (0, react.useCallback)((error) => {
-					const kind = error?.kind;
-					if (kind && [
-						"unavailable",
-						"permission",
-						"deviceMissing",
-						"interrupted",
-						"empty",
-						"cancelled"
-					].includes(kind)) return t(`error.${kind}`);
-					return error instanceof Error ? error.message : t("error.generic");
-				}, [t]);
-				const finish = (0, react.useCallback)(async () => {
-					const active = activeRef.current;
-					if (!active || active.phase !== "recording") return;
-					active.phase = "transcribing";
-					const run = genRef.current;
-					if (active.timer) window.clearTimeout(active.timer);
-					setPhase("transcribing");
-					try {
-						const wavBytes = await active.recording.stop(active.maxDurationSeconds);
-						if (run !== genRef.current) return;
-						if (wavBytes.byteLength > active.maxAudioBytes) {
-							setMessage(t("error.generic"));
-							setPhase("feedback");
-							return;
-						}
-						if (active.autoFix) active.phaseTimer = window.setTimeout(() => {
-							if (run === genRef.current && activeRef.current === active) setPhase("refining");
-						}, 900);
-						const meta = readDraftMeta(inputSnapRef.current);
-						const response = await fetch(`${API_BASE$1}/transcribe`, {
-							method: "POST",
-							headers: { "content-type": "application/json" },
-							body: JSON.stringify({
-								sessionId,
-								audioBase64: audioBase64(wavBytes),
-								draftBeforeCursor: meta.draftBeforeCursor,
-								references: meta.references
-							}),
-							signal: active.abort.signal
-						});
-						if (active.phaseTimer) window.clearTimeout(active.phaseTimer);
-						if (run !== genRef.current) return;
-						const payload = await response.json().catch(() => ({}));
-						if (!response.ok) {
-							setMessage(payload?.error || t("error.generic"));
-							setPhase("feedback");
-							return;
-						}
-						const finalText = typeof payload?.text === "string" ? payload.text : "";
-						const rawText = typeof payload?.rawText === "string" ? payload.rawText : finalText;
-						if (!finalText) {
-							setMessage(t("status.empty"));
-							setPhase("feedback");
-							return;
-						}
-						if (!inputActions.insertText(finalText, active.span)) {
-							setPendingText(finalText);
-							setMessage(t("status.conflict"));
-							setPhase("feedback");
-							return;
-						}
-						if (payload.fixed && rawText && rawText !== finalText) {
-							setRevertInfo({
-								rawText,
-								fixedText: finalText,
-								showingRaw: false
-							});
-							clearRevertSoon();
-						} else setRevertInfo(null);
-						setPhase("idle");
-					} catch (error) {
-						if (active.phaseTimer) window.clearTimeout(active.phaseTimer);
-						if (run === genRef.current) {
-							setMessage(localizeError(error));
-							setPhase("feedback");
-						}
-					} finally {
-						if (run === genRef.current) activeRef.current = null;
-					}
-				}, [
-					clearRevertSoon,
-					inputActions,
-					localizeError,
+				store.syncContext({
 					sessionId,
+					inputSnap,
+					inputActions,
 					t
-				]);
-				const start = (0, react.useCallback)(async () => {
-					if (locked || activeRef.current) return;
-					const run = ++genRef.current;
-					const recording = new Recording();
-					const active = {
-						recording,
-						abort: new AbortController(),
-						span: inputActions.captureInsertion(),
-						phase: "requesting",
-						maxDurationSeconds: limits.maxDurationSeconds,
-						maxAudioBytes: limits.maxAudioBytes,
-						autoFix: limits.autoFix,
-						timer: null,
-						phaseTimer: null
-					};
-					activeRef.current = active;
-					setPendingText("");
-					setMessage("");
-					setPhase("requesting");
-					fetch(`${API_BASE$1}/config`, {
-						cache: "no-store",
-						signal: active.abort.signal
-					}).then((res) => res.ok ? res.json() : null).then((cfg) => {
-						if (cfg && run === genRef.current) {
-							const nextLimits = {
-								maxDurationSeconds: cfg.maxDurationSeconds || 120,
-								maxAudioBytes: cfg.maxAudioBytes || 8388608,
-								autoFix: cfg.autoFix !== false
-							};
-							setLimits((prev) => prev.maxDurationSeconds === nextLimits.maxDurationSeconds && prev.maxAudioBytes === nextLimits.maxAudioBytes && prev.autoFix === nextLimits.autoFix ? prev : nextLimits);
-							if (activeRef.current) Object.assign(activeRef.current, nextLimits);
-						}
-					}).catch(() => {});
-					const meta = readDraftMeta(inputSnapRef.current);
-					fetch(`${API_BASE$1}/prefetch`, {
-						method: "POST",
-						headers: { "content-type": "application/json" },
-						body: JSON.stringify({
-							sessionId,
-							draftBeforeCursor: meta.draftBeforeCursor,
-							references: meta.references
+				});
+				(0, react.useEffect)(() => store.retain(), [store]);
+				const { phase, message, pendingText, revertInfo, elapsedSeconds, maxDurationSeconds, recording } = (0, react.useSyncExternalStore)(store.subscribe, store.getSnapshot, store.getSnapshot);
+				if (phase === "idle" && !revertInfo) return null;
+				const isProcessing = phase === "requesting" || phase === "transcribing" || phase === "refining";
+				return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+					className: "cvi-dock",
+					"data-cvi-phase": phase,
+					"data-testid": "cvi-voice-dock",
+					"aria-label": t("dock.label"),
+					children: [
+						phase === "recording" && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: "cvi-dock-row cvi-dock-recording",
+							children: [
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+									type: "button",
+									className: "cvi-dock-icon-btn",
+									"aria-label": t("mic.cancel"),
+									onMouseDown: (e) => e.preventDefault(),
+									onClick: store.cancel,
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CloseIcon, {})
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: "cvi-dock-meter",
+									children: [
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+											className: "cvi-rec-dot",
+											"aria-hidden": "true"
+										}),
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+											className: "cvi-dock-timer",
+											"aria-hidden": "true",
+											children: formatElapsedSeconds(elapsedSeconds)
+										}),
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+											className: "cvi-sr-only",
+											role: "status",
+											children: `${t("status.recording")} ${formatElapsedSeconds(elapsedSeconds)} / ${formatElapsedSeconds(maxDurationSeconds)}`
+										}),
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)(Waveform, { recording })
+									]
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
+									type: "button",
+									className: "cvi-dock-stop-btn",
+									"aria-label": t("mic.stop"),
+									onMouseDown: (e) => e.preventDefault(),
+									onClick: () => void store.finish(),
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(StopIcon, {}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: t("mic.stopShort") })]
+								})
+							]
 						}),
-						signal: active.abort.signal
-					}).catch(() => {});
-					try {
-						await recording.start((error) => {
-							if (run !== genRef.current || activeRef.current !== active || active.phase === "transcribing") return;
-							activeRef.current = null;
-							if (active.timer) window.clearTimeout(active.timer);
-							active.abort.abort();
-							setMessage(localizeError(error));
-							setPhase("feedback");
-						});
-						if (run !== genRef.current || activeRef.current !== active) return;
-						active.phase = "recording";
-						setPhase("recording");
-						active.timer = window.setTimeout(() => {
-							finish();
-						}, active.maxDurationSeconds * 1e3);
-					} catch (error) {
-						await recording.dispose().catch(() => {});
-						if (run === genRef.current) {
-							activeRef.current = null;
-							setMessage(localizeError(error));
-							setPhase("feedback");
-						}
-					}
-				}, [
-					finish,
-					inputActions,
-					limits,
-					localizeError,
-					locked,
-					sessionId
-				]);
-				const toggleRevert = (0, react.useCallback)(() => {
-					if (!revertInfo) return;
-					const currentSnap = inputSnapRef.current;
-					const currentDraft = typeof currentSnap?.draft === "string" ? currentSnap.draft : "";
-					const hasChips = Array.isArray(currentSnap?.occurrences) && currentSnap.occurrences.length > 0;
-					const fromText = revertInfo.showingRaw ? revertInfo.rawText : revertInfo.fixedText;
-					const toText = revertInfo.showingRaw ? revertInfo.fixedText : revertInfo.rawText;
-					if (hasChips || !currentDraft.includes(fromText) || typeof inputActions.setDraft !== "function") {
-						setRevertInfo(null);
-						return;
-					}
-					const idx = currentDraft.lastIndexOf(fromText);
-					inputActions.setDraft(currentDraft.slice(0, idx) + toText + currentDraft.slice(idx + fromText.length));
-					setRevertInfo({
-						...revertInfo,
-						showingRaw: !revertInfo.showingRaw
-					});
-					clearRevertSoon();
-				}, [
-					clearRevertSoon,
-					inputActions,
-					revertInfo
-				]);
-				startRef.current = start;
-				finishRef.current = finish;
-				cancelRef.current = cancel;
-				(0, react.useEffect)(() => {
-					const onKeyDown = (event) => {
-						if (event.key === "Escape" && activeRef.current) {
-							event.preventDefault();
-							cancelRef.current?.();
-							return;
-						}
-						if (shouldTriggerHotkey(event)) {
-							event.preventDefault();
-							if (activeRef.current?.phase === "recording") finishRef.current?.();
-							else if (!activeRef.current && !lockedRef.current) startRef.current?.();
-						}
-					};
-					document.addEventListener("keydown", onKeyDown);
-					return () => {
-						document.removeEventListener("keydown", onKeyDown);
-					};
-				}, []);
-				(0, react.useEffect)(() => () => {
-					if (revertTimerRef.current) window.clearTimeout(revertTimerRef.current);
-					cancelRef.current?.();
-				}, []);
-				const insertPending = () => {
-					if (pendingText && inputActions.insertText(pendingText, inputActions.captureInsertion())) {
-						setPendingText("");
-						setPhase("idle");
-					}
-				};
-				return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-					className: "cvi-root",
-					children: !expanded ? /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [revertInfo && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-						className: "cvi-pill",
-						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: t("revert.fixed") }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-							variant: "ghost",
-							size: "sm",
-							onClick: toggleRevert,
-							children: t(revertInfo.showingRaw ? "revert.restore" : "revert.raw")
-						})]
-					}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
-						label: t("mic.label"),
-						side: "top",
-						portal: true,
-						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-							type: "button",
-							className: "cvi-mic-icon",
-							disabled: locked,
-							"aria-label": t("mic.label"),
-							onMouseDown: (e) => e.preventDefault(),
-							onClick: () => void start(),
-							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(MicIcon, {})
-						})
-					})] }) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-						className: "cvi-bar",
-						"data-cvi-phase": phase,
-						children: [
-							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								variant: "ghost",
-								size: "sm",
-								className: "cvi-icon-btn",
+						isProcessing && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: "cvi-dock-row",
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								className: "cvi-dock-icon-btn",
 								"aria-label": t("mic.cancel"),
-								onClick: cancel,
+								onMouseDown: (e) => e.preventDefault(),
+								onClick: store.cancel,
 								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CloseIcon, {})
-							}),
-							phase === "recording" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(Waveform, { recording: activeRef.current?.recording }) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-								className: "cvi-status",
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+								className: "cvi-dock-status",
 								role: "status",
-								title: pendingText || message,
-								children: [(phase === "requesting" || phase === "transcribing" || phase === "refining") && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot, {
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot, {
 									state: "ongoing",
 									size: 10
-								}), phase === "feedback" ? message : t(`status.${phase}`)]
-							}),
-							phase === "recording" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								variant: "ghost",
-								size: "sm",
-								className: "cvi-icon-btn",
-								"aria-label": t("mic.stop"),
-								onClick: () => void finish(),
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(StopIcon, {})
-							}),
-							phase === "feedback" && pendingText && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								variant: "primary",
-								size: "sm",
-								onClick: insertPending,
-								children: t("status.insert")
-							}),
-							phase === "feedback" && !pendingText && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
-								variant: "ghost",
-								size: "sm",
-								className: "cvi-icon-btn",
-								"aria-label": t("mic.retry"),
-								disabled: locked,
-								onClick: () => void start(),
-								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(MicIcon, {})
-							})
-						]
-					})
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: t(`status.${phase}`) })]
+							})]
+						}),
+						phase === "feedback" && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: "cvi-dock-feedback",
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+								className: "cvi-dock-feedback-text",
+								role: "status",
+								children: message
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: "cvi-dock-feedback-actions",
+								children: [pendingText ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									variant: "primary",
+									size: "sm",
+									className: "cvi-dock-action-btn",
+									onClick: store.insertPending,
+									children: t("status.insert")
+								}) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									variant: "primary",
+									size: "sm",
+									className: "cvi-dock-action-btn",
+									onClick: () => void store.start(),
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(MicIcon, {}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: t("mic.retry") })]
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									variant: "ghost",
+									size: "sm",
+									className: "cvi-dock-action-btn",
+									onClick: store.dismissFeedback,
+									children: t("mic.dismiss")
+								})]
+							})]
+						}),
+						phase === "idle" && revertInfo && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: "cvi-dock-row cvi-dock-revert",
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+								className: "cvi-dock-revert-label",
+								role: "status",
+								children: t("revert.fixed")
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: "cvi-dock-revert-actions",
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									variant: "ghost",
+									size: "sm",
+									className: "cvi-dock-action-btn",
+									onClick: store.toggleRevert,
+									children: t(revertInfo.showingRaw ? "revert.restore" : "revert.raw")
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+									type: "button",
+									className: "cvi-dock-icon-btn cvi-dock-icon-btn-sm",
+									"aria-label": t("mic.dismiss"),
+									onClick: store.dismissRevert,
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(CloseIcon, {})
+								})]
+							})]
+						})
+					]
 				});
 			};
 		}
@@ -1784,7 +2098,8 @@ window.__ModuleLoader__.load({
 		//#region src/client/index.jsx
 		/**
 		* Browser entry for `@local/dsh-context-voice-input`.
-		* Mounts `VoiceActivity` into `conversation.input.activity` and registers
+		* Mounts the compact mic trigger into `conversation.input.activity`, the mobile-first
+		* voice dock into `conversation.input.dock` (order 30, below todo/queue), and registers
 		* `VoiceSettings` inside `vt-agents -> Settings`.
 		*/
 		const inject = ["slots", "locale"];
@@ -1808,10 +2123,17 @@ window.__ModuleLoader__.load({
 			}), "context-voice-input: locale");
 			const t = ctx.locale.bind(NAMESPACE);
 			const VoiceActivity = createVoiceActivity();
+			const VoiceDock = createVoiceDock();
 			ctx.effect(() => ctx.slots.inject("conversation.input.activity", () => ctx.slots.register({
 				name: "conversation.input.activity",
 				locale: NAMESPACE
 			}, VoiceActivity)), "context-voice-input: activity slot");
+			ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
+				name: "conversation.input.dock",
+				id: "context-voice",
+				order: 30,
+				locale: NAMESPACE
+			}, VoiceDock)), "context-voice-input: dock slot");
 			const registerIntoRegistry = (registry) => registry.register({
 				id: "voice",
 				label: () => t("panel.label"),
