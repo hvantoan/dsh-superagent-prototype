@@ -416,9 +416,18 @@ try {
   // Restore default maxActSteps for cleanliness.
   assert.equal((await request('POST', '/agent-browser-sidebar/config', { maxActSteps: 15 })).status, 200)
 
-  assert.equal((await request('POST', '/agent-browser-sidebar/api', {
-    sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'close',
-  })).status, 200)
+  // Closing the last tab via tab_close shuts down the shared daemon automatically.
+  const openedSingle = await request('POST', '/agent-browser-sidebar/api', {
+    sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'open', url: siteUrl,
+  })
+  assert.equal(openedSingle.status, 200)
+  const lastTabClose = await request('POST', '/agent-browser-sidebar/api', {
+    sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'tab_close',
+  })
+  assert.equal(lastTabClose.status, 200)
+  assert.equal(lastTabClose.json.closedShared, true)
+  assert.equal((await request('GET', `/agent-browser-sidebar/api?session=${encodeURIComponent(toolSession)}&tab=sidebar%3A%2F%2Fagent-browser`)).json.sharedOpened, false)
+
   console.log('agent-browser-sidebar check: PASS')
 } catch (error) {
   console.error('agent-browser-sidebar check FAILED:', error)

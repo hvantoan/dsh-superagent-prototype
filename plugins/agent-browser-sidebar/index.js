@@ -45,6 +45,7 @@ const MAX_WAIT_MS = 15_000
 const CLI_TIMEOUT_MS = 30_000
 const STREAM_TIMEOUT_MS = 10_000
 const STREAM_MAX_FPS = 12
+const DEFAULT_IDLE_SHUTDOWN_MS = 5 * 60_000
 const MIN_VIEWPORT = { width: 240, height: 240 }
 const MAX_VIEWPORT = { width: 3840, height: 2400 }
 
@@ -519,16 +520,35 @@ export function createAgentBrowser({
     let target = null
     if (targetTabId !== undefined && targetTabId !== '') {
       target = requireTabId(targetTabId)
-      await runRaw(['tab', 'close', '--', target])
     } else {
       const { active } = await ensureSessionTab(sessionId)
       target = active?.tabId || null
-      await runRaw(target ? ['tab', 'close', '--', target] : ['tab', 'close'])
     }
+    const beforeLive = await fetchLiveTabs()
+    if (beforeLive.length <= 1) {
+      // Closing the last open tab shuts down the shared browser daemon cleanly.
+      try {
+        await runRaw(['close'])
+      } catch {
+        // Idempotent close.
+      }
+      if (target) await tabRegistry.removeTab(target)
+      await tabRegistry.clearSession(sessionId)
+      return { ok: true, closedShared: true, ...(target ? { tabId: target } : {}), tabs: [] }
+    }
+    await runRaw(target ? ['tab', 'close', '--', target] : ['tab', 'close'])
     if (target) await tabRegistry.removeTab(target)
     const live = await fetchLiveTabs()
+    if (live.length === 0) {
+      try {
+        await runRaw(['close'])
+      } catch {
+        // Idempotent close.
+      }
+      return { ok: true, closedShared: true, ...(target ? { tabId: target } : {}), tabs: [] }
+    }
     const enriched = await tabRegistry.enrichTabs(live, sessionId)
-    return { ok: true, ...(target ? { tabId: target } : {}), tabs: enriched }
+    return { ok: true, closedShared: false, ...(target ? { tabId: target } : {}), tabs: enriched }
   }
 
   async function act(sessionId, tabId, steps) {
@@ -1185,6 +1205,30 @@ export function apply(ctx, config = {}) {
   const sockets = new Set()
   const pending = new Map()
   const control = new Map()
+  const idleTimeoutMs = typeof config.idleTimeoutMs === 'number' && Number.isFinite(config.idleTimeoutMs) && config.idleTimeoutMs >= 0
+    ? config.idleTimeoutMs
+    : DEFAULT_IDLE_SHUTDOWN_MS
+  let idleTimer = null
+
+  const cancelIdleShutdown = () => {
+    if (idleTimer !== null) {
+      clearTimeout(idleTimer)
+      idleTimer = null
+    }
+  }
+
+  const scheduleIdleShutdown = () => {
+    cancelIdleShutdown()
+    if (idleTimeoutMs <= 0 || sockets.size > 0 || !opened.has(browser.sharedSessionName)) return
+    idleTimer = setTimeout(() => {
+      idleTimer = null
+      if (sockets.size > 0 || !opened.has(browser.sharedSessionName)) return
+      opened.delete(browser.sharedSessionName)
+      control.clear()
+      void browser.closeShared()
+    }, idleTimeoutMs)
+    if (typeof idleTimer.unref === 'function') idleTimer.unref()
+  }
 
   const getControl = (sessionId) => control.get(sessionId) || { mode: 'idle', action: null }
 
@@ -1192,11 +1236,13 @@ export function apply(ctx, config = {}) {
     if (getControl(sessionId).mode === 'user') {
       throw new Error('The user has taken manual control of the Local web browser. Wait for them to hand control back in the sidebar before running browser actions.')
     }
+    cancelIdleShutdown()
     control.set(sessionId, { mode: 'agent', action })
     try {
       return await fn()
     } finally {
       if (control.get(sessionId)?.mode === 'agent') control.set(sessionId, { mode: 'idle', action: null })
+      scheduleIdleShutdown()
     }
   }
 
@@ -1277,26 +1323,44 @@ export function apply(ctx, config = {}) {
           const { sessionId, tabId, action } = body
           if (typeof action !== 'string' || !ACTIONS.has(action)) throw new HttpError(400, 'Unknown action')
           if (action === 'open') {
+            cancelIdleShutdown()
             const result = await browser.open(sessionId, tabId, body.url)
-            opened.add(identityOf(sessionId, tabId, browser.root).name)
+            opened.add(browser.sharedSessionName)
+            scheduleIdleShutdown()
             sendJson(res, 200, result)
             return
           }
           if (action === 'viewport') {
-            sendJson(res, 200, await browser.viewport(sessionId, tabId, body.width, body.height))
+            cancelIdleShutdown()
+            const result = await browser.viewport(sessionId, tabId, body.width, body.height)
+            scheduleIdleShutdown()
+            sendJson(res, 200, result)
             return
           }
           if (action === 'tab_new') {
+            cancelIdleShutdown()
             opened.add(browser.sharedSessionName)
-            sendJson(res, 200, await browser.tabNew(sessionId, tabId, body.url))
+            const result = await browser.tabNew(sessionId, tabId, body.url)
+            scheduleIdleShutdown()
+            sendJson(res, 200, result)
             return
           }
           if (action === 'tab_switch') {
-            sendJson(res, 200, await browser.tabSwitch(sessionId, tabId, body.targetTabId))
+            cancelIdleShutdown()
+            const result = await browser.tabSwitch(sessionId, tabId, body.targetTabId)
+            scheduleIdleShutdown()
+            sendJson(res, 200, result)
             return
           }
           if (action === 'tab_close') {
-            sendJson(res, 200, await browser.tabClose(sessionId, tabId, body.targetTabId))
+            const result = await browser.tabClose(sessionId, tabId, body.targetTabId)
+            if (result?.closedShared) {
+              opened.delete(browser.sharedSessionName)
+              cancelIdleShutdown()
+            } else {
+              scheduleIdleShutdown()
+            }
+            sendJson(res, 200, result)
             return
           }
           if (action === 'tab_list') {
@@ -1304,18 +1368,29 @@ export function apply(ctx, config = {}) {
             return
           }
           if (action === 'activate') {
-            sendJson(res, 200, await browser.activateSession(sessionId, tabId))
+            cancelIdleShutdown()
+            const result = await browser.activateSession(sessionId, tabId)
+            if (result?.sharedOpened) opened.add(browser.sharedSessionName)
+            scheduleIdleShutdown()
+            sendJson(res, 200, result)
             return
           }
           if (action === 'close') {
             const result = await browser.closeSession(sessionId, tabId)
-            if (result?.closedShared) opened.delete(browser.sharedSessionName)
+            if (result?.closedShared) {
+              opened.delete(browser.sharedSessionName)
+              cancelIdleShutdown()
+            } else {
+              scheduleIdleShutdown()
+            }
             pending.delete(sessionId)
             control.delete(sessionId)
             sendJson(res, 200, { ok: true, ...result })
             return
           }
+          cancelIdleShutdown()
           await browser.navigate(sessionId, tabId, action)
+          scheduleIdleShutdown()
           sendJson(res, 200, { ok: true })
         } catch (error) {
           if (errorStatus(error) >= 500 && !(error instanceof HttpError)) ctx.logger?.warn?.(`agent-browser-sidebar: ${error?.message || error}`)
@@ -1331,8 +1406,12 @@ export function apply(ctx, config = {}) {
       path: `${ROUTE}/stream`,
       auth: 'required',
       handler: (req, socket, head, peer) => {
+        cancelIdleShutdown()
         sockets.add(socket)
-        socket.once('close', () => sockets.delete(socket))
+        socket.once('close', () => {
+          sockets.delete(socket)
+          scheduleIdleShutdown()
+        })
         void (async () => {
           try {
             requireOwner(peer)
@@ -1435,9 +1514,8 @@ export function apply(ctx, config = {}) {
   }
 
   ctx.effect(() => () => {
-    for (const name of opened) {
-      void browser.closeName(name)
-    }
+    cancelIdleShutdown()
+    void browser.closeShared()
     opened.clear()
     control.clear()
   }, 'agent-browser-sidebar: sessions')
