@@ -322,7 +322,7 @@
 }
 .abs-empty-sub {
   color: var(--abs-text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .abs-chips {
@@ -403,7 +403,7 @@
   background: var(--abs-bg);
   color: var(--abs-text-subtle);
   font-family: var(--abs-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   user-select: none;
 }
 .abs-status-group {
@@ -432,7 +432,7 @@
   background: transparent;
   color: var(--abs-text-muted);
   font-family: var(--abs-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   cursor: pointer;
 }
