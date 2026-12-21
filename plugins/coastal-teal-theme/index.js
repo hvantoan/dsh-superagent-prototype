@@ -129,6 +129,14 @@ Object.freeze({
 		light: "#0A5E63",
 		dark: "#4D78CC"
 	},
+	"--dsw-alias-button-info-fill": {
+		light: "#0D747A",
+		dark: "#3D6BC4"
+	},
+	"--dsw-alias-button-info-hover": {
+		light: "#0A5E63",
+		dark: "#4D78CC"
+	},
 	"--dsw-alias-state-success-primary": {
 		light: "#16794F",
 		dark: "#98C379"

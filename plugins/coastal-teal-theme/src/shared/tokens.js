@@ -62,6 +62,9 @@ export const TOKENS = Object.freeze({
   '--dsw-alias-link': { light: '#0B6670', dark: '#61AFEF' },
   '--dsw-alias-button-primary-fill': { light: '#0D747A', dark: '#3D6BC4' },
   '--dsw-alias-button-primary-hover': { light: '#0A5E63', dark: '#4D78CC' },
+  // Composer Send button (`ui-conversation` reads `--dsw-alias-button-info-*`)
+  '--dsw-alias-button-info-fill': { light: '#0D747A', dark: '#3D6BC4' },
+  '--dsw-alias-button-info-hover': { light: '#0A5E63', dark: '#4D78CC' },
 
   // Semantic state colors — One Dark syntax accents in dark mode
   '--dsw-alias-state-success-primary': { light: '#16794F', dark: '#98C379' },
