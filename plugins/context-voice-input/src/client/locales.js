@@ -2,10 +2,14 @@ export const NAMESPACE = 'contextVoiceInput'
 
 export const EN = {
   'panel.label': 'Voice Input',
+  'dock.label': 'Voice input controls',
   'mic.label': 'Dictate with context (Alt+Space)',
+  'mic.label.recording': 'Stop recording (Alt+Space)',
   'mic.stop': 'Stop recording',
+  'mic.stopShort': 'Stop',
   'mic.cancel': 'Cancel recording',
   'mic.retry': 'Record again',
+  'mic.dismiss': 'Close',
   'mic.settings': 'Open Voice settings in vt-agents',
   'status.requesting': 'Allow mic…',
   'status.recording': 'Listening…',
@@ -90,10 +94,14 @@ export const EN = {
 
 export const VI = {
   'panel.label': 'Voice Input',
+  'dock.label': 'Điều khiển ghi âm',
   'mic.label': 'Đọc giọng nói theo ngữ cảnh (Alt+Space)',
+  'mic.label.recording': 'Dừng ghi âm (Alt+Space)',
   'mic.stop': 'Dừng ghi âm',
+  'mic.stopShort': 'Dừng',
   'mic.cancel': 'Hủy ghi âm',
   'mic.retry': 'Ghi lại',
+  'mic.dismiss': 'Đóng',
   'mic.settings': 'Mở cài đặt Voice trong vt-agents',
   'status.requesting': 'Chờ quyền micro…',
   'status.recording': 'Đang nghe…',

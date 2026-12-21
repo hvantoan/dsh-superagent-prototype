@@ -1,11 +1,13 @@
 /**
  * Browser entry for `@local/dsh-context-voice-input`.
- * Mounts `VoiceActivity` into `conversation.input.activity` and registers
+ * Mounts the compact mic trigger into `conversation.input.activity`, the mobile-first
+ * voice dock into `conversation.input.dock` (order 30, below todo/queue), and registers
  * `VoiceSettings` inside `vt-agents -> Settings`.
  */
 import cssText from './styles.css?raw'
 import { EN, NAMESPACE, VI } from './locales.js'
 import { createVoiceActivity } from './VoiceActivity.jsx'
+import { createVoiceDock } from './VoiceDock.jsx'
 import { VoiceSettings } from './VoiceSettings.jsx'
 
 export const inject = ['slots', 'locale']
@@ -29,11 +31,18 @@ export function apply(ctx) {
   const t = ctx.locale.bind(NAMESPACE)
 
   const VoiceActivity = createVoiceActivity()
+  const VoiceDock = createVoiceDock()
 
   ctx.effect(
     () => ctx.slots.inject('conversation.input.activity', () =>
       ctx.slots.register({ name: 'conversation.input.activity', locale: NAMESPACE }, VoiceActivity)),
     'context-voice-input: activity slot',
+  )
+
+  ctx.effect(
+    () => ctx.slots.inject('conversation.input.dock', () =>
+      ctx.slots.register({ name: 'conversation.input.dock', id: 'context-voice', order: 30, locale: NAMESPACE }, VoiceDock)),
+    'context-voice-input: dock slot',
   )
 
   const registerIntoRegistry = (registry) => registry.register({
