@@ -109,7 +109,7 @@ const TEXT = {
   sourceOff: ['已关闭', 'Off'],
   executorWaitingSetup: ['执行器等待部署检查', 'Executor waiting for the deployment check'],
   // Header, search, and tabs
-  panel: ['vt-agents', 'vt-agents'],
+  panel: ['Agents', 'Agents'],
   openMaster: ['打开主 Session', 'Open main Session'],
   pagesLabel: ['vt-agents 页面', 'vt-agents pages'],
   searchPlaceholder: ['搜索工单、线程、触发或链接', 'Search Tickets, Threads, Triggers or links'],

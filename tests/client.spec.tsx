@@ -56,7 +56,7 @@ it('registers a localized main panel, sidebar entry and Plugin Manager row page,
   expect(Object.keys(dictionaries)).toEqual(['vtAgents'])
   expect(main.options).toMatchObject({ key: 'vt-agents', locale: 'vtAgents' })
   expect(nav.options).toMatchObject({ id: 'vt-agents', order: 10, locale: 'vtAgents' })
-  expect(nav.options.label?.()).toBe('vt-agents')
+  expect(nav.options.label?.()).toBe('Agents')
 })
 
 it('opens a listed Session through the workspace from the main panel', async () => {
