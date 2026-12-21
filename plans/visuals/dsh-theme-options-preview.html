@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DSH Theme Options Preview (4 Themes)</title>
+<style>
+  :root {
+    --page-bg: #eef1f4;
+    --page-fg: #1c2128;
+    --page-muted: #57606a;
+    --page-card: #ffffff;
+    --page-border: rgba(28, 33, 40, 0.12);
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+  body[data-mode="dark"] {
+    --page-bg: #1c2026;
+    --page-fg: #e6ebf1;
+    --page-muted: #9aa5b1;
+    --page-card: #242933;
+    --page-border: rgba(255, 255, 255, 0.10);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-fg);
+    font-family: var(--font-ui);
+    line-height: 1.5;
+    transition: background 180ms ease, color 180ms ease;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 24px;
+    background: color-mix(in srgb, var(--page-card) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--page-border);
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .topbar p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--page-muted);
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(127, 127, 127, 0.14);
+    border: 1px solid var(--page-border);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--page-muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 550;
+    padding: 5px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 140ms ease;
+  }
+  .seg button.active {
+    background: var(--page-card);
+    color: var(--page-fg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+  .container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  @media (max-width: 1020px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--page-card);
+    border: 1px solid var(--page-border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    transition: transform 140ms ease, border-color 140ms ease;
+  }
+  .card.selected {
+    border-color: var(--card-brand, #0d747a);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--card-brand, #0d747a) 35%, transparent), 0 8px 24px rgba(0, 0, 0, 0.09);
+  }
+  .card-head {
+    padding: 16px 18px 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--page-border);
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .swatch-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    display: inline-block;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+  }
+  .card-desc {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--page-muted);
+  }
+  .pick-btn {
+    border: 1px solid var(--page-border);
+    background: transparent;
+    color: var(--page-fg);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pick-btn:hover { background: rgba(127, 127, 127, 0.12); }
+  .card.selected .pick-btn {
+    background: var(--card-brand);
+    border-color: var(--card-brand);
+    color: var(--card-on-brand);
+  }
+
+  /* Mini DSH App Mockup */
+  .preview-wrap {
+    padding: 14px;
+    background: var(--page-bg);
+  }
+  .preview-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 680px) {
+    .preview-split { grid-template-columns: 1fr; }
+  }
+  .dsh {
+    display: grid;
+    grid-template-columns: 142px minmax(0, 1fr);
+    min-height: 296px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg-base);
+    color: var(--label-primary);
+    border: 1px solid var(--border-l2);
+    font-size: 12.5px;
+  }
+  .dsh.compact {
+    grid-template-columns: 108px minmax(0, 1fr);
+    min-height: 250px;
+    font-size: 11.5px;
+  }
+  .dsh-sidebar {
+    background: var(--sidebar-fill);
+    border-right: 1px solid var(--border-l1);
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dsh-brand {
+    font-weight: 650;
+    font-size: 12px;
+    padding: 4px 8px 8px;
+    color: var(--label-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dsh-brand i {
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--brand-primary);
+    display: inline-block;
+  }
+  .dsh-nav {
+    padding: 5px 8px;
+    border-radius: 7px;
+    color: var(--label-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+  .dsh-nav.active {
+    background: var(--bg-layer-2);
+    color: var(--label-primary);
+    font-weight: 600;
+  }
+  .dsh-mode-badge {
+    margin-top: auto;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--label-secondary);
+    background: var(--bg-layer-1);
+    border: 1px solid var(--border-l1);
+    text-align: center;
+  }
+  .dsh-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .dsh-head {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border-l1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-base);
+  }
+  .dsh-head-title {
+    font-weight: 600;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dsh-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+  .dsh-card {
+    background: var(--bg-layer-1);
+    border: 1px solid var(--border-l2);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dsh-card-title {
+    font-weight: 600;
+    color: var(--label-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dsh-text {
+    margin: 0;
+    color: var(--label-secondary);
+    line-height: 1.48;
+  }
+  .dsh-code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    background: var(--bg-layer-2);
+    border: 1px solid var(--border-l1);
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: var(--label-primary);
+    overflow-x: auto;
+  }
+  .dsh-code .kw { color: var(--brand-primary); font-weight: 600; }
+  .dsh-code .str { color: var(--state-success); }
+  .dsh-code .cm { color: var(--label-secondary); opacity: 0.85; }
+  .dsh-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .dsh-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dsh-tag.ok { background: color-mix(in srgb, var(--state-success) 15%, transparent); color: var(--state-success); }
+  .dsh-tag.warn { background: color-mix(in srgb, var(--state-warn) 16%, transparent); color: var(--state-warn); }
+  .dsh-tag.err { background: color-mix(in srgb, var(--state-error) 15%, transparent); color: var(--state-error); }
+  .dsh-actions {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .dsh-input {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border-l2);
+    background: var(--bg-layer-1);
+    color: var(--label-secondary);
+    padding: 0 9px;
+    display: flex;
+    align-items: center;
+    font-size: 11.5px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .dsh-btn {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--brand-primary);
+    color: var(--on-brand);
+    cursor: default;
+    white-space: nowrap;
+  }
+
+  /* Token Strip */
+  .tokens {
+    padding: 12px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--page-border);
+  }
+  .token-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--page-border);
+    font-size: 11px;
+    font-family: var(--font-mono);
+    background: rgba(127, 127, 127, 0.06);
+  }
+  .chip i {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    display: inline-block;
+  }
+  .contrast-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--page-muted);
+  }
+  .badge {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(127, 127, 127, 0.12);
+    color: var(--page-fg);
+    font-weight: 600;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    opacity: 0;
+    pointer-events: none;
+    background: #1c2128;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 550;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    transition: all 180ms ease;
+    z-index: 50;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body data-mode="light">
+  <header class="topbar">
+    <div>
+      <h1>DSH Theme Options — 4 bảng màu (Sáng rõ, Dark không quá tối, dễ đọc)</h1>
+      <p>Dùng bộ token <code>--dsw-alias-*</code> của DSH 0.3.0-rc.3. Chuyển chế độ để so sánh trực tiếp độ tương phản chữ &amp; tầng bề mặt.</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Chế độ xem">
+        <button data-view="light" class="active">Light</button>
+        <button data-view="dark">Dark (dịu)</button>
+        <button data-view="split">Song song</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="grid" class="grid"></section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+const THEMES = [
+  {
+    id: 'coastal-teal',
+    name: '1. Coastal Teal',
+    subtitle: 'Trắng mát tinh gọn + Dark slate-teal dịu (kiểu GitHub Dimmed), rất dễ đọc code dài.',
+    light: {
+      bgBase: '#F6F8FA',
+      bgLayer1: '#FFFFFF',
+      bgLayer2: '#EEF2F5',
+      sidebarFill: '#EDF1F5',
+      borderL1: '#E0E6EC',
+      borderL2: '#CFD8E2',
+      labelPrimary: '#1A222B',
+      labelSecondary: '#4B5868',
+      brandPrimary: '#0D747A',
+      onBrand: '#FFFFFF',
+      stateSuccess: '#16794F',
+      stateWarn: '#A15C07',
+      stateError: '#C03434',
+    },
+    dark: {
+      bgBase: '#22272E',
+      bgLayer1: '#2B313A',
+      bgLayer2: '#343C46',
+      sidebarFill: '#1D2228',
+      borderL1: '#3A424D',
+      borderL2: '#47515E',
+      labelPrimary: '#E6ECF2',
+      labelSecondary: '#A8B5C4',
+      brandPrimary: '#4AC4BD',
+      onBrand: '#142626',
+      stateSuccess: '#56C28F',
+      stateWarn: '#E3AD54',
+      stateError: '#F07A7A',
+    },
+  },
+  {
+    id: 'warm-paper',
+    name: '2. Warm Paper',
+    subtitle: 'Nền giấy ấm dịu mắt + Dark graphite nâu ấm (không đen gắt), hợp đọc hội thoại & tài liệu lâu.',
+    light: {
+      bgBase: '#F8F5EF',
+      bgLayer1: '#FFFFFF',
+      bgLayer2: '#EFEAE0',
+      sidebarFill: '#F1ECE2',
+      borderL1: '#E5DDD0',
+      borderL2: '#D5CBB9',
+      labelPrimary: '#24201B',
+      labelSecondary: '#5D554B',
+      brandPrimary: '#A94F18',
+      onBrand: '#FFFFFF',
+      stateSuccess: '#2C7245',
+      stateWarn: '#9E610B',
+      stateError: '#B63A32',
+    },
+    dark: {
+      bgBase: '#262320',
+      bgLayer1: '#302C28',
+      bgLayer2: '#3A3530',
+      sidebarFill: '#211E1B',
+      borderL1: '#423C36',
+      borderL2: '#514A42',
+      labelPrimary: '#EFECE6',
+      labelSecondary: '#B9B0A4',
+      brandPrimary: '#E39A62',
+      onBrand: '#26190F',
+      stateSuccess: '#76C18D',
+      stateWarn: '#E7B55D',
+      stateError: '#EE8279',
+    },
+  },
+  {
+    id: 'nordic-slate',
+    name: '3. Nordic Slate',
+    subtitle: 'Xám xanh thoáng sáng + Dark Nord kinh điển (#242933), cân bằng, sắc nét và chuyên nghiệp.',
+    light: {
+      bgBase: '#F4F6FA',
+      bgLayer1: '#FFFFFF',
+      bgLayer2: '#E9EEF5',
+      sidebarFill: '#ECEFF5',
+      borderL1: '#DCE3EE',
+      borderL2: '#C8D2E1',
+      labelPrimary: '#1B2230',
+      labelSecondary: '#4E5B70',
+      brandPrimary: '#295EC7',
+      onBrand: '#FFFFFF',
+      stateSuccess: '#1D744D',
+      stateWarn: '#A35E08',
+      stateError: '#BE3440',
+    },
+    dark: {
+      bgBase: '#242933',
+      bgLayer1: '#2E3440',
+      bgLayer2: '#373F4E',
+      sidebarFill: '#1F242D',
+      borderL1: '#3E4656',
+      borderL2: '#4C566A',
+      labelPrimary: '#ECEFF4',
+      labelSecondary: '#B0BACB',
+      brandPrimary: '#81A9F4',
+      onBrand: '#141D2E',
+      stateSuccess: '#75C392',
+      stateWarn: '#E7B96B',
+      stateError: '#EE838B',
+    },
+  },
+  {
+    id: 'sage-mineral',
+    name: '4. Sage Mineral',
+    subtitle: 'Nền ngà pha xanh nhẹ + Dark rêu-than dịu, ít chói xanh, cảm giác yên tĩnh khi tập trung.',
+    light: {
+      bgBase: '#F4F7F4',
+      bgLayer1: '#FFFFFF',
+      bgLayer2: '#E8EFE9',
+      sidebarFill: '#EBF1EC',
+      borderL1: '#D9E3DB',
+      borderL2: '#C5D3C8',
+      labelPrimary: '#19241E',
+      labelSecondary: '#4B5D53',
+      brandPrimary: '#1D6F52',
+      onBrand: '#FFFFFF',
+      stateSuccess: '#1B764E',
+      stateWarn: '#9D620B',
+      stateError: '#B93838',
+    },
+    dark: {
+      bgBase: '#222825',
+      bgLayer1: '#2B322F',
+      bgLayer2: '#343D39',
+      sidebarFill: '#1D2220',
+      borderL1: '#3D4742',
+      borderL2: '#4B5751',
+      labelPrimary: '#E7EEEA',
+      labelSecondary: '#AAB8B1',
+      brandPrimary: '#63C49A',
+      onBrand: '#12241C',
+      stateSuccess: '#68C496',
+      stateWarn: '#E4B25B',
+      stateError: '#ED8282',
+    },
+  },
+];
+
+let currentView = 'light';
+let selectedId = 'coastal-teal';
+
+function hexToLum(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function contrastRatio(a, b) {
+  const l1 = hexToLum(a);
+  const l2 = hexToLum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function styleVars(p) {
+  return [
+    `--bg-base:${p.bgBase}`,
+    `--bg-layer-1:${p.bgLayer1}`,
+    `--bg-layer-2:${p.bgLayer2}`,
+    `--sidebar-fill:${p.sidebarFill}`,
+    `--border-l1:${p.borderL1}`,
+    `--border-l2:${p.borderL2}`,
+    `--label-primary:${p.labelPrimary}`,
+    `--label-secondary:${p.labelSecondary}`,
+    `--brand-primary:${p.brandPrimary}`,
+    `--on-brand:${p.onBrand}`,
+    `--state-success:${p.stateSuccess}`,
+    `--state-warn:${p.stateWarn}`,
+    `--state-error:${p.stateError}`,
+  ].join(';');
+}
+
+function mockupHtml(p, modeLabel, compact) {
+  return `
+    <div class="dsh${compact ? ' compact' : ''}" style="${styleVars(p)}">
+      <aside class="dsh-sidebar">
+        <div class="dsh-brand"><i></i>vt-agents</div>
+        <div class="dsh-nav active"><span>Tickets</span><span>4</span></div>
+        <div class="dsh-nav"><span>Sessions</span><span>2</span></div>
+        <div class="dsh-nav"><span>Projects</span></div>
+        <div class="dsh-nav"><span>Settings</span></div>
+        <div class="dsh-mode-badge">${modeLabel}</div>
+      </aside>
+      <div class="dsh-main">
+        <div class="dsh-head">
+          <span class="dsh-head-title">#142 · Tối ưu độ tương phản UI</span>
+          <span class="dsh-tag ok">Ready</span>
+        </div>
+        <div class="dsh-body">
+          <div class="dsh-card">
+            <div class="dsh-card-title">
+              <span>Tóm tắt thay đổi</span>
+            </div>
+            <p class="dsh-text">Áp dụng bộ màu <code>--dsw-alias-*</code> qua <code>overrideTokens</code> để giữ độ rõ nét ở cả Light và Dark dịu.</p>
+            <div class="dsh-tags">
+              <span class="dsh-tag ok">✓ Tests passed</span>
+              <span class="dsh-tag warn">● Review</span>
+              <span class="dsh-tag err">! 0 lỗi</span>
+            </div>
+          </div>
+          <pre class="dsh-code"><span class="cm">// ctx.theme.overrideTokens(...)</span>
+<span class="kw">export const</span> inject = [<span class="str">'theme'</span>]
+<span class="kw">const</span> brand = <span class="str">'${p.brandPrimary}'</span></pre>
+          <div class="dsh-actions">
+            <div class="dsh-input">Gửi yêu cầu cho agent...</div>
+            <button class="dsh-btn" type="button">Gửi</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  const activeMode = currentView === 'dark' ? 'dark' : 'light';
+  document.body.dataset.mode = activeMode;
+
+  grid.innerHTML = THEMES.map((t) => {
+    const p = t[activeMode];
+    const crText = contrastRatio(p.labelPrimary, p.bgLayer1).toFixed(1);
+    const crSub = contrastRatio(p.labelSecondary, p.bgLayer1).toFixed(1);
+    const crBrand = contrastRatio(p.onBrand, p.brandPrimary).toFixed(1);
+    const preview = currentView === 'split'
+      ? `<div class="preview-split">${mockupHtml(t.light, 'Light', true)}${mockupHtml(t.dark, 'Dark dịu', true)}</div>`
+      : mockupHtml(p, activeMode === 'dark' ? 'Dark (dịu)' : 'Light', false);
+    const isSelected = t.id === selectedId;
+    return `
+      <article class="card${isSelected ? ' selected' : ''}" style="--card-brand:${p.brandPrimary};--card-on-brand:${p.onBrand}">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title"><span class="swatch-dot" style="background:${p.brandPrimary}"></span>${t.name}</h2>
+            <p class="card-desc">${t.subtitle}</p>
+          </div>
+          <button class="pick-btn" data-pick="${t.id}" type="button">${isSelected ? '✓ Đang chọn' : 'Chọn theme này'}</button>
+        </div>
+        <div class="preview-wrap">${preview}</div>
+        <div class="tokens">
+          <div class="token-row">
+            <span class="chip"><i style="background:${p.bgBase}"></i>base ${p.bgBase}</span>
+            <span class="chip"><i style="background:${p.bgLayer1}"></i>layer-1 ${p.bgLayer1}</span>
+            <span class="chip"><i style="background:${p.bgLayer2}"></i>layer-2 ${p.bgLayer2}</span>
+            <span class="chip"><i style="background:${p.brandPrimary}"></i>brand ${p.brandPrimary}</span>
+            <span class="chip"><i style="background:${p.labelPrimary}"></i>text ${p.labelPrimary}</span>
+          </div>
+          <div class="contrast-row">
+            <span>Độ tương phản (${activeMode === 'dark' ? 'Dark' : 'Light'}):</span>
+            <span class="badge">Chữ chính ${crText}:1</span>
+            <span class="badge">Chữ phụ ${crSub}:1</span>
+            <span class="badge">Nút brand ${crBrand}:1</span>
+          </div>
+        </div>
+      </article>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-pick]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedId = btn.dataset.pick;
+      const chosen = THEMES.find((x) => x.id === selectedId);
+      render();
+      showToast(`Đã chọn: ${chosen.name} — quay lại chat báo tên theme để mình tạo plugin.`);
+    });
+  });
+}
+
+document.querySelectorAll('[data-view]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentView = btn.dataset.view;
+    document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b === btn));
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>

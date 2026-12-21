@@ -1,0 +1,43 @@
+{
+  "name": "@local/dsh-coastal-teal-theme",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Coastal Teal Minimal UI theme override for DSH Web: bright light mode, soft non-pitch-black dark mode, hairline card surfaces, and high-contrast typography.",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src/shared",
+    "src/host",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsdown",
+    "check": "node check.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  }
+}

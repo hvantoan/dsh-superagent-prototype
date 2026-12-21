@@ -1,0 +1,3 @@
+- insert:
+    - id: coastal-teal-theme
+      name: '@local/dsh-coastal-teal-theme'
