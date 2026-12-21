@@ -502,6 +502,7 @@ const TEXT = {
   'settingsGroup.execution': ['执行', 'Execution'],
   'settingsGroup.prompts': ['提示词', 'Prompts'],
   'settingsGroup.deployment': ['部署', 'Deployment'],
+  'settingsGroup.plugins': ['插件', 'Plugins'],
   unsetValue: ['未设置', 'not set'],
   // Prompts
   promptChanges: ['{count} 处修改', '{count} changes'],

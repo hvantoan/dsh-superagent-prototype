@@ -14,7 +14,14 @@ import { openKnownSession, SessionNavigationError } from '../navigation.ts'
 import { App } from './app.tsx'
 import { PluginConfig, usePageForm } from './deployment.tsx'
 import { en, zh } from './locales.ts'
+import { attachGlobalSettingsRegistry, createSettingsRegistry, type VtAgentsSettingsRegistry } from './settings-registry.ts'
 import type { T } from './text.ts'
+
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    vtAgentsSettings: VtAgentsSettingsRegistry
+  }
+}
 
 type ClientContext = Context & { sessions: ISessions }
 const NS = 'vtAgents'
@@ -28,7 +35,7 @@ function HammerIcon({ size }: SidebarPanelIconOwnerProps) {
 }
 
 /** Mounted panel wrapper; cancels any pending Session navigation when a new one starts or the panel unmounts. */
-function Mounted({ ctx, t }: { ctx: ClientContext; t: T }) {
+function Mounted({ ctx, t, settingsRegistry }: { ctx: ClientContext; t: T; settingsRegistry: VtAgentsSettingsRegistry }) {
   const pending = useRef<AbortController | undefined>(undefined)
   useEffect(() => () => { pending.current?.abort() }, [])
   const openSession = useCallback(async (id: string) => {
@@ -42,16 +49,40 @@ function Mounted({ ctx, t }: { ctx: ClientContext; t: T }) {
     }
   }, [ctx, t])
   const form = usePageForm(ctx.get('configForms')?.get<Record<string, unknown>>(ENTRY))
-  return <App t={t} openSession={openSession} deploymentForm={form} />
+  return <App t={t} openSession={openSession} deploymentForm={form} settingsRegistry={settingsRegistry} />
 }
 
 export const inject = ['slots', 'locale', 'sessions', 'uiWorkspace']
-/** Registers the panel, sidebar icon, and Plugin Manager config view; `configForms` is optional (without it, machine settings are read-only). */
+/** Registers the panel, sidebar icon, settings registry, and Plugin Manager config view; `configForms` and `layout` are optional. */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'vt-agents: dictionaries')
+  const settingsRegistry = createSettingsRegistry({
+    selectPanel: () => {
+      try {
+        ctx.get('layout')?.selectPanel(PANEL_ID)
+      } catch {
+        // Ignore when layout service is absent or panel is not yet mounted.
+      }
+    },
+  })
+  ctx.effect(() => {
+    const detachGlobal = attachGlobalSettingsRegistry(settingsRegistry)
+    const provideHost = ctx as Context & {
+      provide?: (name: string, value: unknown) => (() => void) | void
+      set?: (name: string, value: unknown) => void
+    }
+    const disposeProvided = typeof provideHost.provide === 'function'
+      ? provideHost.provide('vtAgentsSettings', settingsRegistry)
+      : undefined
+    return () => {
+      if (typeof disposeProvided === 'function') disposeProvided()
+      detachGlobal()
+      settingsRegistry.dispose()
+    }
+  }, 'vt-agents: settings registry')
   const t = ctx.locale.bind(NS)
   ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS, inject: () => ({}) },
-    (props: { t: T }) => <Mounted ctx={ctx} t={props.t} />))
+    (props: { t: T }) => <Mounted ctx={ctx} t={props.t} settingsRegistry={settingsRegistry} />))
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 10, label: () => t('panel'), locale: NS }, HammerIcon))
   ctx.slots.inject('plugins.row.config', () => ctx.slots.register({ name: 'plugins.row.config', key: `${ENTRY}#${ENTRY}`, locale: NS },
     (props: PluginConfigViewProps & { t: T }) => <PluginConfig t={props.t} view={props.view} form={props.form} />))

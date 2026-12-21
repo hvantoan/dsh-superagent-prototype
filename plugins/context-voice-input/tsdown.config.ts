@@ -1,4 +1,16 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { defineConfig } from 'tsdown'
+
+const raw = {
+  name: 'raw',
+  resolveId: (source: string, importer?: string) =>
+    source.endsWith('?raw') && importer ? resolve(dirname(importer), source) : undefined,
+  load: (id: string) =>
+    id.endsWith('?raw')
+      ? { code: `export default ${JSON.stringify(readFileSync(id.slice(0, -4), 'utf8'))}`, moduleType: 'js' as const }
+      : undefined,
+}
 
 export default defineConfig({
   entry: { client: 'src/client/index.jsx' },
@@ -8,7 +20,16 @@ export default defineConfig({
   target: 'es2024',
   dts: false,
   clean: false,
-  deps: { neverBundle: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client'] },
+  plugins: [raw],
+  deps: {
+    neverBundle: [
+      'react',
+      'react/jsx-runtime',
+      'react-dom',
+      'react-dom/client',
+      '@deepseek-ai/dsh-client-ui-primitives/client',
+    ],
+  },
   outputOptions: {
     entryFileNames: 'client.js',
     banner: 'window.__ModuleLoader__.load({ id: "@local/dsh-context-voice-input", factory: (require) => {',

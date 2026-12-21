@@ -29,13 +29,30 @@ export class SttError extends Error {
   }
 }
 
-function isLoopbackHost(hostname) {
+/**
+ * Unwrap IPv4-mapped IPv6 literals (e.g. `::ffff:a9fe:a9fe` or `::ffff:169.254.169.254`)
+ * into dotted IPv4 so loopback and metadata checks cannot be bypassed via IPv6 encoding.
+ */
+function unwrapHostname(hostname) {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  const dottedMapped = h.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/)
+  if (dottedMapped) return dottedMapped[1]
+  const hexMapped = h.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
+  if (hexMapped) {
+    const hi = parseInt(hexMapped[1], 16)
+    const lo = parseInt(hexMapped[2], 16)
+    return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`
+  }
+  return h
+}
+
+function isLoopbackHost(hostname) {
+  const h = unwrapHostname(hostname)
   return h === 'localhost' || h === '127.0.0.1' || h === '::1'
 }
 
 function isBlockedMetadataHost(hostname) {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  const h = unwrapHostname(hostname)
   if (h === 'metadata.google.internal' || h === 'metadata') return true
   if (/^169\.254\./.test(h)) return true
   if (/^fe80:/i.test(h)) return true
