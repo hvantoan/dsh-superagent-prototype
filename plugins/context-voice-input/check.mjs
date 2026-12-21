@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { apply } from './index.js'
 import { collectContextPacket, extractHotwords, formatSttPrompt } from './src/host/context.js'
+import { listDshFixerModels, listDshSttProviders, resolveDshProviderApiKey } from './src/host/dsh-providers.js'
 import { applyGuardrails, buildFixerMessages, fixTranscriptWithContext } from './src/host/fixer.js'
 import { redactSecrets } from './src/host/redact.js'
 import { listSttModels, normalizeBaseUrl, SttError, transcribeAudio } from './src/host/stt-adapter.js'
@@ -208,6 +209,7 @@ try {
   assert.throws(() => normalizeBaseUrl('https://user:pass@example.com'), SttError)
   assert.throws(() => normalizeBaseUrl('http://example.com/v1'), /https:\/\//)
   assert.throws(() => normalizeBaseUrl('http://169.254.169.254/latest/meta-data'), /not allowed/)
+  assert.throws(() => normalizeBaseUrl('https://[::ffff:169.254.169.254]/v1'), /not allowed/)
   assert.throws(() => normalizeBaseUrl('https://metadata.google.internal/v1'), /not allowed/)
 
   let mode = 'transcriptions'
@@ -543,6 +545,83 @@ try {
       assert.equal(switched.status, 200)
       assert.equal(switched.json.hasApiKey, false)
       assert.equal(switched.json.apiKeyRestricted, true)
+
+      // --- 8. DSH provider & credentials reuse ---
+      pluginCtx.settings = {
+        describe() {
+          return [
+            {
+              ns: 'llm-pi-ai',
+              value: {
+                providers: {
+                  'nine-router': { displayName: '9Router Local', baseURL: sttBaseUrl, apiKeyEnv: 'MY_9R_KEY' },
+                  'blocked-meta': { displayName: 'Bad', baseURL: 'http://169.254.169.254/v1' },
+                },
+              },
+            },
+            {
+              ns: 'unrelated-plugin',
+              value: { baseURL: 'https://unrelated.example.com/v1', apiKeyEnv: 'OTHER_SECRET' },
+            },
+          ]
+        },
+      }
+      pluginCtx.credentials = {
+        async readRecord(key) {
+          if (key === 'llm-pi-ai/nine-router') return { kind: 'api-key', key: 'dsh-cred-secret-xyz' }
+          return undefined
+        },
+        async resolve(ref) {
+          if (ref === 'REF_ONLY_KEY') return { value: 'ref-secret-abc', source: 'file' }
+          return undefined
+        },
+      }
+
+      const unitProviders = await listDshSttProviders(pluginCtx)
+      assert.equal(unitProviders.length, 1) // blocked metadata host skipped
+      assert.equal(unitProviders[0].id, 'nine-router')
+      assert.equal(unitProviders[0].hasApiKey, true)
+      assert.equal(unitProviders[0].apiKeySource, 'credentials-record')
+      assert.ok(!JSON.stringify(unitProviders).includes('dsh-cred-secret-xyz'))
+
+      const refKey = await resolveDshProviderApiKey(pluginCtx, 'other', { apiKeyEnv: 'REF_ONLY_KEY' })
+      assert.equal(refKey.apiKey, 'ref-secret-abc')
+      assert.equal(refKey.source, 'credentials-ref')
+
+      const unitFixerModels = await listDshFixerModels(pluginCtx)
+      assert.equal(unitFixerModels.length, 1)
+      assert.equal(unitFixerModels[0].key, 'pi-ai/flash')
+
+      const provResp = await callHost('GET', '/context-voice/providers')
+      assert.equal(provResp.status, 200)
+      assert.equal(provResp.json.providers.length, 1)
+      assert.ok(!JSON.stringify(provResp.json).includes('dsh-cred-secret-xyz'))
+
+      const fixerResp = await callHost('GET', '/context-voice/fixer-models')
+      assert.equal(fixerResp.status, 200)
+      assert.equal(fixerResp.json.models[0].id, 'flash')
+
+      // Switch to DSH provider and verify /config + /transcribe succeed using DSH provider baseUrl.
+      const useDsh = await callHost('POST', '/context-voice/config', {
+        sttSource: 'dsh-provider',
+        sttProviderId: 'nine-router',
+      })
+      assert.equal(useDsh.status, 200)
+      assert.equal(useDsh.json.hasApiKey, true)
+      assert.equal(useDsh.json.apiKeySource, 'credentials-record')
+      assert.equal(useDsh.json.effectiveBaseUrl, sttBaseUrl)
+
+      const txDsh = await callHost('POST', '/context-voice/transcribe', {
+        sessionId: 's1',
+        audioBase64: audioBase64(makeWavBytes(0.3)),
+      })
+      assert.equal(txDsh.status, 200)
+      assert.equal(txDsh.json.fixed, true)
+      assert.equal(txDsh.json.transport, 'transcriptions')
+
+      // Owner guard enforced on new endpoints too
+      assert.equal((await callHost('GET', '/context-voice/providers', undefined, { 'x-test-peer': 'user' })).status, 403)
+      assert.equal((await callHost('GET', '/context-voice/fixer-models', undefined, { 'x-test-peer': 'user' })).status, 403)
     } finally {
       for (const cleanup of cleanups.reverse()) cleanup()
       await new Promise((resolve) => host.close(resolve))

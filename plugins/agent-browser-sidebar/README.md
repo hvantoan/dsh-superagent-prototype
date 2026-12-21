@@ -1,58 +1,36 @@
-# Sidebar Local Web
+# Local web sidebar (`@local/dsh-agent-browser-sidebar`)
 
-Adds a **Local web** tab to the right sidebar of DeepSeek Harness. The page runs in `agent-browser` with its own Chromium profile, and the tab streams the live viewport through agent-browser's built-in WebSocket stream, proxied behind DSH authentication.
+Adds a right-sidebar **Local web** tab backed by `agent-browser`, keeping one isolated Chromium profile per Session under `~/.dsh/agent-browser-sidebar/profiles`. Settings are centralized inside **`vt-agents → Settings → Local Browser`**.
 
-## Use
+## Features
 
-1. Open the right sidebar and choose **Local web** from the tab guide.
-2. Enter an address such as `localhost:3000`; `http://` is added when the scheme is missing.
-3. Use **Back**, **Forward**, **Reload**, and **Go**. Click, scroll, type, or paste (`Ctrl+V` / `Cmd+V`) inside the viewport to control the page. Press `Esc` while the viewport has focus to return to the toolbar.
-4. Use the size row to preview responsive layouts: pick **Desktop** (1280×800), **Tablet** (768×1024), or **Mobile** (390×844), or enter a custom width and height (240–3840 × 240–2400) and press **Apply**. The page reflows in the real browser viewport; the stream scales to fit the sidebar.
+- Live WebSocket stream proxied through DSH authentication (`auth: 'required'`, owner-only).
+- Quick **Viewport** preset/custom switcher kept directly in the sidebar toolbar.
+- Multi-tab strip, live Console drawer, and manual takeover / hand-back lock.
+- Agent tools (`local_browser_open`, `local_browser_snapshot`, `local_browser_act`, `local_browser_inspect`) and embedded `local-browser-testing` skill.
+- Unified UI built with DSH's runtime `@deepseek-ai/dsh-client-ui-primitives/client` (0 KB bundled UI library overhead).
 
-Each Session has one Local web tab, mapped to one agent-browser session and one
-isolated profile under `~/.dsh/agent-browser-sidebar/profiles/<id>`. The browser does
-not use your system browser profile. Closing the tab closes its agent-browser session
-but keeps the profile, so reopening the tab in the same Session restores cookies and
-logins.
+## Unified Settings & Host Config API
 
-## Agent tool
+Click the gear icon in the sidebar toolbar to jump straight to **`vt-agents → Settings → Local Browser`**. Preferences persist atomically (`0o600`) to `~/.dsh/agent-browser-sidebar/prefs.json` and take effect immediately (live-broadcast via `dsh:browser-config-updated`):
 
-The plugin registers the `local_browser_open` tool. Call it with a URL to open that
-page in the current Session's Local web; the sidebar tab is opened and revealed
-while the Session is on screen.
+- `theme`: `auto` | `graphite` | `paper`
+- `defaultViewport`: `desktop` (1280×800) | `tablet` (768×1024) | `mobile` (390×844) | `custom` (240–3840 × 240–2400)
+- `quickUrls`: up to 12 validated HTTP(S) URLs shown on the empty preview state
+- `streamMaxFps`: integer `1–30` (default `12`)
+- `maxActSteps`: integer `1–50` (default `15`) enforced by `local_browser_act`
+- `profileRoot`: displayed read-only
 
-```json
-{ "url": "localhost:3000" }
+Owner-only endpoints (`auth: 'required'`):
+- `GET/POST /agent-browser-sidebar/config`
+- `GET/POST /agent-browser-sidebar/api`
+- `GET/POST /agent-browser-sidebar/pending`
+- `GET/POST /agent-browser-sidebar/control`
+- `WS /agent-browser-sidebar/stream`
+
+## Development & Verification
+
+```bash
+pnpm --dir plugins/agent-browser-sidebar build
+node plugins/agent-browser-sidebar/check.mjs
 ```
-
-The tool returns the normalized URL and whether the browser opened. It does not
-return page content. A pending reveal is delivered to the next connected GUI that
-shows the Session.
-
-If a Local web is already running for the Session when the sidebar loads, its
-tab is resumed automatically.
-
-## Configuration
-
-Defaults work without configuration. The bundle row accepts two optional fields:
-
-```yaml
-- id: agent-browser-sidebar
-  name: '@local/dsh-agent-browser-sidebar'
-  config:
-    command: agent-browser            # executable name or absolute path
-    profileRoot: /absolute/profile/dir
-```
-
-`profileRoot` defaults to `$DSH_HOME/agent-browser-sidebar/profiles` (or
-`~/.dsh/agent-browser-sidebar/profiles`). `agent-browser` must be on the PATH of
-the DSH host process.
-
-## Limitations
-
-- One Local web tab per Session; navigate inside it to view another site.
-- The size presets change the CSS viewport only; touch input, mobile user agents, and device pixel ratio are not emulated.
-- `local_browser_open` only shows the page to the user; it returns no page content to the agent.
-- Keyboard input is forwarded as key events; IME composition is not supported, but pasting text into a focused field works through the clipboard.
-- The page is streamed as an image on a canvas. Screen readers can reach the toolbar and the viewport control hint, but cannot read the remote page content.
-- The tab must stay mounted to keep streaming; the browser stays running after switching tabs and restores when the tab is shown again.

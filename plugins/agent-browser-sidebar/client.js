@@ -5,7 +5,142 @@ window.__ModuleLoader__.load({
 		var exports = module.exports;
 		Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 		let react = require("react");
+		let _deepseek_ai_dsh_client_ui_primitives_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
 		let react_jsx_runtime = require("react/jsx-runtime");
+		//#region src/client/styles.css?raw
+		var styles_default = ".abs-root {\n  --abs-bg: var(--dsw-alias-bg-base);\n  --abs-stage: color-mix(in srgb, var(--dsw-alias-bg-base) 94%, #000);\n  --abs-surface: var(--dsw-alias-bg-layer-1);\n  --abs-surface-hover: var(--dsw-alias-interactive-bg-hover);\n  --abs-surface-active: var(--dsw-alias-interactive-bg-active, var(--dsw-alias-bg-layer-2));\n  --abs-popover-bg: var(--dsw-alias-bg-layer-1);\n  --abs-border: var(--dsw-alias-border-l3);\n  --abs-border-strong: var(--dsw-alias-border-l2);\n  --abs-text: var(--dsw-alias-label-primary);\n  --abs-text-muted: var(--dsw-alias-label-secondary);\n  --abs-text-subtle: var(--dsw-alias-label-tertiary);\n  --abs-text-disabled: var(--dsw-alias-label-quaternary);\n  --abs-accent: var(--dsw-alias-state-business-primary);\n  --abs-live: var(--dsw-alias-state-success-primary);\n  --abs-warn: var(--dsw-alias-state-warn-primary);\n  --abs-error: var(--dsw-alias-state-error-primary);\n  --abs-shadow: var(--dsw-elevation-soft, 0 8px 24px rgba(0, 0, 0, 0.22));\n  --abs-radius: var(--dsw-radius-sm, 6px);\n  --abs-radius-frame: 8px;\n  --abs-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  background: var(--abs-bg);\n  color: var(--abs-text);\n  font: var(--dsw-font-xxs-12);\n}\n.abs-root[data-abs-theme=\"graphite\"] {\n  --abs-bg: #16181C;\n  --abs-stage: #111316;\n  --abs-surface: #1E2127;\n  --abs-surface-hover: #252931;\n  --abs-surface-active: #2A2F38;\n  --abs-popover-bg: #1E2127;\n  --abs-border: rgba(255, 255, 255, 0.07);\n  --abs-border-strong: rgba(255, 255, 255, 0.12);\n  --abs-text: #E4E6EB;\n  --abs-text-muted: #8E95A2;\n  --abs-text-subtle: #6B7280;\n  --abs-text-disabled: rgba(228, 230, 235, 0.28);\n  --abs-accent: #6E8BFF;\n  --abs-live: #4CAF7D;\n  --abs-warn: #D4A054;\n  --abs-error: #E06C75;\n  --abs-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);\n}\n.abs-root[data-abs-theme=\"paper\"] {\n  --abs-bg: #F8F8F6;\n  --abs-stage: #EFEFEC;\n  --abs-surface: #F1F1EE;\n  --abs-surface-hover: #E7E7E2;\n  --abs-surface-active: #DFDFDA;\n  --abs-popover-bg: #FAF9F7;\n  --abs-border: rgba(20, 22, 26, 0.08);\n  --abs-border-strong: rgba(20, 22, 26, 0.14);\n  --abs-text: #1C1E21;\n  --abs-text-muted: #636973;\n  --abs-text-subtle: #7A808B;\n  --abs-text-disabled: rgba(28, 30, 33, 0.30);\n  --abs-accent: #4B6BDB;\n  --abs-live: #2E8B57;\n  --abs-warn: #B87D29;\n  --abs-error: #C84B52;\n  --abs-shadow: 0 8px 24px rgba(20, 22, 26, 0.10);\n}\n.abs-header {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 38px;\n  padding: 0 8px;\n  border-bottom: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n  flex: none;\n}\n.abs-nav {\n  display: inline-flex;\n  align-items: center;\n  gap: 1px;\n  flex: none;\n}\n.abs-tool {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--abs-radius);\n  background: transparent;\n  color: var(--abs-text-muted);\n  cursor: pointer;\n}\n.abs-tool:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-tool:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-tool:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-url-form {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: 26px;\n  padding: 0 4px 0 8px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-surface);\n}\n.abs-url-form:focus-within { border-color: var(--abs-accent); }\n.abs-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--abs-text-disabled);\n}\n.abs-dot-live { background: var(--abs-live); }\n.abs-dot-warn { background: var(--abs-warn); }\n.abs-dot-agent { background: var(--abs-accent); }\n.abs-dot-idle { background: var(--abs-text-disabled); }\n.abs-address {\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--abs-text);\n  font-family: var(--abs-mono);\n  font-size: 11.5px;\n  outline: none;\n}\n.abs-address::placeholder { color: var(--abs-text-subtle); }\n.abs-go-inline {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  padding: 0;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  cursor: pointer;\n}\n.abs-go-inline:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-go-inline:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-go-inline:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-viewport-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex: none;\n  height: 26px;\n  padding: 0 7px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n}\n.abs-viewport-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-viewport-btn[aria-expanded=\"true\"] {\n  background: var(--abs-surface);\n  border-color: var(--abs-accent);\n  color: var(--abs-text);\n}\n.abs-viewport-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-popover {\n  position: absolute;\n  top: calc(100% + 5px);\n  right: 8px;\n  z-index: 20;\n  width: 226px;\n  padding: 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--abs-border-strong);\n  background: var(--abs-popover-bg);\n  box-shadow: var(--abs-shadow);\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.abs-segmented {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 2px;\n  padding: 2px;\n  border-radius: 6px;\n  border: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n}\n.abs-seg-btn {\n  height: 24px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font: inherit;\n  font-size: 11px;\n  cursor: pointer;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.abs-seg-btn:hover:not(:disabled) { color: var(--abs-text); }\n.abs-seg-btn[aria-pressed=\"true\"] {\n  background: var(--abs-surface-active);\n  color: var(--abs-text);\n}\n.abs-seg-btn:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-seg-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-size-form {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n}\n.abs-size {\n  flex: none;\n  width: 56px;\n  height: 26px;\n  padding: 0 6px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-bg);\n  color: var(--abs-text);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  font-variant-numeric: tabular-nums;\n  text-align: center;\n  outline: none;\n}\n.abs-size:focus-visible { border-color: var(--abs-accent); }\n.abs-size:disabled { color: var(--abs-text-disabled); cursor: default; }\n.abs-times { flex: none; color: var(--abs-text-subtle); font-size: 11px; }\n.abs-apply {\n  flex: 1;\n  min-width: 0;\n  height: 26px;\n  padding: 0 8px;\n  border: 0.5px solid var(--abs-border);\n  border-radius: var(--abs-radius);\n  background: var(--abs-surface-hover);\n  color: var(--abs-text);\n  font: inherit;\n  font-size: 11px;\n  cursor: pointer;\n}\n.abs-apply:hover:not(:disabled) { background: var(--abs-surface-active); border-color: var(--abs-border-strong); }\n.abs-apply:disabled { color: var(--abs-text-disabled); background: transparent; cursor: default; }\n.abs-apply:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-popover-divider {\n  height: 0.5px;\n  background: var(--abs-border);\n}\n.abs-theme-row {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n.abs-theme-label {\n  color: var(--abs-text-subtle);\n  font-size: 10.5px;\n  letter-spacing: 0.02em;\n}\n.abs-viewport {\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 10px;\n  overflow: hidden;\n  background: var(--abs-stage);\n}\n.abs-canvas {\n  display: block;\n  max-width: 100%;\n  max-height: 100%;\n  width: auto;\n  height: auto;\n  background: #fff;\n  border-radius: var(--abs-radius-frame);\n  box-shadow: 0 0 0 0.5px var(--abs-border-strong), 0 2px 12px rgba(0, 0, 0, 0.14);\n  outline: none;\n  cursor: default;\n}\n.abs-canvas:focus-visible {\n  box-shadow: 0 0 0 1px var(--abs-accent), 0 2px 12px rgba(0, 0, 0, 0.14);\n}\n.abs-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  max-width: 280px;\n  padding: 16px;\n  text-align: center;\n  user-select: none;\n}\n.abs-empty-icon {\n  color: var(--abs-text-subtle);\n  margin-bottom: 4px;\n}\n.abs-empty-title {\n  color: var(--abs-text);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1.3;\n}\n.abs-empty-sub {\n  color: var(--abs-text-muted);\n  font-size: 11.5px;\n  line-height: 1.4;\n}\n.abs-chips {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 6px;\n  margin-top: 8px;\n}\n.abs-chip {\n  height: 24px;\n  padding: 0 9px;\n  border: 0.5px solid var(--abs-border-strong);\n  border-radius: 999px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  cursor: pointer;\n}\n.abs-chip:hover:not(:disabled) {\n  background: var(--abs-surface-hover);\n  border-color: var(--abs-accent);\n  color: var(--abs-text);\n}\n.abs-chip:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; }\n.abs-notice {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 16px;\n  color: var(--abs-text-muted);\n  background: color-mix(in srgb, var(--abs-stage) 82%, transparent);\n  pointer-events: none;\n  text-align: center;\n}\n.abs-error {\n  flex: none;\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 6px 8px 6px 10px;\n  border-top: 0.5px solid var(--abs-border);\n  background: color-mix(in srgb, var(--abs-error) 10%, var(--abs-bg));\n  color: var(--abs-error);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n.abs-error-text { flex: 1; min-width: 0; }\n.abs-error-close {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  padding: 0;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-error);\n  cursor: pointer;\n}\n.abs-error-close:hover { background: color-mix(in srgb, var(--abs-error) 16%, transparent); }\n.abs-error-close:focus-visible { outline: 1px solid var(--abs-error); outline-offset: -1px; }\n.abs-status-bar {\n  flex: none;\n  height: 24px;\n  padding: 0 8px 0 10px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-top: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 10.5px;\n  user-select: none;\n}\n.abs-status-group {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.abs-status-actions {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex: none;\n}\n.abs-status-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 18px;\n  padding: 0 6px;\n  border: 0.5px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-muted);\n  font-family: var(--abs-mono);\n  font-size: 10px;\n  line-height: 1;\n  cursor: pointer;\n}\n.abs-status-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); border-color: var(--abs-border); }\n.abs-status-btn[aria-pressed=\"true\"] { background: var(--abs-surface); color: var(--abs-text); border-color: var(--abs-border-strong); }\n.abs-status-btn-active { border-color: var(--abs-accent); color: var(--abs-accent); }\n.abs-status-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-console-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 14px;\n  height: 13px;\n  padding: 0 3px;\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--abs-error) 20%, transparent);\n  color: var(--abs-error);\n  font-size: 9.5px;\n  font-variant-numeric: tabular-nums;\n}\n.abs-console {\n  flex: none;\n  max-height: 148px;\n  display: flex;\n  flex-direction: column;\n  border-top: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n}\n.abs-console-head {\n  flex: none;\n  height: 24px;\n  padding: 0 8px 0 10px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-bottom: 0.5px solid var(--abs-border);\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 10px;\n}\n.abs-console-list {\n  flex: 1;\n  min-height: 40px;\n  overflow-y: auto;\n  padding: 4px 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  font-family: var(--abs-mono);\n  font-size: 10.5px;\n  line-height: 1.4;\n}\n.abs-console-empty {\n  padding: 8px 0;\n  color: var(--abs-text-subtle);\n  text-align: center;\n}\n.abs-console-row {\n  word-break: break-word;\n  white-space: pre-wrap;\n  color: var(--abs-text-muted);\n}\n.abs-console-row-error { color: var(--abs-error); }\n.abs-console-row-warning,\n.abs-console-row-warn { color: var(--abs-warn); }\n.abs-console-row-info { color: var(--abs-text); }\n.abs-tabs {\n  flex: none;\n  height: 24px;\n  padding: 0 6px;\n  display: flex;\n  align-items: center;\n  gap: 3px;\n  border-bottom: 0.5px solid var(--abs-border);\n  background: var(--abs-bg);\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n.abs-tabs::-webkit-scrollbar { display: none; }\n.abs-tab {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 150px;\n  height: 18px;\n  padding: 0 4px 0 7px;\n  border: 0.5px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 10px;\n  flex: none;\n}\n.abs-tab:hover { background: var(--abs-surface-hover); color: var(--abs-text-muted); }\n.abs-tab-active {\n  background: var(--abs-surface);\n  border-color: var(--abs-border);\n  color: var(--abs-text);\n}\n.abs-tab-btn {\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.abs-tab-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; border-radius: 2px; }\n.abs-tab-close,\n.abs-tab-new {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  padding: 0;\n  border: 0;\n  border-radius: 3px;\n  background: transparent;\n  color: var(--abs-text-subtle);\n  font-family: var(--abs-mono);\n  font-size: 11px;\n  line-height: 1;\n  cursor: pointer;\n}\n.abs-tab-close { width: 14px; height: 14px; }\n.abs-tab-new { width: 18px; height: 18px; margin-left: 1px; }\n.abs-tab-close:hover,\n.abs-tab-new:hover { background: var(--abs-surface-hover); color: var(--abs-text); }\n.abs-tab-close:focus-visible,\n.abs-tab-new:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }\n.abs-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  max-width: 720px;\n}\n.abs-card {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border-radius: 14px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.abs-card-title {\n  margin: 0;\n  font-size: 14px;\n  line-height: 20px;\n  font-weight: 600;\n  color: var(--dsw-alias-label-primary, inherit);\n}\n.abs-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n.abs-label {\n  font-size: 12px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-secondary, inherit);\n}\n.abs-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary, inherit);\n}\n.abs-row-2col {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n}\n.abs-textarea {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 7px 10px;\n  border-radius: 8px;\n  border: 0.5px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));\n  background: var(--dsw-alias-bg-base, transparent);\n  color: var(--dsw-alias-label-primary, inherit);\n  font: inherit;\n  font-size: 13px;\n}\n.abs-save-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l3, rgba(128, 128, 128, 0.25));\n  background: var(--dsw-alias-bg-layer-1, transparent);\n}\n.abs-save-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.abs-settings-err {\n  margin: 0;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary, #e06c75);\n}\n";
+		//#endregion
+		//#region src/client/locales.js
+		const NAMESPACE = "agentBrowserSidebar";
+		const EN = {
+			"type.label": "Local web",
+			"panel.label": "Local Browser",
+			"guide.title": "Local web",
+			"guide.description": "Open a local site in a separate browser profile, streamed live",
+			"size.preset": "Viewport preset",
+			"size.desktop": "Desktop",
+			"size.tablet": "Tablet",
+			"size.mobile": "Mobile",
+			"size.custom": "Custom",
+			"size.width": "Viewport width",
+			"size.height": "Viewport height",
+			"size.apply": "Apply",
+			"size.invalid": "Width must be 240–3840 and height 240–2400.",
+			"address.label": "Address",
+			"address.placeholder": "localhost:3000",
+			back: "Back",
+			forward: "Forward",
+			reload: "Reload",
+			go: "Go",
+			opening: "Opening…",
+			connecting: "Connecting…",
+			start: "Enter a local site address to start",
+			"empty.title": "Local web preview",
+			"empty.subtitle": "Enter a local address or wait for agent",
+			"status.live": "Live",
+			"status.esc": "Esc to exit",
+			"status.idle": "Idle",
+			"status.waiting": "Waiting for URL",
+			"theme.label": "Theme",
+			"theme.auto": "Auto",
+			"theme.graphite": "Graphite",
+			"theme.paper": "Paper",
+			"error.dismiss": "Dismiss",
+			"console.toggle": "Console",
+			"console.clear": "Clear",
+			"console.empty": "No console messages yet",
+			"control.agent": "Agent",
+			"control.manual": "Manual control",
+			"control.takeover": "Take over",
+			"control.handback": "Hand back",
+			"tabs.list": "Browser tabs",
+			"tabs.new": "New tab",
+			"tabs.close": "Close tab",
+			"tabs.untitled": "Untitled",
+			"viewport.label": "Browser viewport",
+			"viewport.hint": "Click the view to control the page. Press Esc to leave the view.",
+			"stream.lost": "The live stream disconnected. Press Reload to reconnect.",
+			"error.generic": "Something went wrong",
+			"settings.open": "Open Browser settings in vt-agents",
+			"settings.intro": "Configure default appearance, viewport size, quick URLs, and runtime bounds for the Local web sidebar.",
+			"settings.appearanceCard": "Appearance & Defaults",
+			"settings.runtimeCard": "Stream & Agent Limits",
+			"settings.quickUrls": "Quick URLs (one per line or comma separated)",
+			"settings.streamMaxFps": "Stream max FPS (1–30)",
+			"settings.maxActSteps": "Max steps per local_browser_act call (1–50)",
+			"settings.profileRoot": "Profile directory (read-only)",
+			"settings.save": "Save changes",
+			"settings.saving": "Saving…",
+			"settings.discard": "Discard",
+			"settings.saved": "Saved and applied immediately.",
+			"settings.unsaved": "Unsaved changes",
+			"settings.loading": "Loading browser configuration…"
+		};
+		const VI = {
+			"type.label": "Web local",
+			"panel.label": "Local Browser",
+			"guide.title": "Web local",
+			"guide.description": "Mở website local bằng profile trình duyệt riêng, stream trực tiếp",
+			"size.preset": "Kích thước khung xem",
+			"size.desktop": "Máy tính",
+			"size.tablet": "Máy tính bảng",
+			"size.mobile": "Điện thoại",
+			"size.custom": "Tùy chỉnh",
+			"size.width": "Chiều rộng khung xem",
+			"size.height": "Chiều cao khung xem",
+			"size.apply": "Áp dụng",
+			"size.invalid": "Chiều rộng phải từ 240–3840 và chiều cao từ 240–2400.",
+			"address.label": "Địa chỉ",
+			"address.placeholder": "localhost:3000",
+			back: "Quay lại",
+			forward: "Tiến tới",
+			reload: "Tải lại",
+			go: "Mở",
+			opening: "Đang mở…",
+			connecting: "Đang kết nối…",
+			start: "Nhập địa chỉ website local để bắt đầu",
+			"empty.title": "Xem trước web local",
+			"empty.subtitle": "Nhập địa chỉ local hoặc chờ agent mở",
+			"status.live": "Trực tiếp",
+			"status.esc": "Esc để thoát",
+			"status.idle": "Chờ",
+			"status.waiting": "Chưa mở URL",
+			"theme.label": "Giao diện",
+			"theme.auto": "Tự động",
+			"theme.graphite": "Graphite",
+			"theme.paper": "Paper",
+			"error.dismiss": "Đóng",
+			"console.toggle": "Console",
+			"console.clear": "Xóa",
+			"console.empty": "Chưa có log console",
+			"control.agent": "Agent",
+			"control.manual": "Đang điều khiển",
+			"control.takeover": "Chiếm quyền",
+			"control.handback": "Trả cho agent",
+			"tabs.list": "Các tab trình duyệt",
+			"tabs.new": "Tab mới",
+			"tabs.close": "Đóng tab",
+			"tabs.untitled": "Chưa đặt tên",
+			"viewport.label": "Khung xem trình duyệt",
+			"viewport.hint": "Click vào khung để điều khiển trang. Nhấn Esc để rời khỏi khung.",
+			"stream.lost": "Mất kết nối stream. Nhấn Tải lại để kết nối lại.",
+			"error.generic": "Có lỗi xảy ra",
+			"settings.open": "Mở cài đặt Browser trong vt-agents",
+			"settings.intro": "Cấu hình giao diện, kích thước mặc định, danh sách URL mở nhanh và giới hạn stream/tool cho sidebar Web local.",
+			"settings.appearanceCard": "Giao diện & Mặc định",
+			"settings.runtimeCard": "Stream & Giới hạn Agent",
+			"settings.quickUrls": "URL mở nhanh (mỗi dòng hoặc cách nhau dấu phẩy)",
+			"settings.streamMaxFps": "FPS stream tối đa (1–30)",
+			"settings.maxActSteps": "Số bước tối đa mỗi lần local_browser_act (1–50)",
+			"settings.profileRoot": "Thư mục profile (chỉ đọc)",
+			"settings.save": "Lưu thay đổi",
+			"settings.saving": "Đang lưu…",
+			"settings.discard": "Hủy",
+			"settings.saved": "Đã lưu và áp dụng ngay.",
+			"settings.unsaved": "Có thay đổi chưa lưu",
+			"settings.loading": "Đang tải cấu hình browser…"
+		};
+		//#endregion
 		//#region src/client/input.js
 		/** Translate DOM events into agent-browser stream input messages. */
 		function modifierMask(event) {
@@ -141,17 +276,11 @@ window.__ModuleLoader__.load({
 			};
 		}
 		//#endregion
-		//#region src/client/index.jsx
-		/** Right-sidebar viewer for a local site, streamed from agent-browser. */
-		const PACKAGE_ID = "@local/dsh-agent-browser-sidebar";
-		const KIND = "agent-browser";
-		const CONTENT_ID = "sidebar://agent-browser";
-		const NAMESPACE = "agentBrowserSidebar";
-		const API = "/agent-browser-sidebar/api";
-		const PENDING = "/agent-browser-sidebar/pending";
-		const CONTROL = "/agent-browser-sidebar/control";
-		const STREAM = "/agent-browser-sidebar/stream";
-		const MAX_CONSOLE_ENTRIES = 100;
+		//#region src/client/BrowserToolbar.jsx
+		/**
+		* Compact header toolbar for the Local web sidebar using DSH UI primitives.
+		* Keeps quick Viewport switching inline; the gear button jumps to `vt-agents -> Settings -> Local Browser`.
+		*/
 		const VIEWPORT_PRESETS = [
 			{
 				id: "desktop",
@@ -169,6 +298,334 @@ window.__ModuleLoader__.load({
 				height: 844
 			}
 		];
+		function ArrowIcon({ direction }) {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
+				width: "14",
+				height: "14",
+				viewBox: "0 0 16 16",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.5",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: direction === "back" ? "M10 3.5 5.5 8 10 12.5" : "M6 3.5 10.5 8 6 12.5" })
+			});
+		}
+		function ReloadIcon() {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
+				width: "14",
+				height: "14",
+				viewBox: "0 0 16 16",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.5",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12.75 7.5A4.75 4.75 0 1 1 11.4 4.2M12.75 2.5v2.75H10" })
+			});
+		}
+		function EnterIcon() {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
+				width: "13",
+				height: "13",
+				viewBox: "0 0 16 16",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.5",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12.5 3.5v4.5a2 2 0 0 1-2 2H4M6.5 7.5 4 10l2.5 2.5" })
+			});
+		}
+		function DeviceIcon({ presetId }) {
+			if (presetId === "tablet") return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
+				width: "13",
+				height: "13",
+				viewBox: "0 0 16 16",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.4",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
+					x: "3",
+					y: "1.75",
+					width: "10",
+					height: "12.5",
+					rx: "1.6"
+				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M7.25 12h1.5" })]
+			});
+			if (presetId === "mobile") return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
+				width: "13",
+				height: "13",
+				viewBox: "0 0 16 16",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.4",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
+					x: "4.5",
+					y: "1.5",
+					width: "7",
+					height: "13",
+					rx: "1.6"
+				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M7.25 12.25h1.5" })]
+			});
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
+				width: "13",
+				height: "13",
+				viewBox: "0 0 16 16",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.4",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
+					x: "1.75",
+					y: "2.5",
+					width: "12.5",
+					height: "8.5",
+					rx: "1.4"
+				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M5.5 13.5h5M8 11v2.5" })]
+			});
+		}
+		function GearIcon() {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
+				width: "13",
+				height: "13",
+				viewBox: "0 0 24 24",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.8",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
+					cx: "12",
+					cy: "12",
+					r: "3"
+				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" })]
+			});
+		}
+		function BrowserToolbar({ t, opened, busy, controlsDisabled, sizeDisabled, dotState, address, setAddress, addressRef, editingRef, onSubmit, onPerform, viewport, presetId, popoverOpen, setPopoverOpen, popoverRef, triggerRef, widthDraft, setWidthDraft, heightDraft, setHeightDraft, viewportEditingRef, onSizeBlur, onChoosePreset, onSubmitSize, canOpenSettings, onOpenSettings }) {
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+				className: "abs-header",
+				children: [
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: "abs-nav",
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
+								label: t("back"),
+								side: "bottom",
+								portal: true,
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									variant: "toolbar",
+									size: "sm",
+									className: "abs-tool",
+									"aria-label": t("back"),
+									disabled: controlsDisabled,
+									onClick: () => {
+										onPerform("back");
+									},
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ArrowIcon, { direction: "back" })
+								})
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
+								label: t("forward"),
+								side: "bottom",
+								portal: true,
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									variant: "toolbar",
+									size: "sm",
+									className: "abs-tool",
+									"aria-label": t("forward"),
+									disabled: controlsDisabled,
+									onClick: () => {
+										onPerform("forward");
+									},
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ArrowIcon, { direction: "forward" })
+								})
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
+								label: t("reload"),
+								side: "bottom",
+								portal: true,
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									variant: "toolbar",
+									size: "sm",
+									className: "abs-tool",
+									"aria-label": t("reload"),
+									disabled: !opened || busy,
+									onClick: () => {
+										onPerform("reload");
+									},
+									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ReloadIcon, {})
+								})
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("form", {
+						className: "abs-url-form",
+						onSubmit,
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+								className: `abs-dot abs-dot-${dotState}`,
+								"aria-hidden": "true"
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+								ref: addressRef,
+								className: "abs-address",
+								value: address,
+								"aria-label": t("address.label"),
+								placeholder: t("address.placeholder"),
+								spellCheck: false,
+								autoCapitalize: "off",
+								autoCorrect: "off",
+								onFocus: () => {
+									editingRef.current = true;
+								},
+								onBlur: () => {
+									editingRef.current = false;
+								},
+								onChange: (event) => {
+									editingRef.current = true;
+									setAddress(event.target.value);
+								}
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "submit",
+								className: "abs-go-inline",
+								title: t("go"),
+								"aria-label": t("go"),
+								disabled: busy || !address.trim(),
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(EnterIcon, {})
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
+						ref: triggerRef,
+						type: "button",
+						className: "abs-viewport-btn",
+						title: t("size.preset"),
+						"aria-label": `${t("size.preset")}: ${viewport.width}×${viewport.height}`,
+						"aria-haspopup": "dialog",
+						"aria-expanded": popoverOpen,
+						onClick: () => {
+							setPopoverOpen((prev) => !prev);
+						},
+						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(DeviceIcon, { presetId }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: `${viewport.width}×${viewport.height}` })]
+					}),
+					canOpenSettings && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tooltip, {
+						label: t("settings.open"),
+						side: "bottom",
+						portal: true,
+						children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+							variant: "toolbar",
+							size: "sm",
+							className: "abs-tool",
+							"aria-label": t("settings.open"),
+							onClick: onOpenSettings,
+							children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(GearIcon, {})
+						})
+					}),
+					popoverOpen && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						ref: popoverRef,
+						className: "abs-popover",
+						role: "dialog",
+						"aria-label": t("size.preset"),
+						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+							className: "abs-segmented",
+							role: "group",
+							"aria-label": t("size.preset"),
+							children: VIEWPORT_PRESETS.map((item) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								className: "abs-seg-btn",
+								"aria-pressed": presetId === item.id,
+								disabled: sizeDisabled,
+								onClick: () => {
+									onChoosePreset(item);
+								},
+								children: t(`size.${item.id}`)
+							}, item.id))
+						}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("form", {
+							className: "abs-size-form",
+							onSubmit: onSubmitSize,
+							children: [
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+									className: "abs-size",
+									type: "text",
+									inputMode: "numeric",
+									autoComplete: "off",
+									spellCheck: false,
+									value: widthDraft,
+									"aria-label": t("size.width"),
+									title: t("size.width"),
+									disabled: sizeDisabled,
+									onFocus: () => {
+										viewportEditingRef.current = true;
+									},
+									onBlur: onSizeBlur,
+									onChange: (event) => {
+										viewportEditingRef.current = true;
+										setWidthDraft(event.target.value);
+									}
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+									className: "abs-times",
+									"aria-hidden": "true",
+									children: "×"
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+									className: "abs-size",
+									type: "text",
+									inputMode: "numeric",
+									autoComplete: "off",
+									spellCheck: false,
+									value: heightDraft,
+									"aria-label": t("size.height"),
+									title: t("size.height"),
+									disabled: sizeDisabled,
+									onFocus: () => {
+										viewportEditingRef.current = true;
+									},
+									onBlur: onSizeBlur,
+									onChange: (event) => {
+										viewportEditingRef.current = true;
+										setHeightDraft(event.target.value);
+									}
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+									variant: "primary",
+									size: "sm",
+									type: "submit",
+									disabled: sizeDisabled,
+									children: t("size.apply")
+								})
+							]
+						})]
+					})
+				]
+			});
+		}
+		//#endregion
+		//#region src/client/BrowserPane.jsx
+		/**
+		* Live sidebar browser pane backed by agent-browser's WebSocket stream.
+		* Reads defaults (theme, viewport, quickUrls, streamMaxFps) from Host `/config`
+		* and updates live on `dsh:browser-config-updated`.
+		*/
+		const API$1 = "/agent-browser-sidebar/api";
+		const CONFIG_API$1 = "/agent-browser-sidebar/config";
+		const CONTROL = "/agent-browser-sidebar/control";
+		const STREAM = "/agent-browser-sidebar/stream";
+		const MAX_CONSOLE_ENTRIES = 100;
 		const MIN_VIEWPORT = {
 			width: 240,
 			height: 240
@@ -177,883 +634,51 @@ window.__ModuleLoader__.load({
 			width: 3840,
 			height: 2400
 		};
-		const QUICK_URLS = [
+		const DEFAULT_QUICK_URLS = [
 			"localhost:3000",
 			"localhost:5173",
 			"localhost:8080"
 		];
-		const THEME_KEY = "dsh.agentBrowserSidebar.theme";
-		const THEMES = [
-			"auto",
-			"graphite",
-			"paper"
-		];
-		const inject = [
-			"slots",
-			"locale",
-			"sidebarRight",
-			"sidebarRightTabs"
-		];
-		const EN = {
-			"type.label": "Local web",
-			"guide.title": "Local web",
-			"guide.description": "Open a local site in a separate browser profile, streamed live",
-			"size.preset": "Viewport preset",
-			"size.desktop": "Desktop",
-			"size.tablet": "Tablet",
-			"size.mobile": "Mobile",
-			"size.custom": "Custom",
-			"size.width": "Viewport width",
-			"size.height": "Viewport height",
-			"size.apply": "Apply",
-			"size.invalid": "Width must be 240–3840 and height 240–2400.",
-			"address.label": "Address",
-			"address.placeholder": "localhost:3000",
-			back: "Back",
-			forward: "Forward",
-			reload: "Reload",
-			go: "Go",
-			opening: "Opening…",
-			connecting: "Connecting…",
-			start: "Enter a local site address to start",
-			"empty.title": "Local web preview",
-			"empty.subtitle": "Enter a local address or wait for agent",
-			"status.live": "Live",
-			"status.esc": "Esc to exit",
-			"status.idle": "Idle",
-			"status.waiting": "Waiting for URL",
-			"theme.label": "Theme",
-			"theme.auto": "Auto",
-			"theme.graphite": "Graphite",
-			"theme.paper": "Paper",
-			"error.dismiss": "Dismiss",
-			"console.toggle": "Console",
-			"console.clear": "Clear",
-			"console.empty": "No console messages yet",
-			"control.agent": "Agent",
-			"control.manual": "Manual control",
-			"control.takeover": "Take over",
-			"control.handback": "Hand back",
-			"tabs.list": "Browser tabs",
-			"tabs.new": "New tab",
-			"tabs.close": "Close tab",
-			"tabs.untitled": "Untitled",
-			"viewport.label": "Browser viewport",
-			"viewport.hint": "Click the view to control the page. Press Esc to leave the view.",
-			"stream.lost": "The live stream disconnected. Press Reload to reconnect.",
-			"error.generic": "Something went wrong"
-		};
-		const VI = {
-			"type.label": "Web local",
-			"guide.title": "Web local",
-			"guide.description": "Mở website local bằng profile trình duyệt riêng, stream trực tiếp",
-			"size.preset": "Kích thước khung xem",
-			"size.desktop": "Máy tính",
-			"size.tablet": "Máy tính bảng",
-			"size.mobile": "Điện thoại",
-			"size.custom": "Tùy chỉnh",
-			"size.width": "Chiều rộng khung xem",
-			"size.height": "Chiều cao khung xem",
-			"size.apply": "Áp dụng",
-			"size.invalid": "Chiều rộng phải từ 240–3840 và chiều cao từ 240–2400.",
-			"address.label": "Địa chỉ",
-			"address.placeholder": "localhost:3000",
-			back: "Quay lại",
-			forward: "Tiến tới",
-			reload: "Tải lại",
-			go: "Mở",
-			opening: "Đang mở…",
-			connecting: "Đang kết nối…",
-			start: "Nhập địa chỉ website local để bắt đầu",
-			"empty.title": "Xem trước web local",
-			"empty.subtitle": "Nhập địa chỉ local hoặc chờ agent mở",
-			"status.live": "Trực tiếp",
-			"status.esc": "Esc để thoát",
-			"status.idle": "Chờ",
-			"status.waiting": "Chưa mở URL",
-			"theme.label": "Giao diện",
-			"theme.auto": "Tự động",
-			"theme.graphite": "Graphite",
-			"theme.paper": "Paper",
-			"error.dismiss": "Đóng",
-			"console.toggle": "Console",
-			"console.clear": "Xóa",
-			"console.empty": "Chưa có log console",
-			"control.agent": "Agent",
-			"control.manual": "Đang điều khiển",
-			"control.takeover": "Chiếm quyền",
-			"control.handback": "Trả cho agent",
-			"tabs.list": "Các tab trình duyệt",
-			"tabs.new": "Tab mới",
-			"tabs.close": "Đóng tab",
-			"tabs.untitled": "Chưa đặt tên",
-			"viewport.label": "Khung xem trình duyệt",
-			"viewport.hint": "Click vào khung để điều khiển trang. Nhấn Esc để rời khỏi khung.",
-			"stream.lost": "Mất kết nối stream. Nhấn Tải lại để kết nối lại.",
-			"error.generic": "Có lỗi xảy ra"
-		};
-		const CSS = `
-.abs-root {
-  --abs-bg: var(--dsw-alias-bg-base);
-  --abs-stage: color-mix(in srgb, var(--dsw-alias-bg-base) 94%, #000);
-  --abs-surface: var(--dsw-alias-bg-layer-1);
-  --abs-surface-hover: var(--dsw-alias-interactive-bg-hover);
-  --abs-surface-active: var(--dsw-alias-interactive-bg-active, var(--dsw-alias-bg-layer-2));
-  --abs-popover-bg: var(--dsw-alias-bg-layer-1);
-  --abs-border: var(--dsw-alias-border-l3);
-  --abs-border-strong: var(--dsw-alias-border-l2);
-  --abs-text: var(--dsw-alias-label-primary);
-  --abs-text-muted: var(--dsw-alias-label-secondary);
-  --abs-text-subtle: var(--dsw-alias-label-tertiary);
-  --abs-text-disabled: var(--dsw-alias-label-quaternary);
-  --abs-accent: var(--dsw-alias-state-business-primary);
-  --abs-live: var(--dsw-alias-state-success-primary);
-  --abs-warn: var(--dsw-alias-state-warn-primary);
-  --abs-error: var(--dsw-alias-state-error-primary);
-  --abs-shadow: var(--dsw-elevation-soft, 0 8px 24px rgba(0, 0, 0, 0.22));
-  --abs-radius: var(--dsw-radius-sm, 6px);
-  --abs-radius-frame: 8px;
-  --abs-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  background: var(--abs-bg);
-  color: var(--abs-text);
-  font: var(--dsw-font-xxs-12);
-}
-.abs-root[data-abs-theme="graphite"] {
-  --abs-bg: #16181C;
-  --abs-stage: #111316;
-  --abs-surface: #1E2127;
-  --abs-surface-hover: #252931;
-  --abs-surface-active: #2A2F38;
-  --abs-popover-bg: #1E2127;
-  --abs-border: rgba(255, 255, 255, 0.07);
-  --abs-border-strong: rgba(255, 255, 255, 0.12);
-  --abs-text: #E4E6EB;
-  --abs-text-muted: #8E95A2;
-  --abs-text-subtle: #6B7280;
-  --abs-text-disabled: rgba(228, 230, 235, 0.28);
-  --abs-accent: #6E8BFF;
-  --abs-live: #4CAF7D;
-  --abs-warn: #D4A054;
-  --abs-error: #E06C75;
-  --abs-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
-}
-.abs-root[data-abs-theme="paper"] {
-  --abs-bg: #F8F8F6;
-  --abs-stage: #EFEFEC;
-  --abs-surface: #F1F1EE;
-  --abs-surface-hover: #E7E7E2;
-  --abs-surface-active: #DFDFDA;
-  --abs-popover-bg: #FAF9F7;
-  --abs-border: rgba(20, 22, 26, 0.08);
-  --abs-border-strong: rgba(20, 22, 26, 0.14);
-  --abs-text: #1C1E21;
-  --abs-text-muted: #636973;
-  --abs-text-subtle: #7A808B;
-  --abs-text-disabled: rgba(28, 30, 33, 0.30);
-  --abs-accent: #4B6BDB;
-  --abs-live: #2E8B57;
-  --abs-warn: #B87D29;
-  --abs-error: #C84B52;
-  --abs-shadow: 0 8px 24px rgba(20, 22, 26, 0.10);
-}
-.abs-header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 38px;
-  padding: 0 8px;
-  border-bottom: 0.5px solid var(--abs-border);
-  background: var(--abs-bg);
-  flex: none;
-}
-.abs-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  flex: none;
-}
-.abs-tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--abs-radius);
-  background: transparent;
-  color: var(--abs-text-muted);
-  cursor: pointer;
-}
-.abs-tool:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }
-.abs-tool:disabled { color: var(--abs-text-disabled); cursor: default; }
-.abs-tool:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
-.abs-url-form {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 4px 0 8px;
-  border: 0.5px solid var(--abs-border);
-  border-radius: var(--abs-radius);
-  background: var(--abs-surface);
-}
-.abs-url-form:focus-within { border-color: var(--abs-accent); }
-.abs-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--abs-text-disabled);
-}
-.abs-dot-live { background: var(--abs-live); }
-.abs-dot-warn { background: var(--abs-warn); }
-.abs-dot-agent { background: var(--abs-accent); }
-.abs-dot-idle { background: var(--abs-text-disabled); }
-.abs-address {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--abs-text);
-  font-family: var(--abs-mono);
-  font-size: 11.5px;
-  outline: none;
-}
-.abs-address::placeholder { color: var(--abs-text-subtle); }
-.abs-go-inline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--abs-text-muted);
-  cursor: pointer;
-}
-.abs-go-inline:hover:not(:disabled) { background: var(--abs-surface-hover); color: var(--abs-text); }
-.abs-go-inline:disabled { color: var(--abs-text-disabled); cursor: default; }
-.abs-go-inline:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
-.abs-viewport-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  height: 26px;
-  padding: 0 7px;
-  border: 0.5px solid var(--abs-border);
-  border-radius: var(--abs-radius);
-  background: transparent;
-  color: var(--abs-text-muted);
-  font-family: var(--abs-mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.abs-viewport-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); }
-.abs-viewport-btn[aria-expanded="true"] {
-  background: var(--abs-surface);
-  border-color: var(--abs-accent);
-  color: var(--abs-text);
-}
-.abs-viewport-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
-.abs-popover {
-  position: absolute;
-  top: calc(100% + 5px);
-  right: 8px;
-  z-index: 20;
-  width: 226px;
-  padding: 10px;
-  border-radius: 8px;
-  border: 0.5px solid var(--abs-border-strong);
-  background: var(--abs-popover-bg);
-  box-shadow: var(--abs-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.abs-segmented {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
-  padding: 2px;
-  border-radius: 6px;
-  border: 0.5px solid var(--abs-border);
-  background: var(--abs-bg);
-}
-.abs-seg-btn {
-  height: 24px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--abs-text-muted);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.abs-seg-btn:hover:not(:disabled) { color: var(--abs-text); }
-.abs-seg-btn[aria-pressed="true"] {
-  background: var(--abs-surface-active);
-  color: var(--abs-text);
-}
-.abs-seg-btn:disabled { color: var(--abs-text-disabled); cursor: default; }
-.abs-seg-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
-.abs-size-form {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.abs-size {
-  flex: none;
-  width: 56px;
-  height: 26px;
-  padding: 0 6px;
-  border: 0.5px solid var(--abs-border);
-  border-radius: var(--abs-radius);
-  background: var(--abs-bg);
-  color: var(--abs-text);
-  font-family: var(--abs-mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  outline: none;
-}
-.abs-size:focus-visible { border-color: var(--abs-accent); }
-.abs-size:disabled { color: var(--abs-text-disabled); cursor: default; }
-.abs-times { flex: none; color: var(--abs-text-subtle); font-size: 11px; }
-.abs-apply {
-  flex: 1;
-  min-width: 0;
-  height: 26px;
-  padding: 0 8px;
-  border: 0.5px solid var(--abs-border);
-  border-radius: var(--abs-radius);
-  background: var(--abs-surface-hover);
-  color: var(--abs-text);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-.abs-apply:hover:not(:disabled) { background: var(--abs-surface-active); border-color: var(--abs-border-strong); }
-.abs-apply:disabled { color: var(--abs-text-disabled); background: transparent; cursor: default; }
-.abs-apply:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
-.abs-popover-divider {
-  height: 0.5px;
-  background: var(--abs-border);
-}
-.abs-theme-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.abs-theme-label {
-  color: var(--abs-text-subtle);
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
-}
-.abs-viewport {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-  overflow: hidden;
-  background: var(--abs-stage);
-}
-.abs-canvas {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  background: #fff;
-  border-radius: var(--abs-radius-frame);
-  box-shadow: 0 0 0 0.5px var(--abs-border-strong), 0 2px 12px rgba(0, 0, 0, 0.14);
-  outline: none;
-  cursor: default;
-}
-.abs-canvas:focus-visible {
-  box-shadow: 0 0 0 1px var(--abs-accent), 0 2px 12px rgba(0, 0, 0, 0.14);
-}
-.abs-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  max-width: 280px;
-  padding: 16px;
-  text-align: center;
-  user-select: none;
-}
-.abs-empty-icon {
-  color: var(--abs-text-subtle);
-  margin-bottom: 4px;
-}
-.abs-empty-title {
-  color: var(--abs-text);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.3;
-}
-.abs-empty-sub {
-  color: var(--abs-text-muted);
-  font-size: 11.5px;
-  line-height: 1.4;
-}
-.abs-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 8px;
-}
-.abs-chip {
-  height: 24px;
-  padding: 0 9px;
-  border: 0.5px solid var(--abs-border-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--abs-text-muted);
-  font-family: var(--abs-mono);
-  font-size: 11px;
-  cursor: pointer;
-}
-.abs-chip:hover:not(:disabled) {
-  background: var(--abs-surface-hover);
-  border-color: var(--abs-accent);
-  color: var(--abs-text);
-}
-.abs-chip:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; }
-.abs-notice {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  color: var(--abs-text-muted);
-  background: color-mix(in srgb, var(--abs-stage) 82%, transparent);
-  pointer-events: none;
-  text-align: center;
-}
-.abs-error {
-  flex: none;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 8px 6px 10px;
-  border-top: 0.5px solid var(--abs-border);
-  background: color-mix(in srgb, var(--abs-error) 10%, var(--abs-bg));
-  color: var(--abs-error);
-  font-size: 11.5px;
-  overflow-wrap: anywhere;
-}
-.abs-error-text { flex: 1; min-width: 0; }
-.abs-error-close {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--abs-error);
-  cursor: pointer;
-}
-.abs-error-close:hover { background: color-mix(in srgb, var(--abs-error) 16%, transparent); }
-.abs-error-close:focus-visible { outline: 1px solid var(--abs-error); outline-offset: -1px; }
-.abs-status-bar {
-  flex: none;
-  height: 24px;
-  padding: 0 8px 0 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-top: 0.5px solid var(--abs-border);
-  background: var(--abs-bg);
-  color: var(--abs-text-subtle);
-  font-family: var(--abs-mono);
-  font-size: 10.5px;
-  user-select: none;
-}
-.abs-status-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.abs-status-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-}
-.abs-status-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 18px;
-  padding: 0 6px;
-  border: 0.5px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--abs-text-muted);
-  font-family: var(--abs-mono);
-  font-size: 10px;
-  line-height: 1;
-  cursor: pointer;
-}
-.abs-status-btn:hover { background: var(--abs-surface-hover); color: var(--abs-text); border-color: var(--abs-border); }
-.abs-status-btn[aria-pressed="true"] { background: var(--abs-surface); color: var(--abs-text); border-color: var(--abs-border-strong); }
-.abs-status-btn-active { border-color: var(--abs-accent); color: var(--abs-accent); }
-.abs-status-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
-.abs-console-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 14px;
-  height: 13px;
-  padding: 0 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--abs-error) 20%, transparent);
-  color: var(--abs-error);
-  font-size: 9.5px;
-  font-variant-numeric: tabular-nums;
-}
-.abs-console {
-  flex: none;
-  max-height: 148px;
-  display: flex;
-  flex-direction: column;
-  border-top: 0.5px solid var(--abs-border);
-  background: var(--abs-bg);
-}
-.abs-console-head {
-  flex: none;
-  height: 24px;
-  padding: 0 8px 0 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 0.5px solid var(--abs-border);
-  color: var(--abs-text-subtle);
-  font-family: var(--abs-mono);
-  font-size: 10px;
-}
-.abs-console-list {
-  flex: 1;
-  min-height: 40px;
-  overflow-y: auto;
-  padding: 4px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-family: var(--abs-mono);
-  font-size: 10.5px;
-  line-height: 1.4;
-}
-.abs-console-empty {
-  padding: 8px 0;
-  color: var(--abs-text-subtle);
-  text-align: center;
-}
-.abs-console-row {
-  word-break: break-word;
-  white-space: pre-wrap;
-  color: var(--abs-text-muted);
-}
-.abs-console-row-error { color: var(--abs-error); }
-.abs-console-row-warning,
-.abs-console-row-warn { color: var(--abs-warn); }
-.abs-console-row-info { color: var(--abs-text); }
-.abs-tabs {
-  flex: none;
-  height: 24px;
-  padding: 0 6px;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  border-bottom: 0.5px solid var(--abs-border);
-  background: var(--abs-bg);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.abs-tabs::-webkit-scrollbar { display: none; }
-.abs-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 150px;
-  height: 18px;
-  padding: 0 4px 0 7px;
-  border: 0.5px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--abs-text-subtle);
-  font-family: var(--abs-mono);
-  font-size: 10px;
-  flex: none;
-}
-.abs-tab:hover { background: var(--abs-surface-hover); color: var(--abs-text-muted); }
-.abs-tab-active {
-  background: var(--abs-surface);
-  border-color: var(--abs-border);
-  color: var(--abs-text);
-}
-.abs-tab-btn {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.abs-tab-btn:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: 1px; border-radius: 2px; }
-.abs-tab-close,
-.abs-tab-new {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--abs-text-subtle);
-  font-family: var(--abs-mono);
-  font-size: 11px;
-  line-height: 1;
-  cursor: pointer;
-}
-.abs-tab-close { width: 14px; height: 14px; }
-.abs-tab-new { width: 18px; height: 18px; margin-left: 1px; }
-.abs-tab-close:hover,
-.abs-tab-new:hover { background: var(--abs-surface-hover); color: var(--abs-text); }
-.abs-tab-close:focus-visible,
-.abs-tab-new:focus-visible { outline: 1px solid var(--abs-accent); outline-offset: -1px; }
-`;
-		function GuideIcon(props) {
-			const size = props?.size ?? 20;
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: size,
-				height: size,
-				viewBox: "0 0 20 20",
-				fill: "none",
-				"aria-hidden": true,
-				children: [
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-						x: "2.5",
-						y: "3.5",
-						width: "15",
-						height: "12",
-						rx: "2",
-						stroke: "currentColor",
-						strokeWidth: "1.4"
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-						d: "M2.5 6.75h15",
-						stroke: "currentColor",
-						strokeWidth: "1.4"
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-						cx: "4.65",
-						cy: "5.1",
-						r: "0.65",
-						fill: "currentColor"
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-						cx: "6.65",
-						cy: "5.1",
-						r: "0.65",
-						fill: "currentColor"
-					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-						d: "M10 8.4v4.2l3.4-2.1L10 8.4Z",
-						fill: "currentColor"
-					})
-				]
-			});
-		}
-		function ArrowIcon({ direction }) {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "14",
-				height: "14",
-				viewBox: "0 0 20 20",
-				fill: "none",
-				"aria-hidden": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-					d: direction === "back" ? "M12 4.5 6.5 10l5.5 5.5M6.8 10H16" : "M8 4.5 13.5 10 8 15.5M13.2 10H4",
-					stroke: "currentColor",
-					strokeWidth: "1.5",
-					strokeLinecap: "round",
-					strokeLinejoin: "round"
-				})
-			});
-		}
-		function ReloadIcon() {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "14",
-				height: "14",
-				viewBox: "0 0 20 20",
-				fill: "none",
-				"aria-hidden": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-					d: "M16 10a6 6 0 1 1-1.76-4.24M16 4.5v3.2h-3.2",
-					stroke: "currentColor",
-					strokeWidth: "1.5",
-					strokeLinecap: "round",
-					strokeLinejoin: "round"
-				})
-			});
-		}
-		function EnterIcon() {
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("svg", {
-				width: "12",
-				height: "12",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				"aria-hidden": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-					d: "M12.5 3.5v4.5a1.5 1.5 0 0 1-1.5 1.5H3.5M6.25 6.75 3.5 9.5l2.75 2.75",
-					stroke: "currentColor",
-					strokeWidth: "1.4",
-					strokeLinecap: "round",
-					strokeLinejoin: "round"
-				})
-			});
-		}
-		function DeviceIcon({ presetId }) {
-			if (presetId === "mobile") return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "13",
-				height: "13",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				"aria-hidden": true,
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-					x: "4.5",
-					y: "1.75",
-					width: "7",
-					height: "12.5",
-					rx: "1.4",
-					stroke: "currentColor",
-					strokeWidth: "1.3"
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-					d: "M7.2 12.25h1.6",
-					stroke: "currentColor",
-					strokeWidth: "1.3",
-					strokeLinecap: "round"
-				})]
-			});
-			if (presetId === "tablet") return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "13",
-				height: "13",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				"aria-hidden": true,
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-					x: "3",
-					y: "2",
-					width: "10",
-					height: "12",
-					rx: "1.5",
-					stroke: "currentColor",
-					strokeWidth: "1.3"
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-					cx: "8",
-					cy: "11.9",
-					r: "0.65",
-					fill: "currentColor"
-				})]
-			});
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				width: "13",
-				height: "13",
-				viewBox: "0 0 16 16",
-				fill: "none",
-				"aria-hidden": true,
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-					x: "1.75",
-					y: "2.5",
-					width: "12.5",
-					height: "8.75",
-					rx: "1.4",
-					stroke: "currentColor",
-					strokeWidth: "1.3"
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-					d: "M5.5 13.25h5M8 11.25v2",
-					stroke: "currentColor",
-					strokeWidth: "1.3",
-					strokeLinecap: "round"
-				})]
-			});
-		}
 		function EmptyBrowserIcon() {
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
-				className: "abs-empty-icon",
-				width: "28",
-				height: "28",
-				viewBox: "0 0 28 28",
+				width: "34",
+				height: "34",
+				viewBox: "0 0 36 36",
 				fill: "none",
-				"aria-hidden": true,
+				stroke: "currentColor",
+				strokeWidth: "1.25",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
 				children: [
 					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("rect", {
-						x: "3.5",
-						y: "5",
-						width: "21",
-						height: "18",
-						rx: "3",
-						stroke: "currentColor",
-						strokeWidth: "1.25"
+						x: "4",
+						y: "6",
+						width: "28",
+						height: "24",
+						rx: "4"
 					}),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-						d: "M3.5 10h21",
-						stroke: "currentColor",
-						strokeWidth: "1.25"
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M4 12.5h28" }),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
+						cx: "8.5",
+						cy: "9.25",
+						r: "0.8",
+						fill: "currentColor",
+						stroke: "none"
 					}),
 					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-						cx: "7",
-						cy: "7.5",
-						r: "0.9",
-						fill: "currentColor"
+						cx: "11.75",
+						cy: "9.25",
+						r: "0.8",
+						fill: "currentColor",
+						stroke: "none"
 					}),
 					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
-						cx: "10",
-						cy: "7.5",
-						r: "0.9",
-						fill: "currentColor"
+						cx: "15",
+						cy: "9.25",
+						r: "0.8",
+						fill: "currentColor",
+						stroke: "none"
 					})
 				]
 			});
@@ -1064,81 +689,57 @@ window.__ModuleLoader__.load({
 				height: "12",
 				viewBox: "0 0 16 16",
 				fill: "none",
-				"aria-hidden": true,
-				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", {
-					d: "M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5",
-					stroke: "currentColor",
-					strokeWidth: "1.5",
-					strokeLinecap: "round"
-				})
+				stroke: "currentColor",
+				strokeWidth: "1.5",
+				strokeLinecap: "round",
+				"aria-hidden": "true",
+				children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M4 4l8 8M12 4l-8 8" })
 			});
 		}
-		function readSavedTheme() {
-			try {
-				const value = window.localStorage?.getItem(THEME_KEY);
-				return THEMES.includes(value) ? value : "auto";
-			} catch {
-				return "auto";
-			}
-		}
-		function saveTheme(next) {
-			try {
-				window.localStorage?.setItem(THEME_KEY, next);
-			} catch {}
-		}
 		function readInitialUrl(tab) {
-			const params = tab?.navigation?.params;
-			return params && typeof params === "object" && typeof params.url === "string" ? params.url : "";
+			const url = tab?.params?.url;
+			return typeof url === "string" ? url : "";
 		}
 		function parseViewportDraft(widthDraft, heightDraft) {
+			if (!/^\d+$/.test(widthDraft.trim()) || !/^\d+$/.test(heightDraft.trim())) return void 0;
 			const width = Number(widthDraft);
 			const height = Number(heightDraft);
-			if (!Number.isInteger(width) || !Number.isInteger(height) || width < MIN_VIEWPORT.width || width > MAX_VIEWPORT.width || height < MIN_VIEWPORT.height || height > MAX_VIEWPORT.height) return void 0;
+			if (width < MIN_VIEWPORT.width || width > MAX_VIEWPORT.width || height < MIN_VIEWPORT.height || height > MAX_VIEWPORT.height) return void 0;
 			return {
 				width,
 				height
 			};
 		}
 		function errorText(error) {
-			return error instanceof Error && error.message ? error.message : void 0;
+			return error instanceof Error ? error.message : String(error);
 		}
-		async function requestJson(url, init) {
-			const response = await fetch(url, init);
-			let payload;
-			try {
-				payload = await response.json();
-			} catch {
-				payload = void 0;
-			}
-			if (!response.ok) throw new Error(payload?.error || `Request failed (HTTP ${response.status})`);
+		async function requestJson(url, options) {
+			const response = await fetch(url, options);
+			const payload = await response.json().catch(() => ({}));
+			if (!response.ok) throw new Error(typeof payload?.error === "string" ? payload.error : `HTTP ${response.status}`);
 			return payload;
 		}
 		function tabLabel(item, fallback) {
-			if (item && typeof item.title === "string") {
-				const title = item.title.trim();
-				if (title && title !== "about:blank") return title;
-			}
-			if (item && typeof item.url === "string" && item.url && item.url !== "about:blank") try {
-				const parsed = new URL(item.url);
-				const path = parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "";
-				const shortPath = path.length > 18 ? `${path.slice(0, 17)}…` : path;
-				return `${parsed.host}${shortPath}`;
+			const title = typeof item?.title === "string" ? item.title.trim() : "";
+			if (title) return title;
+			const raw = typeof item?.url === "string" ? item.url.trim() : "";
+			if (!raw || raw === "about:blank") return fallback;
+			try {
+				const parsed = new URL(raw);
+				return parsed.pathname && parsed.pathname !== "/" ? `${parsed.host}${parsed.pathname}` : parsed.host || raw;
 			} catch {
-				return item.url;
+				return raw;
 			}
-			return item?.tabId || fallback;
 		}
 		function apiUrl(sessionId, tabId) {
 			const search = new URLSearchParams({
 				session: sessionId,
 				tab: tabId
 			});
-			return `${API}?${search}`;
+			return `${API$1}?${search}`;
 		}
-		/** Sidebar tab body: live agent-browser viewport plus navigation controls. */
-		function BrowserPane(props) {
-			const { sessionId, t: translate } = props;
-			const { tab } = props.useTabInfo();
+		function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettings, onOpenSettings }) {
+			const { tab } = useTabInfo();
 			const tabId = tab.contentId;
 			const t = translate || ((key) => EN[key] || key);
 			const initialUrl = readInitialUrl(tab);
@@ -1156,7 +757,9 @@ window.__ModuleLoader__.load({
 			const [widthDraft, setWidthDraft] = (0, react.useState)("1280");
 			const [heightDraft, setHeightDraft] = (0, react.useState)("800");
 			const [popoverOpen, setPopoverOpen] = (0, react.useState)(false);
-			const [theme, setTheme] = (0, react.useState)(readSavedTheme);
+			const [theme, setTheme] = (0, react.useState)("auto");
+			const [quickUrls, setQuickUrls] = (0, react.useState)(DEFAULT_QUICK_URLS);
+			const [streamMaxFps, setStreamMaxFps] = (0, react.useState)(12);
 			const [control, setControl] = (0, react.useState)({
 				mode: "idle",
 				action: null
@@ -1165,6 +768,7 @@ window.__ModuleLoader__.load({
 			const [consoleLogs, setConsoleLogs] = (0, react.useState)([]);
 			const [tabs, setTabs] = (0, react.useState)([]);
 			const wsRef = (0, react.useRef)(void 0);
+			const maxFpsRef = (0, react.useRef)(12);
 			const consoleIdRef = (0, react.useRef)(0);
 			const canvasRef = (0, react.useRef)(void 0);
 			const addressRef = (0, react.useRef)(void 0);
@@ -1179,10 +783,50 @@ window.__ModuleLoader__.load({
 			const lastMoveRef = (0, react.useRef)(0);
 			const reconnectRef = (0, react.useRef)(void 0);
 			const reconnectAttemptsRef = (0, react.useRef)(0);
+			(0, react.useEffect)(() => {
+				maxFpsRef.current = streamMaxFps;
+			}, [streamMaxFps]);
 			const send = (0, react.useCallback)((message) => {
 				const ws = wsRef.current;
 				if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
 			}, []);
+			const applyHostConfig = (0, react.useCallback)((cfg) => {
+				if (!cfg || typeof cfg !== "object") return;
+				if (typeof cfg.theme === "string") setTheme(cfg.theme);
+				if (Array.isArray(cfg.quickUrls)) setQuickUrls(cfg.quickUrls);
+				if (Number.isInteger(cfg.streamMaxFps) && cfg.streamMaxFps >= 1 && cfg.streamMaxFps <= 30) {
+					setStreamMaxFps(cfg.streamMaxFps);
+					maxFpsRef.current = cfg.streamMaxFps;
+					send({
+						type: "config",
+						pacing: "ack",
+						maxFps: cfg.streamMaxFps
+					});
+				}
+				if (!openedRef.current && cfg.defaultViewport?.width && cfg.defaultViewport?.height) {
+					setViewport({
+						width: cfg.defaultViewport.width,
+						height: cfg.defaultViewport.height
+					});
+					setWidthDraft(String(cfg.defaultViewport.width));
+					setHeightDraft(String(cfg.defaultViewport.height));
+				}
+			}, [send]);
+			(0, react.useEffect)(() => {
+				const controller = new AbortController();
+				requestJson(CONFIG_API$1, {
+					cache: "no-store",
+					signal: controller.signal
+				}).then((cfg) => {
+					if (!controller.signal.aborted) applyHostConfig(cfg);
+				}).catch(() => {});
+				const onUpdated = (event) => applyHostConfig(event?.detail);
+				window.addEventListener("dsh:browser-config-updated", onUpdated);
+				return () => {
+					controller.abort();
+					window.removeEventListener("dsh:browser-config-updated", onUpdated);
+				};
+			}, [applyHostConfig]);
 			const syncViewport = (0, react.useCallback)((width, height) => {
 				setViewport((prev) => prev.width === width && prev.height === height ? prev : {
 					width,
@@ -1219,7 +863,7 @@ window.__ModuleLoader__.load({
 					ws.send(JSON.stringify({
 						type: "config",
 						pacing: "ack",
-						maxFps: 12
+						maxFps: maxFpsRef.current
 					}));
 				};
 				ws.onmessage = (event) => {
@@ -1323,7 +967,7 @@ window.__ModuleLoader__.load({
 						body.width = value.width;
 						body.height = value.height;
 					}
-					const payload = await requestJson(API, {
+					const payload = await requestJson(API$1, {
 						method: "POST",
 						headers: { "content-type": "application/json" },
 						body: JSON.stringify(body)
@@ -1377,43 +1021,6 @@ window.__ModuleLoader__.load({
 					closeSocket();
 				};
 			}, [sessionId, tabId]);
-			const submit = (event) => {
-				event.preventDefault();
-				editingRef.current = false;
-				perform("open", address);
-			};
-			const submitSize = (event) => {
-				event.preventDefault();
-				const size = parseViewportDraft(widthDraft, heightDraft);
-				if (!size) {
-					setError(t("size.invalid"));
-					return;
-				}
-				viewportEditingRef.current = true;
-				setPopoverOpen(false);
-				perform("viewport", size);
-			};
-			const choosePreset = (preset) => {
-				if (!preset) return;
-				viewportEditingRef.current = true;
-				setWidthDraft(String(preset.width));
-				setHeightDraft(String(preset.height));
-				setPopoverOpen(false);
-				perform("viewport", preset);
-			};
-			const openQuickUrl = (url) => {
-				editingRef.current = false;
-				setAddress(url);
-				perform("open", url);
-			};
-			const selectTheme = (next) => {
-				if (!THEMES.includes(next)) return;
-				setTheme(next);
-				saveTheme(next);
-			};
-			const onSizeBlur = (event) => {
-				if (!event.relatedTarget?.classList?.contains("abs-size")) viewportEditingRef.current = false;
-			};
 			(0, react.useEffect)(() => {
 				if (!popoverOpen) {
 					viewportEditingRef.current = false;
@@ -1439,8 +1046,7 @@ window.__ModuleLoader__.load({
 			}, [popoverOpen]);
 			const point = (event) => {
 				const canvas = canvasRef.current;
-				if (!canvas) return void 0;
-				return pointerPosition(canvas.getBoundingClientRect(), frameMetaRef.current, event.clientX, event.clientY);
+				return canvas ? pointerPosition(canvas.getBoundingClientRect(), frameMetaRef.current, event.clientX, event.clientY) : void 0;
 			};
 			const setControlMode = (0, react.useCallback)(async (mode) => {
 				try {
@@ -1490,7 +1096,7 @@ window.__ModuleLoader__.load({
 				setError(void 0);
 				if (control.mode === "agent") setControlMode("user");
 				try {
-					await requestJson(API, {
+					await requestJson(API$1, {
 						method: "POST",
 						headers: { "content-type": "application/json" },
 						body: JSON.stringify({
@@ -1509,53 +1115,13 @@ window.__ModuleLoader__.load({
 				control.mode,
 				setControlMode
 			]);
-			const onMouseDown = (event) => {
-				event.currentTarget.focus({ preventScroll: true });
-				if (control.mode === "agent") setControlMode("user");
-				const position = point(event);
-				if (position) send(mouseMessage("mousePressed", position, event, Math.max(1, event.detail || 1)));
-			};
-			const onMouseUp = (event) => {
-				const position = point(event);
-				if (position) send(mouseMessage("mouseReleased", position, event, 0));
-			};
-			const onMouseMove = (event) => {
-				const now = performance.now();
-				if (now - lastMoveRef.current < 33) return;
-				lastMoveRef.current = now;
-				const position = point(event);
-				if (position) send(mouseMessage("mouseMoved", position, event, 0));
-			};
-			const onKeyDown = (event) => {
-				event.preventDefault();
-				if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "v") {
-					Promise.resolve().then(() => navigator.clipboard?.readText()).then((text) => {
-						if (text) send(insertTextMessage(text));
-					}).catch(() => {});
-					return;
-				}
-				const messages = keyboardMessages(event);
-				send(messages.down);
-				if (event.key === "Escape") {
-					send(messages.up);
-					event.currentTarget.blur();
-					addressRef.current?.focus();
-				}
-			};
-			const onKeyUp = (event) => {
-				event.preventDefault();
-				send(keyboardMessages(event).up);
-			};
-			const onContextMenu = (event) => {
-				event.preventDefault();
-			};
 			(0, react.useEffect)(() => {
 				const canvas = canvasRef.current;
 				if (!canvas) return void 0;
 				const onWheel = (event) => {
 					event.preventDefault();
-					const position = point(event);
-					if (position) send(wheelMessage(position, event));
+					const pos = point(event);
+					if (pos) send(wheelMessage(pos, event));
 				};
 				canvas.addEventListener("wheel", onWheel, { passive: false });
 				return () => canvas.removeEventListener("wheel", onWheel);
@@ -1563,8 +1129,7 @@ window.__ModuleLoader__.load({
 			const notice = !error && (busy || opened && !hasFrame) ? busy ? t("opening") : t("connecting") : void 0;
 			const controlsDisabled = !opened || busy || sizing || !live;
 			const sizeDisabled = !opened || busy || sizing;
-			const preset = VIEWPORT_PRESETS.find((item) => item.width === viewport.width && item.height === viewport.height);
-			const presetId = preset ? preset.id : "custom";
+			const presetId = VIEWPORT_PRESETS.find((item) => item.width === viewport.width && item.height === viewport.height)?.id ?? "custom";
 			const errorCount = consoleLogs.filter((entry) => entry.level === "error").length;
 			const dotState = control.mode === "agent" ? "agent" : control.mode === "user" ? "warn" : live && hasFrame ? "live" : busy || opened ? "warn" : "idle";
 			const statusLeft = control.mode === "agent" ? `${t("control.agent")}${control.action ? `: ${control.action}` : ""}` : control.mode === "user" ? t("control.manual") : live && hasFrame ? t("status.live") : busy ? t("opening") : opened ? t("connecting") : t("status.idle");
@@ -1572,199 +1137,57 @@ window.__ModuleLoader__.load({
 				className: "abs-root",
 				"data-abs-theme": theme === "auto" ? void 0 : theme,
 				children: [
-					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("style", { children: CSS }),
-					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-						className: "abs-header",
-						children: [
-							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-								className: "abs-nav",
-								children: [
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-										type: "button",
-										className: "abs-tool",
-										title: t("back"),
-										"aria-label": t("back"),
-										disabled: controlsDisabled,
-										onClick: () => {
-											perform("back");
-										},
-										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ArrowIcon, { direction: "back" })
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-										type: "button",
-										className: "abs-tool",
-										title: t("forward"),
-										"aria-label": t("forward"),
-										disabled: controlsDisabled,
-										onClick: () => {
-											perform("forward");
-										},
-										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ArrowIcon, { direction: "forward" })
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-										type: "button",
-										className: "abs-tool",
-										title: t("reload"),
-										"aria-label": t("reload"),
-										disabled: !opened || busy,
-										onClick: () => {
-											perform("reload");
-										},
-										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ReloadIcon, {})
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("form", {
-								className: "abs-url-form",
-								onSubmit: submit,
-								children: [
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-										className: `abs-dot abs-dot-${dotState}`,
-										"aria-hidden": "true"
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
-										ref: addressRef,
-										className: "abs-address",
-										value: address,
-										"aria-label": t("address.label"),
-										placeholder: t("address.placeholder"),
-										spellCheck: false,
-										autoCapitalize: "off",
-										autoCorrect: "off",
-										onFocus: () => {
-											editingRef.current = true;
-										},
-										onBlur: () => {
-											editingRef.current = false;
-										},
-										onChange: (event) => {
-											editingRef.current = true;
-											setAddress(event.target.value);
-										}
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-										type: "submit",
-										className: "abs-go-inline",
-										title: t("go"),
-										"aria-label": t("go"),
-										disabled: busy || !address.trim(),
-										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(EnterIcon, {})
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
-								ref: triggerRef,
-								type: "button",
-								className: "abs-viewport-btn",
-								title: t("size.preset"),
-								"aria-label": `${t("size.preset")}: ${viewport.width}×${viewport.height}`,
-								"aria-haspopup": "dialog",
-								"aria-expanded": popoverOpen,
-								onClick: () => {
-									setPopoverOpen((prev) => !prev);
-								},
-								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(DeviceIcon, { presetId }), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: `${viewport.width}×${viewport.height}` })]
-							}),
-							popoverOpen && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-								ref: popoverRef,
-								className: "abs-popover",
-								role: "dialog",
-								"aria-label": t("size.preset"),
-								children: [
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-										className: "abs-segmented",
-										role: "group",
-										"aria-label": t("size.preset"),
-										children: VIEWPORT_PRESETS.map((item) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-											type: "button",
-											className: "abs-seg-btn",
-											"aria-pressed": presetId === item.id,
-											disabled: sizeDisabled,
-											onClick: () => {
-												choosePreset(item);
-											},
-											children: t(`size.${item.id}`)
-										}, item.id))
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("form", {
-										className: "abs-size-form",
-										onSubmit: submitSize,
-										children: [
-											/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
-												className: "abs-size",
-												type: "text",
-												inputMode: "numeric",
-												autoComplete: "off",
-												spellCheck: false,
-												value: widthDraft,
-												"aria-label": t("size.width"),
-												title: t("size.width"),
-												disabled: sizeDisabled,
-												onFocus: () => {
-													viewportEditingRef.current = true;
-												},
-												onBlur: onSizeBlur,
-												onChange: (event) => {
-													viewportEditingRef.current = true;
-													setWidthDraft(event.target.value);
-												}
-											}),
-											/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-												className: "abs-times",
-												"aria-hidden": "true",
-												children: "×"
-											}),
-											/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
-												className: "abs-size",
-												type: "text",
-												inputMode: "numeric",
-												autoComplete: "off",
-												spellCheck: false,
-												value: heightDraft,
-												"aria-label": t("size.height"),
-												title: t("size.height"),
-												disabled: sizeDisabled,
-												onFocus: () => {
-													viewportEditingRef.current = true;
-												},
-												onBlur: onSizeBlur,
-												onChange: (event) => {
-													viewportEditingRef.current = true;
-													setHeightDraft(event.target.value);
-												}
-											}),
-											/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-												type: "submit",
-												className: "abs-apply",
-												disabled: sizeDisabled,
-												children: t("size.apply")
-											})
-										]
-									}),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", { className: "abs-popover-divider" }),
-									/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-										className: "abs-theme-row",
-										children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-											className: "abs-theme-label",
-											children: t("theme.label")
-										}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-											className: "abs-segmented",
-											role: "group",
-											"aria-label": t("theme.label"),
-											children: THEMES.map((item) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-												type: "button",
-												className: "abs-seg-btn",
-												"aria-pressed": theme === item,
-												onClick: () => {
-													selectTheme(item);
-												},
-												children: t(`theme.${item}`)
-											}, item))
-										})]
-									})
-								]
-							})
-						]
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)(BrowserToolbar, {
+						t,
+						opened,
+						busy,
+						controlsDisabled,
+						sizeDisabled,
+						dotState,
+						address,
+						setAddress,
+						addressRef,
+						editingRef,
+						onSubmit: (e) => {
+							e.preventDefault();
+							editingRef.current = false;
+							perform("open", address);
+						},
+						onPerform: perform,
+						viewport,
+						presetId,
+						popoverOpen,
+						setPopoverOpen,
+						popoverRef,
+						triggerRef,
+						widthDraft,
+						setWidthDraft,
+						heightDraft,
+						setHeightDraft,
+						viewportEditingRef,
+						onSizeBlur: (e) => {
+							if (!e.relatedTarget?.classList?.contains("abs-size")) viewportEditingRef.current = false;
+						},
+						onChoosePreset: (p) => {
+							viewportEditingRef.current = true;
+							setWidthDraft(String(p.width));
+							setHeightDraft(String(p.height));
+							setPopoverOpen(false);
+							perform("viewport", p);
+						},
+						onSubmitSize: (e) => {
+							e.preventDefault();
+							const size = parseViewportDraft(widthDraft, heightDraft);
+							if (!size) {
+								setError(t("size.invalid"));
+								return;
+							}
+							viewportEditingRef.current = true;
+							setPopoverOpen(false);
+							perform("viewport", size);
+						},
+						canOpenSettings: Boolean(canOpenSettings?.()),
+						onOpenSettings
 					}),
 					tabs.length >= 2 && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 						className: "abs-tabs",
@@ -1820,11 +1243,13 @@ window.__ModuleLoader__.load({
 									}),
 									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
 										className: "abs-chips",
-										children: QUICK_URLS.map((url) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+										children: quickUrls.map((url) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 											type: "button",
 											className: "abs-chip",
 											onClick: () => {
-												openQuickUrl(url);
+												editingRef.current = false;
+												setAddress(url);
+												perform("open", url);
 											},
 											children: url
 										}, url))
@@ -1840,12 +1265,46 @@ window.__ModuleLoader__.load({
 								"aria-label": t("viewport.label"),
 								"aria-keyshortcuts": "Escape",
 								title: t("viewport.hint"),
-								onMouseDown,
-								onMouseUp,
-								onMouseMove,
-								onKeyDown,
-								onKeyUp,
-								onContextMenu
+								onMouseDown: (e) => {
+									e.currentTarget.focus({ preventScroll: true });
+									if (control.mode === "agent") setControlMode("user");
+									const p = point(e);
+									if (p) send(mouseMessage("mousePressed", p, e, Math.max(1, e.detail || 1)));
+								},
+								onMouseUp: (e) => {
+									const p = point(e);
+									if (p) send(mouseMessage("mouseReleased", p, e, 0));
+								},
+								onMouseMove: (e) => {
+									const now = performance.now();
+									if (now - lastMoveRef.current < 33) return;
+									lastMoveRef.current = now;
+									const p = point(e);
+									if (p) send(mouseMessage("mouseMoved", p, e, 0));
+								},
+								onKeyDown: (e) => {
+									e.preventDefault();
+									if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "v") {
+										Promise.resolve().then(() => navigator.clipboard?.readText()).then((text) => {
+											if (text) send(insertTextMessage(text));
+										}).catch(() => {});
+										return;
+									}
+									const msgs = keyboardMessages(e);
+									send(msgs.down);
+									if (e.key === "Escape") {
+										send(msgs.up);
+										e.currentTarget.blur();
+										addressRef.current?.focus();
+									}
+								},
+								onKeyUp: (e) => {
+									e.preventDefault();
+									send(keyboardMessages(e).up);
+								},
+								onContextMenu: (e) => {
+									e.preventDefault();
+								}
 							}),
 							notice && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
 								className: "abs-notice",
@@ -1904,21 +1363,14 @@ window.__ModuleLoader__.load({
 							children: statusLeft
 						}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 							className: "abs-status-actions",
-							children: [opened && (control.mode === "user" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							children: [opened && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 								type: "button",
-								className: "abs-status-btn abs-status-btn-active",
+								className: `abs-status-btn${control.mode === "user" ? " abs-status-btn-active" : ""}`,
 								onClick: () => {
-									setControlMode("idle");
+									setControlMode(control.mode === "user" ? "idle" : "user");
 								},
-								children: t("control.handback")
-							}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
-								type: "button",
-								className: "abs-status-btn",
-								onClick: () => {
-									setControlMode("user");
-								},
-								children: t("control.takeover")
-							})), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
+								children: t(control.mode === "user" ? "control.handback" : "control.takeover")
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
 								type: "button",
 								className: "abs-status-btn",
 								"aria-pressed": consoleOpen,
@@ -1935,7 +1387,419 @@ window.__ModuleLoader__.load({
 				]
 			});
 		}
+		//#endregion
+		//#region src/client/BrowserSettings.jsx
+		/**
+		* Unified Local Browser Settings view rendered inside `vt-agents -> Settings`.
+		* Uses `@deepseek-ai/dsh-client-ui-primitives/client`.
+		*/
+		const CONFIG_API = "/agent-browser-sidebar/config";
+		function toFormState(cfg) {
+			const vp = cfg?.defaultViewport || {
+				preset: "desktop",
+				width: 1280,
+				height: 800
+			};
+			return {
+				theme: cfg?.theme || "auto",
+				preset: vp.preset || "desktop",
+				width: String(vp.width || 1280),
+				height: String(vp.height || 800),
+				quickUrlsText: Array.isArray(cfg?.quickUrls) ? cfg.quickUrls.join("\n") : "localhost:3000\nlocalhost:5173\nlocalhost:8080",
+				streamMaxFps: String(cfg?.streamMaxFps ?? 12),
+				maxActSteps: String(cfg?.maxActSteps ?? 15)
+			};
+		}
+		function BrowserSettings({ t }) {
+			const [loading, setLoading] = (0, react.useState)(true);
+			const [saving, setSaving] = (0, react.useState)(false);
+			const [err, setErr] = (0, react.useState)("");
+			const [savedNotice, setSavedNotice] = (0, react.useState)(false);
+			const [profileRoot, setProfileRoot] = (0, react.useState)("");
+			const [baseline, setBaseline] = (0, react.useState)(null);
+			const [form, setForm] = (0, react.useState)(() => toFormState({}));
+			const dirty = (0, react.useMemo)(() => baseline !== null && JSON.stringify(form) !== JSON.stringify(baseline), [form, baseline]);
+			(0, react.useEffect)(() => {
+				const controller = new AbortController();
+				setLoading(true);
+				setErr("");
+				fetch(CONFIG_API, {
+					cache: "no-store",
+					signal: controller.signal
+				}).then((res) => res.ok ? res.json() : Promise.reject(/* @__PURE__ */ new Error(`HTTP ${res.status}`))).then((cfg) => {
+					if (controller.signal.aborted) return;
+					const next = toFormState(cfg);
+					setForm(next);
+					setBaseline(next);
+					setProfileRoot(cfg.profileRoot || "");
+				}).catch((error) => {
+					if (!controller.signal.aborted) setErr(error instanceof Error ? error.message : String(error));
+				}).finally(() => {
+					if (!controller.signal.aborted) setLoading(false);
+				});
+				return () => controller.abort();
+			}, []);
+			const selectPreset = (presetId) => {
+				const found = VIEWPORT_PRESETS.find((p) => p.id === presetId);
+				setForm((prev) => ({
+					...prev,
+					preset: presetId,
+					...found ? {
+						width: String(found.width),
+						height: String(found.height)
+					} : {}
+				}));
+				setSavedNotice(false);
+			};
+			const save = async (event) => {
+				event.preventDefault();
+				setSaving(true);
+				setErr("");
+				setSavedNotice(false);
+				try {
+					const res = await fetch(CONFIG_API, {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({
+							theme: form.theme,
+							defaultViewport: {
+								preset: form.preset,
+								width: Number(form.width),
+								height: Number(form.height)
+							},
+							quickUrls: form.quickUrlsText,
+							streamMaxFps: Number(form.streamMaxFps),
+							maxActSteps: Number(form.maxActSteps)
+						})
+					});
+					const payload = await res.json().catch(() => ({}));
+					if (!res.ok) throw new Error(payload?.error || `HTTP ${res.status}`);
+					const next = toFormState(payload);
+					setForm(next);
+					setBaseline(next);
+					setProfileRoot(payload.profileRoot || profileRoot);
+					setSavedNotice(true);
+					window.dispatchEvent(new CustomEvent("dsh:browser-config-updated", { detail: payload }));
+				} catch (error) {
+					setErr(error instanceof Error ? error.message : String(error));
+				} finally {
+					setSaving(false);
+				}
+			};
+			if (loading) return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+				className: "abs-hint",
+				children: t("settings.loading")
+			});
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("form", {
+				className: "abs-settings",
+				onSubmit: save,
+				children: [
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						className: "abs-hint",
+						children: t("settings.intro")
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+						className: "abs-card",
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("h3", {
+								className: "abs-card-title",
+								children: t("settings.appearanceCard")
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: "abs-field",
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+									className: "abs-label",
+									children: t("theme.label")
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.SegmentedControl, {
+									id: "abs-theme",
+									label: t("theme.label"),
+									disabled: saving,
+									value: form.theme,
+									options: [
+										{
+											value: "auto",
+											label: t("theme.auto")
+										},
+										{
+											value: "graphite",
+											label: t("theme.graphite")
+										},
+										{
+											value: "paper",
+											label: t("theme.paper")
+										}
+									],
+									onChange: (next) => {
+										setForm({
+											...form,
+											theme: next
+										});
+										setSavedNotice(false);
+									}
+								})]
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: "abs-field",
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+									className: "abs-label",
+									children: t("size.preset")
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.SegmentedControl, {
+									id: "abs-viewport-preset",
+									label: t("size.preset"),
+									disabled: saving,
+									value: form.preset,
+									options: [
+										{
+											value: "desktop",
+											label: t("size.desktop")
+										},
+										{
+											value: "tablet",
+											label: t("size.tablet")
+										},
+										{
+											value: "mobile",
+											label: t("size.mobile")
+										},
+										{
+											value: "custom",
+											label: t("size.custom")
+										}
+									],
+									onChange: selectPreset
+								})]
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: "abs-row-2col",
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: "abs-field",
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+										className: "abs-label",
+										htmlFor: "abs-vp-w",
+										children: t("size.width")
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input, {
+										id: "abs-vp-w",
+										type: "number",
+										min: 240,
+										max: 3840,
+										disabled: saving,
+										value: form.width,
+										onChange: (e) => {
+											setForm({
+												...form,
+												preset: "custom",
+												width: e.target.value
+											});
+											setSavedNotice(false);
+										}
+									})]
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: "abs-field",
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+										className: "abs-label",
+										htmlFor: "abs-vp-h",
+										children: t("size.height")
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input, {
+										id: "abs-vp-h",
+										type: "number",
+										min: 240,
+										max: 2400,
+										disabled: saving,
+										value: form.height,
+										onChange: (e) => {
+											setForm({
+												...form,
+												preset: "custom",
+												height: e.target.value
+											});
+											setSavedNotice(false);
+										}
+									})]
+								})]
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: "abs-field",
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+									className: "abs-label",
+									htmlFor: "abs-quick-urls",
+									children: t("settings.quickUrls")
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("textarea", {
+									id: "abs-quick-urls",
+									className: "abs-textarea",
+									rows: 3,
+									disabled: saving,
+									value: form.quickUrlsText,
+									onChange: (e) => {
+										setForm({
+											...form,
+											quickUrlsText: e.target.value
+										});
+										setSavedNotice(false);
+									}
+								})]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+						className: "abs-card",
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("h3", {
+								className: "abs-card-title",
+								children: t("settings.runtimeCard")
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: "abs-row-2col",
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: "abs-field",
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+										className: "abs-label",
+										htmlFor: "abs-fps",
+										children: t("settings.streamMaxFps")
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input, {
+										id: "abs-fps",
+										type: "number",
+										min: 1,
+										max: 30,
+										disabled: saving,
+										value: form.streamMaxFps,
+										onChange: (e) => {
+											setForm({
+												...form,
+												streamMaxFps: e.target.value
+											});
+											setSavedNotice(false);
+										}
+									})]
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: "abs-field",
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+										className: "abs-label",
+										htmlFor: "abs-max-steps",
+										children: t("settings.maxActSteps")
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input, {
+										id: "abs-max-steps",
+										type: "number",
+										min: 1,
+										max: 50,
+										disabled: saving,
+										value: form.maxActSteps,
+										onChange: (e) => {
+											setForm({
+												...form,
+												maxActSteps: e.target.value
+											});
+											setSavedNotice(false);
+										}
+									})]
+								})]
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+								className: "abs-field",
+								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+									className: "abs-label",
+									htmlFor: "abs-profile-root",
+									children: t("settings.profileRoot")
+								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input, {
+									id: "abs-profile-root",
+									value: profileRoot,
+									readOnly: true
+								})]
+							})
+						]
+					}),
+					err && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						className: "abs-settings-err",
+						role: "alert",
+						children: err
+					}),
+					(dirty || saving || savedNotice) && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: "abs-save-bar",
+						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+							className: "abs-hint",
+							children: saving ? t("settings.saving") : dirty ? t("settings.unsaved") : t("settings.saved")
+						}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: "abs-save-actions",
+							children: [dirty && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+								variant: "ghost",
+								size: "sm",
+								type: "button",
+								disabled: saving,
+								onClick: () => {
+									if (baseline) setForm(baseline);
+									setErr("");
+								},
+								children: t("settings.discard")
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Button, {
+								variant: "primary",
+								size: "sm",
+								type: "submit",
+								disabled: saving || !dirty,
+								children: saving ? t("settings.saving") : t("settings.save")
+							})]
+						})]
+					})
+				]
+			});
+		}
+		//#endregion
+		//#region src/client/index.jsx
+		/**
+		* Browser entry for `@local/dsh-agent-browser-sidebar`.
+		* Registers the right-sidebar Local web tab, pending URL poller, and the
+		* `Local Browser` Settings section inside `vt-agents -> Settings`.
+		*/
+		const PACKAGE_ID = "@local/dsh-agent-browser-sidebar";
+		const KIND = "agent-browser";
+		const API = "/agent-browser-sidebar/api";
+		const PENDING = "/agent-browser-sidebar/pending";
+		const CONTENT_ID = "sidebar://agent-browser";
+		const inject = [
+			"slots",
+			"locale",
+			"sidebarRight",
+			"sidebarRightTabs"
+		];
+		function ensureStyle() {
+			if (typeof document === "undefined") return;
+			const existing = document.getElementById("abs-style");
+			if (existing) {
+				existing.textContent = styles_default;
+				return;
+			}
+			const style = document.createElement("style");
+			style.id = "abs-style";
+			style.textContent = styles_default;
+			document.head.appendChild(style);
+		}
+		function getRegistry(ctx) {
+			return (typeof ctx.get === "function" ? ctx.get("vtAgentsSettings") : ctx.vtAgentsSettings) || globalThis.__vtAgentsSettings__;
+		}
+		function GuideIcon(props) {
+			const size = typeof props?.size === "number" ? props.size : 16;
+			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("svg", {
+				width: size,
+				height: size,
+				viewBox: "0 0 24 24",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.6",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
+				children: [
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("circle", {
+						cx: "12",
+						cy: "12",
+						r: "9"
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M3 12h18" }),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12 3a14 14 0 0 1 0 18" }),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("path", { d: "M12 3a14 14 0 0 0 0 18" })
+				]
+			});
+		}
 		function apply(ctx) {
+			ensureStyle();
 			const t = ctx.locale.bind(NAMESPACE);
 			ctx.effect(() => ctx.locale.register(NAMESPACE, {
 				en: EN,
@@ -1966,11 +1830,31 @@ window.__ModuleLoader__.load({
 					keepalive: true
 				}).catch(() => {});
 			}), "agent-browser-sidebar: close");
+			const Pane = (props) => {
+				const tabId = props.useTabInfo?.()?.tab?.contentId || "";
+				return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(BrowserPane, {
+					...props,
+					canOpenSettings: () => Boolean(getRegistry(ctx)),
+					onOpenSettings: () => {
+						getRegistry(ctx)?.open("browser");
+					}
+				}, `${props.sessionId}:${tabId}`);
+			};
 			ctx.effect(() => ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({
 				name: "sidebar.right.pane.tab",
 				key: PACKAGE_ID,
 				locale: NAMESPACE
-			}, BrowserPane)), "agent-browser-sidebar: body");
+			}, Pane)), "agent-browser-sidebar: body");
+			const registerIntoRegistry = (registry) => registry.register({
+				id: "browser",
+				label: () => t("panel.label"),
+				order: 20,
+				render: () => /* @__PURE__ */ (0, react_jsx_runtime.jsx)(BrowserSettings, { t })
+			});
+			if (typeof ctx.inject === "function") ctx.inject(["vtAgentsSettings"], (scope) => {
+				scope.effect(() => registerIntoRegistry(scope.vtAgentsSettings), "agent-browser-sidebar: vt-agents settings");
+			});
+			else if (globalThis.__vtAgentsSettings__) ctx.effect(() => registerIntoRegistry(globalThis.__vtAgentsSettings__), "agent-browser-sidebar: vt-agents settings");
 			ctx.effect(() => {
 				let disposed = false;
 				let busy = false;

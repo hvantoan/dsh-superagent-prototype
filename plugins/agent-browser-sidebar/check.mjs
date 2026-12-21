@@ -107,7 +107,8 @@ const ctx = {
     registerUpgrade(route) { stream.handler = route.handler; return () => { stream.handler = undefined } },
   },
 }
-apply(ctx, { profileRoot })
+const prefsPath = join(temp, 'prefs.json')
+apply(ctx, { profileRoot, prefsPath })
 
 const OWNER = { principal: { kind: 'owner' } }
 const USER = { principal: { kind: 'user' } }
@@ -320,6 +321,40 @@ try {
   await assert.rejects(() => actTool.execute({ steps: [{ op: 'tab_switch', tabId: 't1' }] }, toolExec), /manual control/)
   assert.equal((await request('POST', '/agent-browser-sidebar/control', { sessionId: toolSession, mode: 'idle' })).status, 200)
   assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'idle', action: null })
+
+  // Host config API: owner-only, validation, persistence, and dynamic maxActSteps enforcement.
+  assert.equal((await request('GET', '/agent-browser-sidebar/config', undefined, { 'x-test-peer': 'user' })).status, 403)
+  assert.equal((await request('POST', '/agent-browser-sidebar/config', { theme: 'paper' }, { 'x-test-peer': 'user' })).status, 403)
+  const defaultCfg = await request('GET', '/agent-browser-sidebar/config')
+  assert.equal(defaultCfg.status, 200)
+  assert.equal(defaultCfg.json.theme, 'auto')
+  assert.equal(defaultCfg.json.streamMaxFps, 12)
+  assert.equal(defaultCfg.json.maxActSteps, 15)
+  assert.equal(defaultCfg.json.profileRoot, profileRoot)
+
+  assert.equal((await request('POST', '/agent-browser-sidebar/config', { streamMaxFps: 99 })).status, 400)
+  assert.equal((await request('POST', '/agent-browser-sidebar/config', { quickUrls: ['file:///etc/passwd'] })).status, 400)
+  assert.equal((await request('POST', '/agent-browser-sidebar/config', { theme: 'neon' })).status, 400)
+
+  const updatedCfg = await request('POST', '/agent-browser-sidebar/config', {
+    theme: 'graphite',
+    defaultViewport: { preset: 'tablet', width: 768, height: 1024 },
+    quickUrls: 'localhost:3000\nlocalhost:4173',
+    streamMaxFps: 20,
+    maxActSteps: 2,
+  })
+  assert.equal(updatedCfg.status, 200)
+  assert.equal(updatedCfg.json.theme, 'graphite')
+  assert.deepEqual(updatedCfg.json.defaultViewport, { preset: 'tablet', width: 768, height: 1024 })
+  assert.deepEqual(updatedCfg.json.quickUrls, ['localhost:3000', 'localhost:4173'])
+  assert.equal(updatedCfg.json.streamMaxFps, 20)
+  assert.equal(updatedCfg.json.maxActSteps, 2)
+  await assert.rejects(
+    () => actTool.execute({ steps: [{ op: 'reload' }, { op: 'reload' }, { op: 'reload' }] }, toolExec),
+    /1–2 actions/,
+  )
+  // Restore default maxActSteps for cleanliness.
+  assert.equal((await request('POST', '/agent-browser-sidebar/config', { maxActSteps: 15 })).status, 200)
 
   assert.equal((await request('POST', '/agent-browser-sidebar/api', {
     sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'close',

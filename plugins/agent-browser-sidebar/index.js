@@ -13,6 +13,14 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import http from 'node:http'
 import { promisify } from 'node:util'
+import {
+  ConfigValidationError,
+  DEFAULT_BROWSER_CONFIG,
+  defaultBrowserPrefsPath,
+  loadBrowserPrefs,
+  sanitizeBrowserConfigPatch,
+  saveBrowserPrefs,
+} from './src/host/config.js'
 
 export const inject = ['webServer', 'tools']
 
@@ -148,7 +156,7 @@ function parseCliError(error) {
   return raw.split('\n').filter(Boolean).pop() || (error instanceof Error ? error.message : String(error))
 }
 
-export function createAgentBrowser({ command = 'agent-browser', profileRoot = defaultProfileRoot() } = {}) {
+export function createAgentBrowser({ command = 'agent-browser', profileRoot = defaultProfileRoot(), getConfig = () => DEFAULT_BROWSER_CONFIG } = {}) {
   const root = resolve(profileRoot)
 
   async function run(name, args, timeout = CLI_TIMEOUT_MS) {
@@ -198,6 +206,10 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
     const url = normalizeUrl(inputUrl)
     const { name } = identity(sessionId, tabId)
     const data = await run(name, ['open', url])
+    const cfg = getConfig()
+    if (cfg?.defaultViewport?.width && cfg?.defaultViewport?.height) {
+      await run(name, ['set', 'viewport', String(cfg.defaultViewport.width), String(cfg.defaultViewport.height)]).catch(() => {})
+    }
     return { url: typeof data?.url === 'string' && data.url ? data.url : url }
   }
 
@@ -245,8 +257,9 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
   }
 
   async function act(sessionId, tabId, steps) {
-    if (!Array.isArray(steps) || steps.length < 1 || steps.length > MAX_ACT_STEPS) {
-      throw new InputError(`steps must be an array with 1–${MAX_ACT_STEPS} actions`)
+    const maxSteps = getConfig()?.maxActSteps || MAX_ACT_STEPS
+    if (!Array.isArray(steps) || steps.length < 1 || steps.length > maxSteps) {
+      throw new InputError(`steps must be an array with 1–${maxSteps} actions`)
     }
     const { name } = identity(sessionId, tabId)
     const results = []
@@ -426,10 +439,11 @@ export function createAgentBrowser({ command = 'agent-browser', profileRoot = de
         () => upstreamReq.destroy(new Error('agent-browser stream timed out')),
         STREAM_TIMEOUT_MS,
       )
+      const maxFps = getConfig()?.streamMaxFps || STREAM_MAX_FPS
       const upstreamReq = http.request({
         host: '127.0.0.1',
         port,
-        path: `/?pacing=ack&maxFps=${STREAM_MAX_FPS}`,
+        path: `/?pacing=ack&maxFps=${maxFps}`,
         method: 'GET',
         headers: {
           Connection: 'Upgrade',
@@ -522,7 +536,7 @@ function rejectSocket(socket, error) {
 }
 
 function errorStatus(error) {
-  if (error instanceof HttpError) return error.status
+  if (error instanceof HttpError || error instanceof ConfigValidationError) return error.status
   if (error instanceof InputError) return 400
   if (error instanceof CliError) return 500
   return 500
@@ -858,10 +872,27 @@ export function apply(ctx, config = {}) {
   if (config.profileRoot !== undefined && (typeof config.profileRoot !== 'string' || !config.profileRoot)) {
     throw new Error('agent-browser-sidebar: profileRoot must be a non-empty path')
   }
+  const profileRoot = config.profileRoot || defaultProfileRoot()
+  const prefsPath = config.prefsPath || defaultBrowserPrefsPath()
+  const validators = { normalizeUrl, parseViewportSize }
+  let persistedPrefs = null
+  let saveQueue = Promise.resolve()
+  const getEffectiveConfigSync = () => ({
+    ...DEFAULT_BROWSER_CONFIG,
+    ...(persistedPrefs || {}),
+  })
+  const getEffectiveConfig = async () => {
+    if (persistedPrefs === null) {
+      persistedPrefs = await loadBrowserPrefs(prefsPath, validators)
+    }
+    return getEffectiveConfigSync()
+  }
   const browser = createAgentBrowser({
     command: typeof config.command === 'string' ? config.command : 'agent-browser',
-    profileRoot: config.profileRoot || defaultProfileRoot(),
+    profileRoot,
+    getConfig: getEffectiveConfigSync,
   })
+  void getEffectiveConfig().catch(() => {})
   const opened = new Set()
   const sockets = new Set()
   const pending = new Map()
@@ -884,6 +915,44 @@ export function apply(ctx, config = {}) {
   const requireOwner = (peer) => {
     if (peer?.principal?.kind !== 'owner') throw new HttpError(403, 'Only the local owner may use this browser')
   }
+
+  ctx.effect(() => {
+    const disposeConfig = ctx.webServer.register({
+      kind: 'exact',
+      path: `${ROUTE}/config`,
+      auth: 'required',
+      handler: async (req, res, peer) => {
+        try {
+          requireOwner(peer)
+          if (req.method === 'GET') {
+            const effective = await getEffectiveConfig()
+            sendJson(res, 200, { ...effective, profileRoot: browser.root })
+            return
+          }
+          if (req.method !== 'POST') {
+            res.setHeader('allow', 'GET, POST')
+            throw new HttpError(405, 'Method not allowed')
+          }
+          const body = await readJson(req)
+          const patch = sanitizeBrowserConfigPatch(body, validators)
+          const updated = await new Promise((resolveSave, rejectSave) => {
+            saveQueue = saveQueue.then(async () => {
+              await getEffectiveConfig()
+              const nextPrefs = { ...(persistedPrefs || {}), ...patch }
+              await saveBrowserPrefs(prefsPath, nextPrefs)
+              persistedPrefs = nextPrefs
+              resolveSave(getEffectiveConfigSync())
+            }).catch(rejectSave)
+          })
+          sendJson(res, 200, { ...updated, profileRoot: browser.root })
+        } catch (error) {
+          if (errorStatus(error) >= 500 && !(error instanceof HttpError)) ctx.logger?.warn?.(`agent-browser-sidebar: ${error?.message || error}`)
+          sendJson(res, errorStatus(error), { error: error instanceof Error ? error.message : 'Unexpected error' })
+        }
+      },
+    })
+    return () => disposeConfig?.()
+  }, 'agent-browser-sidebar: config')
 
   ctx.effect(() => {
     const disposeRoute = ctx.webServer.register({

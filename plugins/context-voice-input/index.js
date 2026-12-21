@@ -22,6 +22,11 @@ import {
   fixTranscriptWithContext,
 } from './src/host/fixer.js'
 import {
+  listDshFixerModels,
+  listDshSttProviders,
+  resolveDshSttProviderConnection,
+} from './src/host/dsh-providers.js'
+import {
   DEFAULT_CHAT_AUDIO_MODEL,
   DEFAULT_PROXY_BASE_URL,
   DEFAULT_STT_MODEL,
@@ -46,9 +51,12 @@ const MAX_SMALL_BODY_BYTES = 64 * 1024
 const PREFETCH_CACHE_TTL_MS = 20_000
 const DEFAULT_GLOSSARY = ['DSH', 'Cordis', 'Vitest', '9Router', 'vt-agents', 'agent-browser-sidebar']
 const STT_MODES = new Set(['auto', 'transcriptions', 'chat-audio'])
+const STT_SOURCES = new Set(['custom', 'dsh-provider'])
 const LANGUAGES = new Set(['vi', 'en', 'auto'])
 
 export const Config = s.object({
+  sttSource: s.union(['custom', 'dsh-provider']).default('custom').volatile(),
+  sttProviderId: s.string().default('').volatile(),
   proxyBaseUrl: s.string().default(DEFAULT_PROXY_BASE_URL).volatile(),
   proxyApiKey: s.string().default('').volatile(),
   sttMode: s.union(['auto', 'transcriptions', 'chat-audio']).default('auto').volatile(),
@@ -174,6 +182,17 @@ function sanitizeGlossary(input) {
 
 function sanitizePrefsPatch(body) {
   const patch = {}
+  if (body.sttSource !== undefined) {
+    if (typeof body.sttSource !== 'string' || !STT_SOURCES.has(body.sttSource)) {
+      throw new HttpError(400, 'sttSource must be custom or dsh-provider')
+    }
+    patch.sttSource = body.sttSource
+  }
+  if (body.sttProviderId !== undefined) {
+    const val = String(body.sttProviderId).trim()
+    if (val.length > 120) throw new HttpError(400, 'Invalid sttProviderId')
+    patch.sttProviderId = val
+  }
   if (body.proxyBaseUrl !== undefined) {
     patch.proxyBaseUrl = normalizeBaseUrl(String(body.proxyBaseUrl))
   }
@@ -232,11 +251,15 @@ function sanitizePrefsPatch(body) {
   return patch
 }
 
-function publicConfigView(effective, keyState) {
+function publicConfigView(effective, conn) {
   return {
+    sttSource: effective.sttSource,
+    sttProviderId: effective.sttProviderId,
     proxyBaseUrl: effective.proxyBaseUrl,
-    hasApiKey: Boolean(keyState.apiKey),
-    apiKeyRestricted: Boolean(keyState.restricted),
+    effectiveBaseUrl: conn.baseUrl,
+    hasApiKey: Boolean(conn.apiKey),
+    apiKeySource: conn.apiKeySource,
+    apiKeyRestricted: Boolean(conn.restricted),
     sttMode: effective.sttMode,
     sttModel: effective.sttModel,
     chatAudioModel: effective.chatAudioModel,
@@ -302,6 +325,8 @@ export async function apply(ctx, rawConfig = {}) {
   let saveQueue = Promise.resolve()
 
   const getBaseConfig = () => ({
+    sttSource: rawConfig.sttSource || 'custom',
+    sttProviderId: rawConfig.sttProviderId || '',
     proxyBaseUrl: rawConfig.proxyBaseUrl || DEFAULT_PROXY_BASE_URL,
     proxyApiKey: rawConfig.proxyApiKey || '',
     sttMode: rawConfig.sttMode || 'auto',
@@ -327,9 +352,36 @@ export async function apply(ctx, rawConfig = {}) {
     return { ...base, ...persistedPrefs }
   }
 
-  const getKeyState = (effective) => {
+  const resolveSttConnection = async (effective, override = {}) => {
     const trustedBase = rawConfig.proxyBaseUrl || DEFAULT_PROXY_BASE_URL
-    return resolveApiKeyForOrigin(effective.proxyBaseUrl, trustedBase, resolveRawHostApiKey(rawConfig))
+    const hostKey = resolveRawHostApiKey(rawConfig)
+    const source = override.sttSource !== undefined ? override.sttSource : effective.sttSource
+    const providerId = override.sttProviderId !== undefined ? override.sttProviderId : effective.sttProviderId
+    if (source === 'dsh-provider' && providerId) {
+      const conn = await resolveDshSttProviderConnection(ctx, providerId)
+      if (conn) {
+        if (conn.apiKey) {
+          return { baseUrl: conn.baseUrl, apiKey: conn.apiKey, apiKeySource: conn.apiKeySource, restricted: false }
+        }
+        const hostFallback = resolveApiKeyForOrigin(conn.baseUrl, trustedBase, hostKey)
+        return {
+          baseUrl: conn.baseUrl,
+          apiKey: hostFallback.apiKey,
+          apiKeySource: hostFallback.apiKey ? 'host-env' : 'none',
+          restricted: hostFallback.restricted,
+        }
+      }
+      // Configured DSH provider no longer exists; surface cleanly without forwarding Host key elsewhere.
+      return { baseUrl: effective.proxyBaseUrl, apiKey: '', apiKeySource: 'provider-missing', restricted: true }
+    }
+    const baseUrl = override.proxyBaseUrl ? normalizeBaseUrl(override.proxyBaseUrl) : effective.proxyBaseUrl
+    const hostKeyState = resolveApiKeyForOrigin(baseUrl, trustedBase, hostKey)
+    return {
+      baseUrl,
+      apiKey: hostKeyState.apiKey,
+      apiKeySource: hostKeyState.apiKey ? 'host-env' : 'none',
+      restricted: hostKeyState.restricted,
+    }
   }
 
   const getAbortSignal = (req, res) => {
@@ -368,7 +420,8 @@ export async function apply(ctx, rawConfig = {}) {
           requireOwner(peer)
           if (req.method === 'GET') {
             const effective = await getEffectiveConfig()
-            sendJson(res, 200, publicConfigView(effective, getKeyState(effective)))
+            const conn = await resolveSttConnection(effective)
+            sendJson(res, 200, publicConfigView(effective, conn))
             return
           }
           if (req.method !== 'POST') {
@@ -386,7 +439,8 @@ export async function apply(ctx, rawConfig = {}) {
               resolve(await getEffectiveConfig())
             }).catch(reject)
           })
-          sendJson(res, 200, publicConfigView(updated, getKeyState(updated)))
+          const conn = await resolveSttConnection(updated)
+          sendJson(res, 200, publicConfigView(updated, conn))
         } catch (error) {
           handleError(res, error, 'config')
         }
@@ -394,6 +448,48 @@ export async function apply(ctx, rawConfig = {}) {
     })
     return () => disposeConfig?.()
   }, 'context-voice-input: config')
+
+  ctx.effect(() => {
+    const disposeProviders = ctx.webServer.register({
+      kind: 'exact',
+      path: `${ROUTE}/providers`,
+      auth: 'required',
+      handler: async (req, res, peer) => {
+        try {
+          requireOwner(peer)
+          if (req.method !== 'GET') {
+            res.setHeader('allow', 'GET')
+            throw new HttpError(405, 'Method not allowed')
+          }
+          sendJson(res, 200, { providers: await listDshSttProviders(ctx) })
+        } catch (error) {
+          handleError(res, error, 'providers')
+        }
+      },
+    })
+    return () => disposeProviders?.()
+  }, 'context-voice-input: providers')
+
+  ctx.effect(() => {
+    const disposeFixerModels = ctx.webServer.register({
+      kind: 'exact',
+      path: `${ROUTE}/fixer-models`,
+      auth: 'required',
+      handler: async (req, res, peer) => {
+        try {
+          requireOwner(peer)
+          if (req.method !== 'GET') {
+            res.setHeader('allow', 'GET')
+            throw new HttpError(405, 'Method not allowed')
+          }
+          sendJson(res, 200, { models: await listDshFixerModels(ctx) })
+        } catch (error) {
+          handleError(res, error, 'fixer-models')
+        }
+      },
+    })
+    return () => disposeFixerModels?.()
+  }, 'context-voice-input: fixer-models')
 
   ctx.effect(() => {
     const disposeModels = ctx.webServer.register({
@@ -408,15 +504,27 @@ export async function apply(ctx, rawConfig = {}) {
             res.setHeader('allow', 'GET')
             throw new HttpError(405, 'Method not allowed')
           }
+          const url = new URL(req.url || `${ROUTE}/models`, 'http://localhost')
+          const sourceParam = url.searchParams.has('source') ? url.searchParams.get('source') : undefined
+          const hasProviderId = url.searchParams.has('providerId')
+          const providerIdParam = hasProviderId ? url.searchParams.get('providerId') : undefined
+          const baseUrlParam = url.searchParams.has('baseUrl') ? url.searchParams.get('baseUrl') : undefined
+          if (sourceParam && !STT_SOURCES.has(sourceParam)) {
+            throw new HttpError(400, 'Invalid source parameter')
+          }
           const effective = await getEffectiveConfig()
-          const keyState = getKeyState(effective)
+          const conn = await resolveSttConnection(effective, {
+            ...(sourceParam !== undefined ? { sttSource: sourceParam } : {}),
+            ...(hasProviderId ? { sttProviderId: providerIdParam } : {}),
+            ...(baseUrlParam ? { proxyBaseUrl: baseUrlParam } : {}),
+          })
           const result = await listSttModels({
-            baseUrl: effective.proxyBaseUrl,
-            apiKey: keyState.apiKey,
+            baseUrl: conn.baseUrl,
+            apiKey: conn.apiKey,
             signal: abort.signal,
           })
           sendJson(res, 200, {
-            proxyBaseUrl: effective.proxyBaseUrl,
+            proxyBaseUrl: conn.baseUrl,
             supported: result.supported,
             models: result.models,
             ...(result.error ? { error: result.error } : {}),
@@ -535,12 +643,15 @@ export async function apply(ctx, rawConfig = {}) {
           }
 
           const sttPrompt = formatSttPrompt(packet.hotwords)
-          const keyState = getKeyState(effective)
+          const conn = await resolveSttConnection(effective)
+          if (effective.sttSource === 'dsh-provider' && conn.apiKeySource === 'provider-missing') {
+            throw new SttError('Selected DSH provider is no longer available', { status: 400, code: 'provider-missing' })
+          }
           const sttStart = Date.now()
           const sttResult = await transcribeAudio({
             wavBuffer,
-            baseUrl: effective.proxyBaseUrl,
-            apiKey: keyState.apiKey,
+            baseUrl: conn.baseUrl,
+            apiKey: conn.apiKey,
             sttMode: effective.sttMode,
             sttModel: effective.sttModel,
             chatAudioModel: effective.chatAudioModel,
@@ -576,8 +687,8 @@ export async function apply(ctx, rawConfig = {}) {
               fixerProvider: effective.fixerProvider,
               fixerModel: effective.fixerModel,
               fixerTimeoutMs: effective.fixerTimeoutMs,
-              proxyBaseUrl: effective.proxyBaseUrl,
-              proxyApiKey: keyState.apiKey,
+              proxyBaseUrl: conn.baseUrl,
+              proxyApiKey: conn.apiKey,
             },
             signal: abort.signal,
           })
