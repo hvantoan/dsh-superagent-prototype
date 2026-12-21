@@ -14,6 +14,7 @@ export const DEFAULT_STT_MODEL = 'groq/whisper-large-v3-turbo'
 export const DEFAULT_CHAT_AUDIO_MODEL = 'google/gemini-2.5-flash-lite'
 export const DEFAULT_STT_TIMEOUT_MS = 30_000
 export const MODELS_TIMEOUT_MS = 8_000
+export const PROVIDER_MODELS_TIMEOUT_MS = 12_000
 
 const VERBATIM_AUDIO_SYSTEM_PROMPT =
   'You are a verbatim speech-to-text transcriber for Vietnamese and English audio. ' +
@@ -170,37 +171,44 @@ async function readSafeErrorMessage(response) {
   }
 }
 
-function normalizeModelList(payload) {
-  const rawList = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.data)
-      ? payload.data
-      : Array.isArray(payload?.models)
-        ? payload.models
-        : []
+function normalizeModelList(payload, { includeAudioInput = false } = {}) {
+  let rawList = []
+  if (Array.isArray(payload)) rawList = payload
+  else if (Array.isArray(payload?.data)) rawList = payload.data
+  else if (Array.isArray(payload?.models)) rawList = payload.models
   const seen = new Set()
   const models = []
   for (const entry of rawList) {
-    const id = typeof entry === 'string' ? entry.trim() : typeof entry?.id === 'string' ? entry.id.trim() : ''
+    let id = ''
+    if (typeof entry === 'string') id = entry.trim()
+    else if (typeof entry?.id === 'string') id = entry.id.trim()
     if (!id || seen.has(id)) continue
     seen.add(id)
-    models.push({
+    const model = {
       id,
       name: typeof entry?.name === 'string' && entry.name.trim() ? entry.name.trim() : id,
-    })
+    }
+    if (includeAudioInput) {
+      model.audioInput = entry?.capabilities?.audioInput === true
+    }
+    models.push(model)
   }
   return models
 }
 
-/**
- * Discover available STT models from 9Router `GET {baseUrl}/models/stt`.
- * Gracefully degrades to `{ supported: false, models: [] }` on 404/501/network errors.
- */
-export async function listSttModels({ baseUrl, apiKey = '', signal, fetchImpl = globalThis.fetch, timeoutMs = MODELS_TIMEOUT_MS }) {
+async function listModelsFrom({
+  path,
+  baseUrl,
+  apiKey,
+  signal,
+  fetchImpl,
+  timeoutMs,
+  includeAudioInput = false,
+}) {
   const normalized = normalizeBaseUrl(baseUrl)
   const combined = combineSignal(signal, timeoutMs)
   try {
-    const response = await fetchImpl(`${normalized}/models/stt`, {
+    const response = await fetchImpl(`${normalized}${path}`, {
       method: 'GET',
       headers: {
         accept: 'application/json',
@@ -217,13 +225,42 @@ export async function listSttModels({ baseUrl, apiKey = '', signal, fetchImpl = 
       return { supported: false, models: [], error: detail }
     }
     const payload = await response.json()
-    return { supported: true, models: normalizeModelList(payload) }
+    return { supported: true, models: normalizeModelList(payload, { includeAudioInput }) }
   } catch (error) {
     if (signal?.aborted) throw error
-    return { supported: false, models: [], error: error instanceof Error ? error.message : String(error) }
+    const message = error instanceof Error ? error.message : String(error)
+    return { supported: false, models: [], error: redactSecrets(message) }
   } finally {
     combined.dispose()
   }
+}
+
+/**
+ * Discover available STT models from 9Router `GET {baseUrl}/models/stt`.
+ * Gracefully degrades to `{ supported: false, models: [] }` on 404/501/network errors.
+ */
+export async function listSttModels({ baseUrl, apiKey = '', signal, fetchImpl = globalThis.fetch, timeoutMs = MODELS_TIMEOUT_MS }) {
+  return listModelsFrom({ path: '/models/stt', baseUrl, apiKey, signal, fetchImpl, timeoutMs })
+}
+
+/**
+ * Discover all provider models from `GET {baseUrl}/models`, keeping the
+ * `capabilities.audioInput` boolean on each model.
+ */
+export async function listProviderModels({
+  baseUrl,
+  apiKey = '',
+  signal,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = PROVIDER_MODELS_TIMEOUT_MS,
+}) {
+  return listModelsFrom({ path: '/models', baseUrl, apiKey, signal, fetchImpl, timeoutMs, includeAudioInput: true })
+}
+
+function errorCodeForStatus(status) {
+  if (status === 401) return 'unauthorized'
+  if (status === 404 || status === 501) return 'unsupported'
+  return 'http-error'
 }
 
 async function callTranscriptions({ wavBuffer, baseUrl, apiKey, model, language, prompt, signal, fetchImpl }) {
@@ -259,7 +296,7 @@ async function callTranscriptions({ wavBuffer, baseUrl, apiKey, model, language,
     const detail = await readSafeErrorMessage(response)
     const err = new SttError(`STT transcription failed (${response.status}): ${detail}`, {
       status: response.status,
-      code: response.status === 401 ? 'unauthorized' : response.status === 404 || response.status === 501 ? 'unsupported' : 'http-error',
+      code: errorCodeForStatus(response.status),
     })
     err.httpStatus = response.status
     throw err

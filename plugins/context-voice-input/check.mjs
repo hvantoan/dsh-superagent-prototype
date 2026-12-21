@@ -429,6 +429,11 @@ try {
         res.end(JSON.stringify({ data: [{ id: 'groq/whisper-large-v3-turbo' }] }))
         return
       }
+      if (req.url === '/v1/models' && req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ data: [{ id: 'flash', capabilities: { audioInput: false } }, { id: 'google/gemini-2.5-flash-lite', capabilities: { audioInput: true } }] }))
+        return
+      }
       res.writeHead(404)
       res.end()
     })
@@ -493,6 +498,7 @@ try {
     try {
       // Owner-only guard enforced
       assert.equal((await callHost('GET', '/context-voice/config', undefined, { 'x-test-peer': 'user' })).status, 403)
+      assert.equal((await callHost('GET', '/context-voice/models', undefined, { 'x-test-peer': 'user' })).status, 403)
       assert.equal((await callHost('POST', '/context-voice/transcribe', {}, { 'x-test-peer': 'user' })).status, 403)
 
       // GET /config never exposes API key
@@ -514,10 +520,15 @@ try {
       assert.equal(persisted.language, 'auto')
       assert.equal(persisted.proxyApiKey, undefined)
 
-      // GET /models discovers STT models
+      // GET /models discovers STT models and provider models in parallel
       const models = await callHost('GET', '/context-voice/models')
       assert.equal(models.status, 200)
-      assert.equal(models.json.supported, true)
+      assert.equal(models.json.sttSupported, true)
+      assert.equal(models.json.sttModels.length, 1)
+      assert.equal(models.json.modelsSupported, true)
+      assert.equal(models.json.models.length, 2)
+      assert.equal(models.json.models[0].audioInput, false)
+      assert.equal(models.json.models[1].audioInput, true)
 
       // POST /prefetch warms context cache
       const prefetch = await callHost('POST', '/context-voice/prefetch', { sessionId: 's1' })
@@ -685,6 +696,237 @@ try {
     } finally {
       for (const cleanup of cleanups.reverse()) cleanup()
       await new Promise((resolve) => host.close(resolve))
+    }
+  }
+
+  // --- 10. Model discovery parallel/fallback/cache/401 regression ---
+  {
+    const routes = new Map()
+    const cleanups = []
+    const prefsPath = join(tmp, 'model-cache-prefs.json')
+    const secretKey = 'super-secret-401-key'
+    let sttMode = 'ok'
+    let sttHits = 0
+    let allHits = 0
+    let sttAuth = ''
+    let allAuth = ''
+    const parallelBarrier = { armed: false, arrivals: 0, firstAt: 0, secondAt: 0, resolve: null }
+
+    const upstream = createServer(async (req, res) => {
+      if (req.method === 'GET' && (req.url.endsWith('/models/stt') || req.url.endsWith('/models'))) {
+        const arrival = Date.now()
+        if (req.url.endsWith('/models/stt')) {
+          sttHits += 1
+          sttAuth = req.headers.authorization || ''
+        } else {
+          allHits += 1
+          allAuth = req.headers.authorization || ''
+        }
+        if (parallelBarrier.armed) {
+          parallelBarrier.arrivals += 1
+          if (parallelBarrier.arrivals === 1) {
+            parallelBarrier.firstAt = arrival
+            await new Promise((resolve) => { parallelBarrier.resolve = resolve })
+          } else {
+            parallelBarrier.secondAt = arrival
+            const release = parallelBarrier.resolve
+            parallelBarrier.resolve = null
+            release?.()
+          }
+        }
+        if (req.url.endsWith('/models/stt')) {
+          if (sttMode === '404') {
+            res.writeHead(404, { 'content-type': 'application/json' })
+            res.end(JSON.stringify({ error: { message: 'not found' } }))
+            return
+          }
+          if (sttMode === '401') {
+            res.writeHead(401, { 'content-type': 'application/json' })
+            res.end(JSON.stringify({ error: { message: `Invalid API key: ${secretKey}` } }))
+            return
+          }
+          res.writeHead(200, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ data: [{ id: 'el/scribe_v3', name: 'Scribe v3' }, { id: 'groq/whisper-large-v3-turbo' }] }))
+          return
+        }
+        if (sttMode === '401') {
+          res.writeHead(401, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: { message: `Unauthorized key ${secretKey}` } }))
+          return
+        }
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({
+          data: [
+            { id: 'dao/opencode-go/gemini-4-argon', name: 'Gemini 4 Argon', capabilities: { audioInput: true } },
+            { id: 'flash', name: 'flash', capabilities: { audioInput: false } },
+            { id: 'coding', name: 'coding' },
+          ],
+        }))
+        return
+      }
+      res.writeHead(404)
+      res.end()
+    })
+    await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve))
+    const upstreamBaseUrl = `http://127.0.0.1:${upstream.address().port}/v1`
+
+    const pluginCtx = {
+      webServer: {
+        register(spec) {
+          routes.set(spec.path, spec)
+          return () => routes.delete(spec.path)
+        },
+      },
+      effect(fn) {
+        const cleanup = fn()
+        if (typeof cleanup === 'function') cleanups.push(cleanup)
+      },
+    }
+    const pluginConfig = { proxyBaseUrl: upstreamBaseUrl, proxyApiKey: secretKey, prefsPath }
+    await apply(pluginCtx, pluginConfig)
+
+    const host = createServer((req, res) => {
+      const path = new URL(req.url || '/', 'http://localhost').pathname
+      const route = routes.get(path)
+      if (!route) { res.writeHead(404); res.end(); return }
+      route.handler(req, res, { principal: { kind: 'owner' } })
+    })
+    await new Promise((resolve) => host.listen(0, '127.0.0.1', resolve))
+    const hostUrl = `http://127.0.0.1:${host.address().port}`
+    const callModels = async (query = '') => {
+      const res = await fetch(`${hostUrl}/context-voice/models${query}`)
+      return { status: res.status, json: await res.json() }
+    }
+    const callHost = async (method, path, body) => {
+      const res = await fetch(`${hostUrl}${path}`, {
+        method,
+        headers: body ? { 'content-type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      return { status: res.status, json: await res.json().catch(() => null) }
+    }
+
+    const realDateNow = Date.now
+    try {
+      // Parallel fetch: the upstream holds each request until both have arrived.
+      let barrierTimer
+      const barrierTimeout = new Promise((_, reject) => {
+        barrierTimer = setTimeout(() => reject(new Error('models/stt and models were not fetched in parallel')), 1500)
+      })
+      parallelBarrier.armed = true
+      parallelBarrier.arrivals = 0
+      parallelBarrier.resolve = null
+      const firstPromise = callModels()
+      let first
+      try {
+        first = await Promise.race([firstPromise, barrierTimeout])
+      } finally {
+        parallelBarrier.armed = false
+        clearTimeout(barrierTimer)
+      }
+      assert.equal(first.status, 200)
+      assert.equal(parallelBarrier.arrivals, 2)
+      assert.equal(parallelBarrier.secondAt >= parallelBarrier.firstAt, true)
+      assert.equal(first.json.sttSupported, true)
+      assert.equal(first.json.sttModels.length, 2)
+      assert.equal(first.json.modelsSupported, true)
+      assert.equal(first.json.models.length, 3)
+      assert.equal(first.json.models[0].audioInput, true)
+      assert.equal(first.json.models[1].audioInput, false)
+      assert.equal(first.json.models[2].audioInput, false)
+      assert.equal(first.json.cached, false)
+      assert.equal(first.json.error, null)
+      assert.equal(sttAuth, `Bearer ${secretKey}`)
+      assert.equal(allAuth, `Bearer ${secretKey}`)
+      assert.equal(sttHits, 1)
+      assert.equal(allHits, 1)
+      assert.ok(!JSON.stringify(first.json).includes(secretKey))
+
+      // 60s TTL cache: fresh hit inside TTL, miss after TTL, no upstream request on cached hit.
+      let fakeNow = realDateNow()
+      Date.now = () => fakeNow
+      const cachedHit = await callModels()
+      assert.equal(cachedHit.status, 200)
+      assert.equal(cachedHit.json.cached, true)
+      assert.equal(sttHits, 1)
+      assert.equal(allHits, 1)
+      fakeNow += 59_000
+      const stillCached = await callModels()
+      assert.equal(stillCached.json.cached, true)
+      assert.equal(sttHits, 1)
+      assert.equal(allHits, 1)
+
+      // ?refresh=1 bypasses cache even within TTL.
+      const refreshed = await callModels('?refresh=1')
+      assert.equal(refreshed.json.cached, false)
+      assert.equal(sttHits, 2)
+      assert.equal(allHits, 2)
+
+      // Cache expires after 60s from the last cached store.
+      fakeNow += 60_001
+      const expired = await callModels()
+      assert.equal(expired.json.cached, false)
+      assert.equal(sttHits, 3)
+      assert.equal(allHits, 3)
+      Date.now = realDateNow
+
+      // 404 on /models/stt degrades gracefully while /models still returns provider models.
+      sttMode = '404'
+      const fallback = await callModels('?refresh=1')
+      assert.equal(fallback.status, 200)
+      assert.equal(fallback.json.sttSupported, false)
+      assert.equal(fallback.json.sttModels.length, 0)
+      assert.equal(fallback.json.modelsSupported, true)
+      assert.equal(fallback.json.models.length, 3)
+      assert.equal(fallback.json.error, null)
+      assert.equal(fallback.json.cached, false)
+
+      // Cache key includes sha256(apiKey): same baseUrl with a different key misses the cache.
+      sttMode = 'ok'
+      pluginConfig.proxyApiKey = 'second-secret-key'
+      const hitBeforeKeyChange = sttHits
+      const otherKey = await callModels()
+      assert.equal(otherKey.json.cached, false)
+      assert.equal(otherKey.json.sttSupported, true)
+      assert.equal(sttHits, hitBeforeKeyChange + 1)
+      assert.equal(sttAuth, 'Bearer second-secret-key')
+      pluginConfig.proxyApiKey = secretKey
+
+      // 401 errors are returned redacted, expose no secret, and are never cached.
+      // Use a fresh baseUrl path so the cache key has no prior successful entry.
+      const switched = await callHost('POST', '/context-voice/config', {
+        proxyBaseUrl: upstreamBaseUrl.replace('/v1', '/v2'),
+      })
+      assert.equal(switched.status, 200)
+      sttMode = '401'
+      const hitBefore = sttHits
+      const allBefore = allHits
+      const unauthorized = await callModels()
+      assert.equal(unauthorized.status, 200)
+      assert.equal(unauthorized.json.sttSupported, false)
+      assert.equal(unauthorized.json.modelsSupported, false)
+      assert.equal(unauthorized.json.cached, false)
+      assert.equal(typeof unauthorized.json.error, 'string')
+      assert.match(unauthorized.json.error, /\[REDACTED\]/)
+      assert.match(unauthorized.json.error, /401|Invalid API key|Unauthorized/)
+      const serialized = JSON.stringify(unauthorized.json)
+      assert.ok(!serialized.includes(secretKey))
+      assert.ok(!serialized.includes('super-secret'))
+      assert.ok(!JSON.stringify(unauthorized.json).includes('Bearer '))
+      assert.equal(sttHits, hitBefore + 1)
+      assert.equal(allHits, allBefore + 1)
+
+      // Second call also hits upstream (error was not cached).
+      const unauthorizedAgain = await callModels()
+      assert.equal(unauthorizedAgain.json.cached, false)
+      assert.equal(sttHits, hitBefore + 2)
+      assert.equal(allHits, allBefore + 2)
+      assert.ok(!JSON.stringify(unauthorizedAgain.json).includes(secretKey))
+    } finally {
+      Date.now = realDateNow
+      for (const cleanup of cleanups.reverse()) cleanup()
+      await new Promise((resolve) => host.close(resolve))
+      await new Promise((resolve) => upstream.close(resolve))
     }
   }
 
