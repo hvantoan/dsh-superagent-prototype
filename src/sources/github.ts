@@ -6,7 +6,7 @@ import { canonicalRepository, GithubAccountsSchema } from '../deployment.ts'
 import { CliError, validItems, type Tally } from '../infra/commands.ts'
 import { ciCounts, ciFact, ciFailures, ciSummary, githubThreadContext, pullChecks } from './github-read.ts'
 import { branchCiTrigger, ciTrigger, commentTrigger, CommentSchema, githubAddress, githubCiThreadKey, githubRepositoryOf,
-  githubThreadKey, issueTrigger, IssueSchema, parseGithubThreadId, pullTrigger, SOURCE }
+  githubThreadKey, issueTrigger, IssueSchema, parseGithubThreadId, pullTrigger, SOURCE, ticketGithubRepository }
   from './github-trigger.ts'
 import { githubLink, sendGithub } from './github-channel.ts'
 import type { GithubComment, PullRef } from './github-trigger.ts'
@@ -151,10 +151,9 @@ export const githubKind: SourceKind<GithubConfig> = {
       { key: 'VT_AGENTS_GITHUB_NUMBER', description: { vi: 'Số Issue hoặc PR đã khởi tạo Phiếu việc; để trống nếu Phiếu việc không bắt nguồn từ GitHub', en: 'Number of the Issue or PR that started the ticket; empty when the ticket did not start on GitHub' } },
       { key: 'VT_AGENTS_GITHUB_PR_HEAD', description: { vi: 'Tham chiếu head refs/pull/<số>/head của PR đã khởi tạo Phiếu việc; để trống nếu không phải PR', en: 'Head ref refs/pull/<number>/head of the PR that started the ticket; empty when it was not a PR' } },
     ],
-    values: ({ deployment, trigger, project }) => {
-      const fromTrigger = canonicalRepository(deployment, githubRepositoryOf(trigger))
-      const fromProject = canonicalRepository(deployment, project?.githubRepository ?? '')
-      const repository = fromTrigger || fromProject || (deployment.repositories.length === 1 ? deployment.repositories[0]! : '')
+    values: ({ deployment, trigger, project, ticket }) => {
+      const repository = canonicalRepository(deployment, ticketGithubRepository({ ...trigger ? { trigger } : {}, ...ticket ? { ticket } : {},
+        ...project ? { project } : {}, repositories: deployment.repositories }))
       const number = trigger?.source === SOURCE ? Number(trigger.meta.number) || 0 : 0
       return { VT_AGENTS_GITHUB_REPOSITORY: repository, VT_AGENTS_GITHUB_ACCOUNT: deployment.github.login, VT_AGENTS_GITHUB_COMMIT_EMAIL: deployment.github.noreply, VT_AGENTS_GITHUB_NUMBER: number ? String(number) : '',
         VT_AGENTS_GITHUB_PR_HEAD: number && trigger?.meta.isPr === true ? `refs/pull/${number}/head` : '' }

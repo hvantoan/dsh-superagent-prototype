@@ -83,7 +83,7 @@ The prepare command and Executor instructions receive the same execution variabl
 | `VT_AGENTS_DIR`, `VT_AGENTS_NAME`, `VT_AGENTS_TICKET` | Executor | The Ticket's directory, short name and id |
 | `VT_AGENTS_REPO` | Executor | The Project's repository root, where the prepare command runs |
 | `VT_AGENTS_BLOCKED_COMMANDS` | Executor | Commands the Executor may not run |
-| `VT_AGENTS_GITHUB_REPOSITORY` | GitHub | The repository this Ticket works in, `owner/name`: its originating Trigger's repository, else its Project's declared repository |
+| `VT_AGENTS_GITHUB_REPOSITORY` | GitHub | The repository this Ticket works in, `owner/name`: its originating Trigger's repository, else the repository its Project named when the Ticket was prepared (a later Project edit does not move it), else its Project's current repository, else the only configured repository; empty for an unmapped Ticket among several repositories. Its GitHub reads, thread follows and PR reports use the same repository |
 | `VT_AGENTS_GITHUB_ACCOUNT`, `VT_AGENTS_GITHUB_COMMIT_EMAIL` | GitHub | The agent account and its commit email |
 | `VT_AGENTS_GITHUB_NUMBER`, `VT_AGENTS_GITHUB_PR_HEAD` | GitHub | The Issue or pull request that started the Ticket, and its head ref when it is a pull request |
 

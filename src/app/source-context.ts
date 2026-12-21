@@ -4,7 +4,7 @@ import type { Deployment } from '../deployment.ts'
 import type { Commands } from '../infra/commands.ts'
 import type { SetupProblem } from '../setup.ts'
 import type { SourceContext } from '../sources/host.ts'
-import { githubRepositoryOf, SOURCE } from '../sources/github-trigger.ts'
+import { ticketGithubRepository } from '../sources/github-trigger.ts'
 import type { SourceRegistry } from '../sources/registry.ts'
 import type { Outbox } from './outbox.ts'
 import type { Store } from './store.ts'
@@ -64,14 +64,8 @@ export function sourceContextOf(deps: SourceContextDeps, kind: { kind: string; h
       threadClosed: (thread, outcome, at) => { deps.engine.threadClosed(thread, outcome, at) },
     },
     triggers: { get: id => store.triggers.get(id), latest: thread => store.read.threadTriggers(thread, 1)[0] },
-    ticketRepository: ticket => {
-      const configured = deps.ticketRepository?.(ticket)
-      if (configured) return configured
-      const trigger = store.triggers.get(ticket.origin.triggerId)
-      const fromTrigger = githubRepositoryOf(trigger)
-      if (fromTrigger) return fromTrigger
-      return ticket.channels.find(channel => channel.source === SOURCE)?.address.repository
-    },
+    ticketRepository: ticket => deps.ticketRepository ? deps.ticketRepository(ticket)
+      : ticketGithubRepository({ trigger: store.triggers.get(ticket.origin.triggerId), ticket, repositories: [] }) || undefined,
     notify: message => { deps.outbox.send(message) },
     report: (entry, value) => {
       if (!kind.health.includes(entry)) throw new Error(`The ${kind.kind} Source has no health entry ${entry}`)

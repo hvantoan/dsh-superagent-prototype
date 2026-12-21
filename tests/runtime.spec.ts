@@ -934,11 +934,14 @@ it('treats a configured repository name that GitHub reports under a canonical na
   expect(runtime.sources.instance('github')?.config).toMatchObject({ repositories: [{ repository: 'acme/widgets', observeIssues: true }] })
   expect(runtime.sources.scope({ source: 'github', meta: { repository: 'acme/widgets', kind: 'issue', number: 1 } }))
     .toEqual({ listened: true, observed: true, row: 'acme/widgets:issue' })
-  // Editing an observe switch through the normalized view is not an account change and does not restart.
-  const config = runtime.sources.instance('github')!.config
-  expect(await runtime.settings.save('source:github', { enabled: true, config: { ...config,
-    repositories: [{ repository: 'acme/widgets', observeIssues: true, observeComments: true }] } },
+  // The editable settings keep the name the operator configured, so saving an observe switch is not an account change, does
+  // not restart, and keeps the old name that setup learns the rename from at the next start.
+  const editable = runtime.sources.instances(runtime.store.settings(), true).find(instance => instance.id === 'github')!.config
+  expect(editable).toMatchObject({ repositories: [{ repository: 'acme/gadgets', observeIssues: true }] })
+  expect(await runtime.settings.save('source:github', { enabled: true, config: { ...editable,
+    repositories: [{ repository: 'acme/gadgets', observeIssues: true, observeComments: true }] } },
   runtime.store.blockRevision('source:github'), 'tool')).toMatchObject({ saved: true, restarting: false })
+  expect(runtime.store.settings().sources.github!.config).toMatchObject({ repositories: [{ repository: 'acme/gadgets', observeComments: true }] })
   // A Project naming the renamed repository receives its Tickets under the canonical repository.
   const base = runtime.store.settings()
   runtime.store.saveSettings({ ...base, policy: { ...base.policy, sources: { github: { allowed: [{ id: MEMBER }] } } },
@@ -951,6 +954,31 @@ it('treats a configured repository name that GitHub reports under a canonical na
   expect(ticket.project).toBe('renamed')
   expect(Object.fromEntries(runtime.ticketEnvironment(ticket).map(variable => [variable.key, variable.value])).VT_AGENTS_GITHUB_REPOSITORY)
     .toBe('acme/widgets')
+})
+
+it('gives a panel Ticket the only configured repository for its environment, reads and PR reports', async () => {
+  const ticket = runtime.engine.createFromPanel({ title: 'Panel work', brief: 'Fix the footer', name: 'panel-work', project: 'default' })
+  await runtime.idle()
+  const prepared = runtime.store.tickets.get(ticket.id)!
+  expect(Object.fromEntries(runtime.ticketEnvironment(prepared).map(variable => [variable.key, variable.value])).VT_AGENTS_GITHUB_REPOSITORY)
+    .toBe('acme/widgets')
+  await runTool(`worker-${ticket.id}`, 'orchestrator_report', { state: 'progress', summary: 'pr open', pr_number: 42 })
+  expect(runtime.store.tickets.get(ticket.id)!.follows).toContainEqual(expect.objectContaining({ thread: 'github:acme/widgets:42' }))
+})
+
+it('keeps a Ticket in the repository its Project named when it was prepared after the Project is mapped elsewhere', async () => {
+  const base = runtime.store.settings()
+  runtime.store.saveSettings({ ...base, projects: [{ ...base.projects[0]!, githubRepository: 'acme/widgets' }] })
+  const ticket = runtime.engine.createFromPanel({ title: 'Panel work', brief: 'Fix the footer', name: 'panel-work', project: 'default' })
+  await runtime.idle()
+  expect(runtime.store.tickets.get(ticket.id)!.execution).toMatchObject({ githubRepository: 'acme/widgets' })
+  const moved = runtime.store.settings()
+  runtime.store.saveSettings({ ...moved, projects: [{ ...moved.projects[0]!, githubRepository: 'acme/api' }] })
+  const prepared = runtime.store.tickets.get(ticket.id)!
+  expect(Object.fromEntries(runtime.ticketEnvironment(prepared).map(variable => [variable.key, variable.value])).VT_AGENTS_GITHUB_REPOSITORY)
+    .toBe('acme/widgets')
+  await runTool(`worker-${ticket.id}`, 'orchestrator_report', { state: 'progress', summary: 'pr open', pr_number: 42 })
+  expect(runtime.store.tickets.get(ticket.id)!.follows).toContainEqual(expect.objectContaining({ thread: 'github:acme/widgets:42' }))
 })
 
 it('lists Tickets that wait on a person with where to answer them, as the overview does', async () => {

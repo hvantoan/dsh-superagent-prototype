@@ -22,7 +22,7 @@ import { canonicalRepository, type Deployment, type Machine } from '../deploymen
 import { environmentOf, ticketEnvironment, type Variable } from './execution-environment.ts'
 import type { SetupProblem } from '../setup.ts'
 import { DshExecutor, sourceTrigger, triggerMessage, workerSessionId } from '../executor/dsh.ts'
-import { githubRepositoryOf } from '../sources/github-trigger.ts'
+import { githubRepositoryOf, ticketGithubRepository } from '../sources/github-trigger.ts'
 import { ticketCard } from './cards.ts'
 import { MasterAssessor } from './assessment.ts'
 import { KV } from '../kv.ts'
@@ -113,15 +113,15 @@ export class Runtime extends Service implements SourceHost {
       const links: LinkHost = { store, sources }
       const link = (trigger: Trigger, signal?: AbortSignal) => sourceLink(links, trigger)
       const environment = (ticket: Ticket) => this.ticketEnvironment(ticket)
+      // One rule names a ticket's repository for its GitHub reads, thread follows and PR reports, as for its environment.
+      const repositoryOf = (ticket: Ticket): string | undefined => {
+        const deployment = setup.configured() ? setup.deployment : undefined
+        const repository = ticketGithubRepository({ trigger: store.triggers.get(ticket.origin.triggerId), ticket,
+          project: store.settings().projects.find(item => item.id === ticket.project), repositories: deployment?.repositories ?? [] })
+        return !repository ? undefined : deployment ? canonicalRepository(deployment, repository) : repository
+      }
       const resources: ResourceHost = { store, pages: new TextCache(4_000_000), prompts, commands, masterId, context: ctx,
-        ticketRepository: id => {
-          const ticket = store.tickets.get(id)
-          if (!ticket) return undefined
-          const project = store.settings().projects.find(item => item.id === ticket.project)
-          const repository = githubRepositoryOf(store.triggers.get(ticket.origin.triggerId), project)
-            || ticket.channels.find(channel => channel.source === 'github')?.address.repository || ''
-          return repository && setup.configured() ? canonicalRepository(setup.deployment, repository) : repository || undefined
-        },
+        ticketRepository: id => { const ticket = store.tickets.get(id); return ticket && repositoryOf(ticket) },
         promptVersion: id => this.sessions.promptVersion(id), mayRead: (id, revision) => this.sessions.mayRead(id, revision),
         sourceLink: link }
       const sessions = this.sessions = new Sessions({ context: ctx, store, prompts, effects, health: board.claim('models'), masterId,
@@ -170,12 +170,7 @@ export class Runtime extends Service implements SourceHost {
       this.sourceDeps = { store, engine, outbox, commands, sources, get ready() { return runtime.ready },
         get deployment() { return setup.deployment }, configured: () => setup.configured(),
         get setupProblem() { return setup.problem }, receive: trigger => passes.receive(trigger),
-        ticketRepository: ticket => {
-          const settings = store.settings()
-          const project = settings.projects.find(item => item.id === ticket.project)
-          const repository = githubRepositoryOf(store.triggers.get(ticket.origin.triggerId), project)
-          return repository && setup.configured() ? canonicalRepository(setup.deployment, repository) : repository || undefined
-        } }
+        ticketRepository: repositoryOf }
       this.toolHost = { context: ctx, engine, store, prompts, sessions, settings: this.settings, assessor, resources,
         get github() { return runtime.context({ kind: 'github', health: ['github'] }) },
         requestPass: () => { passes.request() }, sendReplies: () => outbox.sent(),

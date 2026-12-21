@@ -43,9 +43,13 @@ export class SourceRegistry implements SourceScope {
     return new Map(names.flatMap(name => { const entry = this.health.get(name); return entry ? [[name, entry] as const] : [] }))
   }
   kind(id: string): SourceKind | undefined { return this.kinds.get(id) }
-  /** Every registered kind's instance ordered by ID, followed by stored instances whose kind is not installed (with their config kept as stored). */
-  instances(settings = this.settings()): (SourceInstance & { installed: boolean })[] {
-    const installed = [...this.kinds.values()].sort((a, b) => a.kind.localeCompare(b.kind)).map(kind => ({ ...this.resolve(kind, settings.sources[kind.kind]), installed: true }))
+  /**
+   * Every registered kind's instance ordered by ID, followed by stored instances whose kind is not installed (with their config kept as stored).
+   * `editable` keeps each config as its operator wrote it instead of normalized against the deployment, so saving it back loses
+   * nothing, such as a renamed repository's old name that a Project still maps.
+   */
+  instances(settings = this.settings(), editable = false): (SourceInstance & { installed: boolean })[] {
+    const installed = [...this.kinds.values()].sort((a, b) => a.kind.localeCompare(b.kind)).map(kind => ({ ...this.resolve(kind, settings.sources[kind.kind], editable), installed: true }))
     const orphaned = Object.entries(settings.sources).filter(([id]) => !this.kinds.has(id)).map(([id, stored]) => ({ id, kind: id, enabled: stored.enabled, config: stored.config, installed: false }))
     return [...installed, ...orphaned]
   }
@@ -137,11 +141,11 @@ export class SourceRegistry implements SourceScope {
     return kind.scope ? kind.scope({ meta: input.meta }, instance.config) : { listened: true, observed: false }
   }
   /** Falls back to schema defaults and disables the instance when stored configuration fails validation. */
-  private resolve(kind: SourceKind, stored: { enabled: boolean; config: Record<string, unknown> } | undefined): SourceInstance {
+  private resolve(kind: SourceKind, stored: { enabled: boolean; config: Record<string, unknown> } | undefined, editable = false): SourceInstance {
     const parsed = kind.schema.safeParse(stored?.config ?? {})
     const fallback = parsed.success ? undefined : kind.schema.safeParse({})
     const deployment = this.deployment()
-    const config = parsed.success ? deployment && kind.normalize ? kind.normalize(parsed.data, deployment) : parsed.data
+    const config = parsed.success ? !editable && deployment && kind.normalize ? kind.normalize(parsed.data, deployment) : parsed.data
       : fallback?.success ? fallback.data : {} as Record<string, unknown>
     return { id: kind.kind, kind: kind.kind, enabled: parsed.success && (stored?.enabled ?? true), config }
   }

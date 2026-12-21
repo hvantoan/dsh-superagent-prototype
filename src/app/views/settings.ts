@@ -27,7 +27,7 @@ export function settingsView(store: Store, sources: SourceRegistry, health: Heal
     policyVersion: policyVersion(settings),
     blocks: { policy: block('policy', settings.policy), eval: block('eval', settings.eval), executor: block('executor', settings.executor),
       projects: block('projects', settings.projects) },
-    sources: sources.instances(settings).map(instance => {
+    sources: sources.instances(settings, true).map(instance => {
       const kind = sources.kind(instance.kind)
       const problem = problemOf(instance.id, setup)
       const { id, title } = sourceHealth(sources, instance, health)

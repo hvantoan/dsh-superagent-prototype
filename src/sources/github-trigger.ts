@@ -1,6 +1,6 @@
 /** Normalizes GitHub issues, pull requests, comments, reviews, and CI transitions into domain Triggers. */
 import { z } from 'zod'
-import { key, type ChannelRef, type Trigger } from '../core/index.ts'
+import { key, type ChannelRef, type Ticket, type Trigger } from '../core/index.ts'
 import { escapeRegExp, repoKey, sameName } from '../infra/text.ts'
 
 export const SOURCE = 'github'
@@ -23,6 +23,18 @@ export const githubChannel = (repository: string, number: number, url?: string):
 export function githubRepositoryOf(trigger: Trigger | undefined, project?: { githubRepository?: string }): string {
   const fromTrigger = trigger?.source === SOURCE && typeof trigger.meta.repository === 'string' ? trigger.meta.repository : ''
   return fromTrigger || project?.githubRepository || ''
+}
+/**
+ * The repository a ticket works in, as configured: its GitHub origin Trigger's; else the one its Project named when it was
+ * prepared, so a later Project edit does not move it; else a GitHub Channel it was accepted from; else its Project's current
+ * one; else the deployment's only repository. Empty when none applies, such as an unmapped ticket among several repositories.
+ */
+export function ticketGithubRepository(input: { trigger?: Trigger; ticket?: Pick<Ticket, 'execution' | 'channels'>;
+  project?: { githubRepository?: string }; repositories: readonly string[] }): string {
+  const { trigger, ticket, project, repositories } = input
+  return githubRepositoryOf(trigger) || ticket?.execution?.githubRepository
+    || ticket?.channels.find(channel => channel.source === SOURCE)?.address.repository || project?.githubRepository
+    || (repositories.length === 1 ? repositories[0]! : '')
 }
 export const githubPage = (repository: string, number: number, pr = false): string =>
   `https://github.com/${repository}/${pr ? 'pull' : 'issues'}/${number}`
