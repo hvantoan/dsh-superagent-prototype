@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Web local",
+    "description": "Thêm một tab Web local cho mỗi Session ở sidebar phải: mở website local bằng agent-browser với profile Chromium riêng và stream trang trực tiếp qua DeepSeek Harness. Nhập địa chỉ như localhost:3000 (tự thêm http://), dùng Quay lại, Tiến tới, Tải lại, Mở, rồi click, cuộn, gõ hoặc dán (Ctrl/Cmd+V) trong khung xem; nhấn Esc để rời khỏi khung. Thanh kích thước xem nhanh Máy tính (1280×800), Máy tính bảng (768×1024), Điện thoại (390×844) hoặc khung tùy chỉnh rộng 240–3840 và cao 240–2400. Profile nằm trong ~/.dsh/agent-browser-sidebar/profiles và được dùng lại khi mở lại tab trong cùng Session; không dùng profile trình duyệt hệ thống. Stream dùng WebSocket có sẵn của agent-browser, đi qua xác thực DSH. Plugin cũng đăng ký tool local_browser_open để agent tự mở URL trong tab Web local của Session hiện tại và hiện tab khi Session đang hiển thị; tool không trả về nội dung trang. Giới hạn: đổi kích thước chỉ thay viewport CSS, không mô phỏng cảm ứng hay user-agent; mỗi Session một tab Web local; không hỗ trợ bộ gõ IME; nội dung trang là ảnh canvas nên trình đọc màn hình không đọc được; tab phải mở để stream."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Voice Input theo ngữ cảnh",
+    "description": "Thêm nút micro và phím tắt Alt+Space ngay trên ô nhập chat DSH. Âm thanh được nhận dạng qua 9Router (mặc định https://9router.henmio.com/v1, tự fallback sang chat-audio khi gặp HTTP 404/501), sau đó được chỉnh lại theo ngữ cảnh hội thoại hiện tại, đoạn draft đang gõ, git branch/file gần đây (cache 15s) và từ điển dự án bằng DSH ctx.llm (flash). Tích hợp guardrail chống ảo giác/prompt-injection, che bí mật trước khi gửi ra ngoài, chèn an toàn theo TokenSpan và nút 1-click hoàn tác về bản gốc (Raw). Hãy tắt @deepseek-ai/dsh-experimental-voice-input-bundle trước khi bật plugin này vì slot conversation.input.activity chỉ nhận một plugin."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Local web",
+    "description": "Adds one right-sidebar Local web tab per Session that opens a local website in agent-browser with its own Chromium profile and streams the live page back through DeepSeek Harness. Enter an address such as localhost:3000 (http:// is assumed), use Back, Forward, Reload, and Go, and click, scroll, type, or paste (Ctrl/Cmd+V) in the viewport; press Esc to leave the viewport. A size row previews Desktop (1280×800), Tablet (768×1024), Mobile (390×844), or a custom viewport from 240–3840 wide and 240–2400 high. The profile lives under ~/.dsh/agent-browser-sidebar/profiles and is reused when the tab is reopened in the same Session; it never uses your system browser profile. Streaming is agent-browser's built-in WebSocket stream, proxied through DSH authentication. It also registers the local_browser_open tool, which opens a URL in the current Session's Local web tab and reveals it when the Session is on screen; the tool returns no page content. Limitations: viewport sizing changes the CSS viewport only, without touch or user-agent emulation; one Local web tab per Session; IME composition is not supported; the streamed page is a canvas image and cannot be read by screen readers; the tab must stay open to stream."
+  }
+}

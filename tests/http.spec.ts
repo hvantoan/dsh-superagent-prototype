@@ -9,16 +9,23 @@ import { SetupError } from '../src/setup.ts'
 
 type Handler = (req: unknown, res: unknown) => Promise<void>
 type Headers = Record<string, string | undefined>
+type AuthRule = 'anonymous' | 'required' | 'deny' | ((request: { headers: Headers }) => 'anonymous' | 'required' | 'deny')
 /** Mount management HTTP routes on a fake web server and return a request helper that includes default panel headers. */
 function serve(runtime: Partial<Record<keyof HttpHost, unknown>>, host = '127.0.0.1') {
   let handler: Handler = async () => {}
-  const ctx = { webServer: { host, port: 3082, register: (route: { handler: Handler }) => { handler = route.handler; return () => {} } } }
+  let auth: AuthRule = 'required'
+  const ctx = { webServer: { host, port: 3082, register: (route: { handler: Handler; auth?: AuthRule }) => {
+    handler = route.handler; auth = route.auth ?? 'required'; return () => {}
+  } } }
   registerHttp(ctx as never, { ready: Promise.resolve(), ...runtime } as unknown as HttpHost)
   return async (method: string, path: string, body?: unknown, headers: Headers = {}) => {
     let status = 0, text = ''
     const chunks = body === undefined ? [] : [Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]
     const sent = Object.fromEntries(Object.entries({ host: '127.0.0.1:3082', 'x-orchestrator-request': '1', ...headers }).filter(([,
       value]) => value !== undefined))
+    const policy = typeof auth === 'function' ? auth({ headers: sent }) : auth
+    // DSH rejects an unauthenticated remote caller before reaching the route handler.
+    if (policy === 'required' && sent.cookie === undefined) return { status: 401, body: {} }
     const req = { method, url: `/orchestrator/api/${path}`, headers: sent, async *[Symbol.asyncIterator]() { yield* chunks } }
     await handler(req, { writeHead: (code: number) => { status = code }, end: (data: string) => { text = data } })
     return { status, body: JSON.parse(text) as Record<string, unknown> }
@@ -67,15 +74,24 @@ it('decodes path parameters and parses each route\'s query', async () => {
   expect(seen).toEqual(['feishu:oc_1:om/root', { filter: { kinds: ['accept', 'reopen'], since: expect.any(String) }, offset: 0, limit: 200 }])
 })
 
-it('answers only a same-origin request from the panel on the loopback address', async () => {
+it('answers loopback panel requests without login and remote requests only after DSH authentication', async () => {
   const call = serve({ sessions: { delivery: async () => 'injected' }, engine: { unsubscribe: () => true } })
   const post = (headers: Headers) => call('POST', 'threads/github%3A1/unsubscribe', undefined, headers)
-  for (const headers of [{ 'x-orchestrator-request': undefined }, { host: 'evil.example:3082' }, { host: '127.0.0.1:9999' },
-    { origin: 'http://evil.example' }, { host: 'localhost:3082', origin: 'http://127.0.0.1:3082' }]) {
+  for (const headers of [{ 'x-orchestrator-request': undefined },
+    { host: 'localhost:3082', origin: 'http://127.0.0.1:3082' }]) {
     expect(await post(headers), JSON.stringify(headers)).toEqual({ status: 403,
       body: { error: 'Same-origin management request required' } })
   }
   expect(await post({ host: 'localhost:3082', origin: 'http://localhost:3082' })).toMatchObject({ status: 200 })
+  // Remote authorities need a DSH session cookie and a matching Origin; local scripts still work without one.
+  for (const headers of [{ host: 'evil.example:3082' }, { host: '127.0.0.1:9999' }]) {
+    expect(await post(headers), JSON.stringify(headers)).toEqual({ status: 401, body: {} })
+  }
+  expect(await post({ host: '127.0.0.1:9999', cookie: 'dsh=1' })).toMatchObject({ status: 403 })
+  const remote = 'vif-1.tail5e6246.ts.net:8443'
+  expect(await post({ host: remote, cookie: 'dsh=1', origin: 'https://evil.example' })).toMatchObject({ status: 403 })
+  expect(await post({ host: remote, cookie: 'dsh=1', origin: `https://${remote}` })).toMatchObject({ status: 200 })
+  expect(await post({ host: remote, cookie: 'dsh=1' })).toMatchObject({ status: 200 })
   // Management routes require a loopback Web server.
   expect(() => serve({}, '0.0.0.0')).toThrow('Orchestrator management requires a loopback Web server')
 })

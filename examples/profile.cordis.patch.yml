@@ -7,3 +7,14 @@
 - id: vt-agents
   config:
     stateDir: <absolute path, for example /home/me/.dsh/state/vt-agents>
+# Remote access over a tailnet: run `tailscale serve --bg --https=8443 http://127.0.0.1:3082`,
+# then admit the tailnet authority and advertise its HTTPS URL so panel requests and QR login work.
+# - id: connection
+#   config:
+#     trustedHosts: [ '<machine>.<tailnet>.ts.net' ]
+# - id: web-runtime
+#   config:
+#     publicUrl: https://<machine>.<tailnet>.ts.net:8443/
+#     surfaceContext: true
+#     openBrowser: !!js ctx.webStartup.openBrowser
+#     printUrl: true

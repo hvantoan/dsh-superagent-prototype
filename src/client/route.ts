@@ -2,12 +2,14 @@
 import { THREAD_FILTERS, TICKET_FILTERS, type ThreadFilter, type TicketFilter } from '../app/api.ts'
 import type { SetupPlace } from '../setup.ts'
 import { DECISION_FILTERS, type DecisionFilter } from './api.ts'
+import { CORE_SETTINGS_IDS, PLUGIN_SECTION_ID_RE } from './settings-registry.ts'
 import type { T } from './text.ts'
 
 export const TABS = ['overview', 'source', 'trigger', 'eval', 'execution', 'settings'] as const
 export type Tab = typeof TABS[number]
-export const SETTINGS_GROUPS = ['source', 'eval', 'execution', 'prompts', 'deployment'] as const
-export type SettingsGroup = typeof SETTINGS_GROUPS[number]
+export const SETTINGS_GROUPS = CORE_SETTINGS_IDS
+export type CoreSettingsGroup = typeof SETTINGS_GROUPS[number]
+export type SettingsGroup = CoreSettingsGroup | (string & {})
 export type Route = { page: 'overview' | 'source'; id?: undefined; query?: undefined }
   | { page: 'trigger'; id?: undefined; query?: { filter?: ThreadFilter } }
   | { page: 'trigger'; id: string; query?: { trigger?: string } }
@@ -28,6 +30,13 @@ function compact<Q extends object>(query: Q): Q | undefined {
   const set = Object.entries(query).filter(([, value]) => value !== undefined)
   return set.length ? Object.fromEntries(set) as Q : undefined
 }
+const pickSettingsGroup = (value: unknown): SettingsGroup | undefined => {
+  const core = pick(SETTINGS_GROUPS, value)
+  if (core) return core
+  if (typeof value !== 'string' || !PLUGIN_SECTION_ID_RE.test(value)) return undefined
+  const registry = (globalThis as { __vtAgentsSettings__?: { get?: (id: string) => unknown } }).__vtAgentsSettings__
+  return registry?.get?.(value) ? value : undefined
+}
 /** Validate and normalize a stored route, dropping unrecognized query filters or removed tabs (such as the legacy `policy` tab). */
 export function parseRoute(value: unknown): Route | undefined {
   const { page, id, query } = (value ?? {}) as { page?: unknown; id?: unknown; query?: Record<string, unknown> }
@@ -40,7 +49,7 @@ export function parseRoute(value: unknown): Route | undefined {
     case 'eval': return { page, query: compact({ filter: pick(DECISION_FILTERS, query?.filter),
       window: query?.window === '24h' ? '24h' as const : undefined }) }
     case 'execution': return record ? { page, id: record } : { page, query: compact({ filter: pick(TICKET_FILTERS, query?.filter) }) }
-    case 'settings': return { page, query: { group: pick(SETTINGS_GROUPS, query?.group) ?? 'source',
+    case 'settings': return { page, query: { group: pickSettingsGroup(query?.group) ?? 'source',
       ...compact({ source: text('source'), version: text('version') }) } }
     default: return undefined
   }
@@ -55,7 +64,7 @@ export function initialLocation(): Location {
     const stored = JSON.parse(sessionStorage.getItem(ROUTE_KEY) ?? 'null') as { route?: unknown; stack?: unknown; group?: unknown } | null
     const route = parseRoute(stored?.route)
     const stack = Array.isArray(stored?.stack) ? stored.stack as unknown[] : []
-    if (route) return { route, stack: stack.flatMap(item => parseRoute(item) ?? []), group: pick(SETTINGS_GROUPS, stored?.group) }
+    if (route) return { route, stack: stack.flatMap(item => parseRoute(item) ?? []), group: pickSettingsGroup(stored?.group) }
   } catch (error) {
     // Route memory is a convenience; an unreadable value falls back to HOME.
     void error

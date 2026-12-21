@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Context Voice Input",
+    "description": "Adds a context-aware microphone button and Alt+Space hotkey to the DSH composer. Audio is transcribed through 9Router (default https://9router.henmio.com/v1) with automatic fallback to chat-audio on HTTP 404/501, then refined against the active conversation, draft tail, cached git status/branch, and custom glossary using DSH ctx.llm (flash). Includes deterministic anti-hallucination guardrails, secret redaction before outbound calls, TokenSpan-safe insertion, and a 1-click revert pill to toggle back to the raw transcript. Disable @deepseek-ai/dsh-experimental-voice-input-bundle before enabling this plugin because conversation.input.activity is a single-occupant slot."
+  }
+}
