@@ -1025,6 +1025,7 @@ window.__ModuleLoader__.load({
 			const tabId = tab.contentId;
 			const t = translate || ((key) => EN[key] || key);
 			const initialUrl = readInitialUrl(tab);
+			const navigationRevision = tab.navigation?.revision;
 			const [address, setAddress] = (0, react.useState)(initialUrl);
 			const [opened, setOpened] = (0, react.useState)(false);
 			const [busy, setBusy] = (0, react.useState)(false);
@@ -1311,6 +1312,7 @@ window.__ModuleLoader__.load({
 			]);
 			(0, react.useEffect)(() => {
 				mountedRef.current = true;
+				if (initialUrl && !editingRef.current) setAddress(initialUrl);
 				let cancelled = false;
 				(async () => {
 					try {
@@ -1342,7 +1344,12 @@ window.__ModuleLoader__.load({
 					mountedRef.current = false;
 					closeSocket();
 				};
-			}, [sessionId, tabId]);
+			}, [
+				sessionId,
+				tabId,
+				initialUrl,
+				navigationRevision
+			]);
 			(0, react.useEffect)(() => {
 				if (!popoverOpen) {
 					viewportEditingRef.current = false;

@@ -316,6 +316,15 @@ try {
   assert.equal((await request('POST', '/agent-browser-sidebar/pending', { sessionId: toolSession })).status, 200)
   assert.deepEqual((await request('GET', toolPending)).json, { url: null })
 
+  // Reopening after the sidebar tab was closed restores the session tab and queues the URL again.
+  assert.equal((await request('POST', '/agent-browser-sidebar/api', { sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'close' })).status, 200)
+  const reopened = await openTool.execute({ url: siteUrl }, toolExec)
+  assert.equal(reopened.opened, true)
+  assert.equal((await request('GET', toolPending)).json.url, siteUrl)
+  const toolStatus = await request('GET', `/agent-browser-sidebar/api?session=${encodeURIComponent(toolSession)}&tab=${encodeURIComponent(tabId)}`)
+  assert.equal(toolStatus.json.opened, true)
+  assert.equal((await request('POST', '/agent-browser-sidebar/pending', { sessionId: toolSession })).status, 200)
+
   // Snapshot -> Act -> Inspect (text, url, console, errors, screenshot) round-trip.
   const snap = await snapshotTool.execute({ interactive: true, compact: true }, toolExec)
   assert.match(snap.text, /\[UNTRUSTED PAGE DATA: snapshot/)

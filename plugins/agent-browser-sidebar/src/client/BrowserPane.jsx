@@ -112,6 +112,7 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
   const tabId = tab.contentId
   const t = translate || ((key) => EN[key] || key)
   const initialUrl = readInitialUrl(tab)
+  const navigationRevision = tab.navigation?.revision
 
   const [address, setAddress] = useState(initialUrl)
   const [opened, setOpened] = useState(false)
@@ -360,6 +361,7 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
 
   useEffect(() => {
     mountedRef.current = true
+    if (initialUrl && !editingRef.current) setAddress(initialUrl)
     let cancelled = false
     ;(async () => {
       try {
@@ -385,7 +387,7 @@ export function BrowserPane({ sessionId, t: translate, useTabInfo, canOpenSettin
       }
     })()
     return () => { cancelled = true; mountedRef.current = false; closeSocket() }
-  }, [sessionId, tabId])
+  }, [sessionId, tabId, initialUrl, navigationRevision])
 
   useEffect(() => {
     if (!popoverOpen) { viewportEditingRef.current = false; return undefined }
