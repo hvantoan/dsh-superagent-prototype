@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-agent-browser-sidebar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Right-sidebar Local web tab backed by agent-browser and its built-in live stream.",

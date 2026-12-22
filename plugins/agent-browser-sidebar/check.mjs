@@ -386,8 +386,19 @@ try {
   assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'user', action: null })
   await assert.rejects(() => actTool.execute({ steps: [{ op: 'reload' }] }, toolExec), /manual control/)
   await assert.rejects(() => actTool.execute({ steps: [{ op: 'tab_switch', tabId: 't1' }] }, toolExec), /manual control/)
+  await assert.rejects(() => snapshotTool.execute({}, toolExec), /manual control/)
+  await assert.rejects(() => inspectTool.execute({ kind: 'url' }, toolExec), /manual control/)
+  await assert.rejects(() => openTool.execute({ url: siteUrl }, toolExec), /manual control/)
   assert.equal((await request('POST', '/agent-browser-sidebar/control', { sessionId: toolSession, mode: 'idle' })).status, 200)
   assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'idle', action: null })
+  assert.equal((await actTool.execute({ steps: [{ op: 'reload' }] }, toolExec)).stepsCompleted, 1)
+
+  // Closing the user's last browser tab releases the takeover lock so the agent can open again.
+  assert.equal((await request('POST', '/agent-browser-sidebar/control', { sessionId: toolSession, mode: 'user' })).status, 200)
+  assert.equal((await request('POST', '/agent-browser-sidebar/api', { sessionId: toolSession, tabId: 'sidebar://agent-browser', action: 'tab_close', targetTabId: 't1' })).status, 200)
+  assert.deepEqual((await request('GET', controlUrl)).json, { mode: 'idle', action: null })
+  assert.equal((await openTool.execute({ url: siteUrl }, toolExec)).opened, true)
+  assert.equal((await request('POST', '/agent-browser-sidebar/pending', { sessionId: toolSession })).status, 200)
 
   // Host config API: owner-only, validation, persistence, and dynamic maxActSteps enforcement.
   assert.equal((await request('GET', '/agent-browser-sidebar/config', undefined, { 'x-test-peer': 'user' })).status, 403)

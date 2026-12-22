@@ -1354,6 +1354,7 @@ export function apply(ctx, config = {}) {
           }
           if (action === 'tab_close') {
             const result = await browser.tabClose(sessionId, tabId, body.targetTabId)
+            if (!result?.tabs?.some((tab) => tab.isCurrentSession)) control.delete(sessionId)
             if (result?.closedShared) {
               opened.delete(browser.sharedSessionName)
               cancelIdleShutdown()
