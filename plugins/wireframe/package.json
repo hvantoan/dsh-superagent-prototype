@@ -1,0 +1,40 @@
+{
+  "name": "vt-wireframe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Wireframe editor tab: Figma-like canvas with editable JSON coordinates and HTML export.",
+  "license": "MIT",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "editor",
+    "skill",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  }
+}
