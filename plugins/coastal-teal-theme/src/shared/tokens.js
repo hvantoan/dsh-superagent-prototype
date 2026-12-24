@@ -4,7 +4,7 @@
  * `ctx.theme.overrideTokens` rejects bare strings so neither mode goes illegible).
  */
 
-export const THEME_SOURCE = '@local/dsh-coastal-teal-theme'
+export const THEME_SOURCE = 'vt-coastal-teal-theme'
 
 export const BOOT_BACKGROUNDS = Object.freeze({
   light: '#F6F8FA',

@@ -23,7 +23,7 @@ export default defineConfig([
     clean: false,
     outputOptions: {
       entryFileNames: 'client.js',
-      banner: 'window.__ModuleLoader__.load({ id: "@local/dsh-coastal-teal-theme", factory: (require) => {',
+      banner: 'window.__ModuleLoader__.load({ id: "vt-coastal-teal-theme", factory: (require) => {',
       footer: 'return module.exports; } });',
       intro: 'var module = { exports: {} }; var exports = module.exports;',
     },

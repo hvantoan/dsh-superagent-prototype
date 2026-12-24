@@ -1,5 +1,5 @@
 /**
- * Host-owned persistent configuration for `@local/dsh-agent-browser-sidebar`.
+ * Host-owned persistent configuration for `vt-agent-browser-sidebar`.
  * Writes atomically with mode 0o600 and validates per-field on load/update.
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'

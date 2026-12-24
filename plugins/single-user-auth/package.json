@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-single-user-auth",
+  "name": "vt-single-user-auth",
   "version": "0.1.0",
   "private": true,
   "type": "module",

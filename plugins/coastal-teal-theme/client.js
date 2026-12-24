@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-	id: "@local/dsh-coastal-teal-theme",
+	id: "vt-coastal-teal-theme",
 	factory: (require) => {
 		var module = { exports: {} };
 		var exports = module.exports;
@@ -10,7 +10,7 @@ window.__ModuleLoader__.load({
 		* Every override MUST provide both `light` and `dark` values (DSH 0.3.0-rc.3
 		* `ctx.theme.overrideTokens` rejects bare strings so neither mode goes illegible).
 		*/
-		const THEME_SOURCE = "@local/dsh-coastal-teal-theme";
+		const THEME_SOURCE = "vt-coastal-teal-theme";
 		Object.freeze({
 			light: "#F6F8FA",
 			dark: "#222222"
@@ -185,7 +185,7 @@ window.__ModuleLoader__.load({
 		//#endregion
 		//#region src/client/index.js
 		/**
-		* Client plugin for @local/dsh-coastal-teal-theme.
+		* Client plugin for vt-coastal-teal-theme.
 		* Registers a single Minimal UI Coastal Teal override layer on `ctx.theme`
 		* so unloading/disabling the plugin cleanly restores DSH default tokens.
 		*/

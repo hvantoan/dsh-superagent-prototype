@@ -1,4 +1,4 @@
-# @local/dsh-coastal-teal-theme
+# vt-coastal-teal-theme
 
 Local theme override plugin for **DeepSeek Harness (DSH `0.3.0-rc.3`)** implementing the **Coastal Teal + Minimal UI Card** palette.
 

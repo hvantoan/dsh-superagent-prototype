@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-agent-browser-sidebar",
+  "name": "vt-agent-browser-sidebar",
   "version": "0.1.1",
   "private": true,
   "type": "module",

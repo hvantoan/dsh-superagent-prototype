@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-	id: "@local/dsh-agent-browser-sidebar",
+	id: "vt-agent-browser-sidebar",
 	factory: (require) => {
 		var module = { exports: {} };
 		var exports = module.exports;
@@ -286,7 +286,7 @@ window.__ModuleLoader__.load({
 		//#endregion
 		//#region src/client/canvas-icons.jsx
 		/**
-		* HiDPI `<canvas>` icon renderer for `@local/dsh-agent-browser-sidebar`.
+		* HiDPI `<canvas>` icon renderer for `vt-agent-browser-sidebar`.
 		* Renders crisp, colorful, Retina-scaled icons harmonious with both light and
 		* dark themes.
 		*/
@@ -2140,11 +2140,11 @@ window.__ModuleLoader__.load({
 		//#endregion
 		//#region src/client/index.jsx
 		/**
-		* Browser entry for `@local/dsh-agent-browser-sidebar`.
+		* Browser entry for `vt-agent-browser-sidebar`.
 		* Registers the right-sidebar Local web tab, pending URL poller, and the
 		* `Local Browser` Settings section inside `vt-agents -> Settings`.
 		*/
-		const PACKAGE_ID = "@local/dsh-agent-browser-sidebar";
+		const PACKAGE_ID = "vt-agent-browser-sidebar";
 		const KIND = "agent-browser";
 		const API = "/agent-browser-sidebar/api";
 		const PENDING = "/agent-browser-sidebar/pending";

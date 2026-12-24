@@ -1,5 +1,5 @@
 /**
- * HiDPI `<canvas>` icon renderer for `@local/dsh-agent-browser-sidebar`.
+ * HiDPI `<canvas>` icon renderer for `vt-agent-browser-sidebar`.
  * Renders crisp, colorful, Retina-scaled icons harmonious with both light and
  * dark themes.
  */

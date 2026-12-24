@@ -1,6 +1,6 @@
 # Single-user login and remote MCP for DSH Web
 
-`@local/dsh-single-user-auth` adds one browser account to a DSH Web profile and a Streamable HTTP MCP endpoint for sending tasks to Sessions.
+`vt-single-user-auth` adds one browser account to a DSH Web profile and a Streamable HTTP MCP endpoint for sending tasks to Sessions.
 
 ## Login
 

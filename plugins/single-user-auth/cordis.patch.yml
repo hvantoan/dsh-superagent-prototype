@@ -1,3 +1,3 @@
 - insert:
     - id: single-user-auth
-      name: '@local/dsh-single-user-auth'
+      name: 'vt-single-user-auth'

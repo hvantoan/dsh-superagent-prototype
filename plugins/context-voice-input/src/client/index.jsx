@@ -1,5 +1,5 @@
 /**
- * Browser entry for `@local/dsh-context-voice-input`.
+ * Browser entry for `vt-context-voice-input`.
  * Mounts the compact mic trigger into `conversation.input.activity`, the mobile-first
  * voice dock into `conversation.input.dock` (order 30, below todo/queue), and registers
  * `VoiceSettings` inside `vt-agents -> Settings`.
