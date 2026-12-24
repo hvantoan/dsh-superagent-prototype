@@ -121,6 +121,7 @@
     "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.3",
     "react-dom": "^19.3.1",
     "@types/react-dom": "~19.3.0",
-    "@deepseek-ai/dsh-subprocess": "0.3.0-rc.3"
+    "@deepseek-ai/dsh-subprocess": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-directory-picker-browse": "0.3.0-rc.3"
   }
 }

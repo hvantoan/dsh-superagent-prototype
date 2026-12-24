@@ -4,7 +4,7 @@ import type { SearchView } from './api.ts'
 import { Button, Dot, Icon, Input, Modal, SegmentedTabs } from './controls.tsx'
 import type { DeploymentForm } from './deployment.tsx'
 import { EvalStatus } from './eval.tsx'
-import { ExecutionStatus } from './execution.tsx'
+import { ExecutionStatus, type DirectoryPickerHost } from './execution.tsx'
 import { ticketMark } from './marks.ts'
 import { GLOSSARY, GLOSSARY_VALUES, en, vi, type VtAgentsKey } from './locales.ts'
 import { OverviewPage } from './overview.tsx'
@@ -24,6 +24,7 @@ export interface AppProps {
   t: T; openSession: (sessionId: string) => Promise<void>
   deploymentForm: DeploymentForm
   settingsRegistry?: VtAgentsSettingsRegistry
+  directoryPicker?: DirectoryPickerHost
 }
 
 function Glossary({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -139,8 +140,9 @@ function Header({ masterId }: { masterId: string | undefined }) {
   </header>
 }
 
-function Pages({ route, openTab, deploymentForm, settingsRegistry }: {
+function Pages({ route, openTab, deploymentForm, settingsRegistry, directoryPicker }: {
   route: Route; openTab: (tab: Tab) => void; deploymentForm: DeploymentForm; settingsRegistry?: VtAgentsSettingsRegistry
+  directoryPicker?: DirectoryPickerHost
 }) {
   const { t } = usePanel()
   const { state, error, reload } = usePanelData()
@@ -158,7 +160,8 @@ function Pages({ route, openTab, deploymentForm, settingsRegistry }: {
       case 'execution': return route.id !== undefined ? <TicketPage key={route.id} id={route.id} />
         : state ? <ExecutionStatus filter={route.query?.filter ?? 'open'} state={state} reload={reload} /> : waiting
       case 'settings': return state ? <SettingsPage key={state.masterId} group={route.query.group} query={route.query} state={state}
-        deploymentForm={deploymentForm} {...settingsRegistry ? { settingsRegistry } : {}} /> : waiting
+        deploymentForm={deploymentForm} {...settingsRegistry ? { settingsRegistry } : {}}
+        {...directoryPicker ? { directoryPicker } : {}} /> : waiting
     }
   })()
   return <div className="dt-page">
@@ -173,7 +176,7 @@ function Pages({ route, openTab, deploymentForm, settingsRegistry }: {
 }
 
 /** Root panel component managing route history and shared panel state. */
-export function App({ t, openSession, deploymentForm, settingsRegistry }: AppProps) {
+export function App({ t, openSession, deploymentForm, settingsRegistry, directoryPicker }: AppProps) {
   const [location, setLocation] = useState(initialLocation)
   useEffect(() => { remember(location) }, [location])
   // Preserve the last opened settings group across navigation so the Settings tab reopens at it.
@@ -193,6 +196,7 @@ export function App({ t, openSession, deploymentForm, settingsRegistry }: AppPro
     return settingsRegistry.onNavigate(sectionId => navigate(settingsRoute(sectionId), true))
   }, [navigate, settingsRegistry])
   return <PanelProvider t={t} openSession={openSession} navigate={navigate} back={back} backLabel={routeLabel(t, location.stack.at(-1) ?? HOME)}>
-    <Pages route={location.route} openTab={openTab} deploymentForm={deploymentForm} {...settingsRegistry ? { settingsRegistry } : {}} />
+    <Pages route={location.route} openTab={openTab} deploymentForm={deploymentForm} {...settingsRegistry ? { settingsRegistry } : {}}
+      {...directoryPicker ? { directoryPicker } : {}} />
   </PanelProvider>
 }

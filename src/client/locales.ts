@@ -409,6 +409,7 @@ const TEXT = {
   projectExecutionRootHint: ['Mỗi Phiếu việc có một thư mục riêng tại đây mang tên ngắn của nó, nơi Session thực thi làm việc. Điều này chỉ tách biệt theo thư mục, không phải ranh giới bảo mật. Để trống sẽ dùng {root}.', 'Each Ticket gets its own directory here, named by its short name, where its Executor Session works. This separates Tickets by directory only; it is not a security boundary. Empty uses {root}.'],
   projectExecutionRootDefault: ['Để trống sẽ dùng {root}', 'Empty uses {root}'],
   projectExecutionRootEmpty: ['Để trống: stateDir/work/<id>', 'Empty: stateDir/work/<id>'],
+  chooseDirectory: ['Chọn thư mục', 'Choose directory'],
   projectTestCommand: ['Lệnh test', 'Test command'],
   projectTestCommandHint: ['Chạy bằng sh bên trong thư mục riêng của Phiếu việc mới; chỉ mã thoát 0 mới đạt. Dự án chưa có lệnh test sẽ không thể tạo hoặc khởi chạy Phiếu việc.', 'Runs with sh inside a new Ticket\'s own directory; only exit code 0 passes. A project without one cannot create or launch Tickets.'],
   projectTestCommandMissing: ['Chưa có lệnh test nên dự án này không thể tạo hoặc khởi chạy Phiếu việc.', 'No test command, so this project cannot create or launch Tickets.'],

@@ -3,7 +3,7 @@ import { Component, useSyncExternalStore, type ReactNode } from 'react'
 import type { StateView } from './api.ts'
 import { DeploymentPage, type DeploymentForm } from './deployment.tsx'
 import { EvalSettings } from './eval.tsx'
-import { ExecutionSettings } from './execution.tsx'
+import { ExecutionSettings, type DirectoryPickerHost } from './execution.tsx'
 import { PromptsPage } from './prompts.tsx'
 import { usePanel } from './provider.tsx'
 import { SETTINGS_GROUPS, settingsRoute, type CoreSettingsGroup, type SettingsGroup } from './route.ts'
@@ -32,12 +32,13 @@ class PluginSettingsBoundary extends Component<{ children: ReactNode }, { error:
   }
 }
 
-export function SettingsPage({ group, query, state, deploymentForm, settingsRegistry }: {
+export function SettingsPage({ group, query, state, deploymentForm, settingsRegistry, directoryPicker }: {
   group: SettingsGroup
   query: { source?: string; version?: string }
   state: StateView
   deploymentForm: DeploymentForm
   settingsRegistry?: VtAgentsSettingsRegistry
+  directoryPicker?: DirectoryPickerHost
 }) {
   const { t, navigate } = usePanel()
   const pluginSections = useSyncExternalStore(
@@ -54,7 +55,7 @@ export function SettingsPage({ group, query, state, deploymentForm, settingsRegi
     switch (activeGroup as CoreSettingsGroup) {
       case 'source': return <SettingsProvider><SourceSettings {...query.source ? { focus: query.source } : {}} /></SettingsProvider>
       case 'eval': return <SettingsProvider><EvalSettings version={query.version} /></SettingsProvider>
-      case 'execution': return <SettingsProvider><ExecutionSettings /></SettingsProvider>
+      case 'execution': return <SettingsProvider><ExecutionSettings {...directoryPicker ? { directoryPicker } : {}} /></SettingsProvider>
       case 'prompts': return <PromptsPage />
       case 'deployment': return <DeploymentPage setup={state.setup} form={deploymentForm} />
     }
