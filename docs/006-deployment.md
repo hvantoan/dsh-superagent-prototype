@@ -92,7 +92,7 @@ scripts/vt-agents status
 
 `start` runs `dsh --profile vt-agents` in tmux session `dsh-vt-agents`, or `dsh-<profile>` for another profile. It waits up to one minute for the runtime to become ready or report a setup requirement. On a first run it prints the missing setup information. It refuses duplicate instances, including ones started outside this script.
 
-`stop` and `restart` request graceful shutdown and wait up to five minutes for Executors. They never force-kill the process or touch other tmux sessions.
+`stop` and `restart` request graceful shutdown and wait up to five minutes for Executors. They never force-kill the process or touch other tmux sessions. They refuse to run from inside the target DSH process or its subprocess scope, because stopping the host terminates that scope before a restart can start it again; run them outside DSH or detach with `systemd-run --user --no-block`.
 
 `status` prints process ids, health and setup problems. For a different profile or port, use `--profile` and `--url`, or set `VT_AGENTS_PROFILE` and `VT_AGENTS_URL`.
 

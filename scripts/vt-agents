@@ -128,11 +128,41 @@ def status(args):
     return outcome(pids, current)
 
 
+def ancestors():
+    """Return PIDs in the current process's ancestry (including itself) via Linux /proc."""
+    seen, current = set(), os.getpid()
+    while current > 1 and current not in seen:
+        seen.add(current)
+        try:
+            # Parse ppid after the final ')' because comm may contain spaces or parentheses.
+            stat = Path(f'/proc/{current}/stat').read_text()
+            current = int(stat[stat.rfind(')') + 2:].split()[1])
+        except (OSError, ValueError, IndexError):
+            break
+    return seen
+
+
+def inside_service(pid):
+    """Return whether the caller runs inside `pid`'s process tree or its DSH subprocess systemd scope."""
+    if pid in ancestors():
+        return True
+    try:
+        cgroup = Path('/proc/self/cgroup').read_text()
+    except OSError:
+        return False
+    return re.search(rf'(?:^|/)dsh-subprocess-{pid}-[^/\s]+\.scope(?:/|\s|$)', cgroup) is not None
+
+
 def stop(args, intentional=True):
     """Stop the service gracefully, recording a manual stop marker when `intentional` is True."""
     pids = processes(args.profile)
     if len(pids) > 1:
         raise RuntimeError('Multiple vt-agents processes found; refusing to choose one.')
+    if any(inside_service(pid) for pid in pids):
+        raise RuntimeError(
+            f'Refusing to {args.action} vt-agents from inside the service process or its DSH subprocess scope; '
+            'run it outside DSH or detach it with `systemd-run --user --no-block`.'
+        )
     # Write the stop marker before waiting so monitors respect the intentional stop even if graceful shutdown times out.
     if intentional:
         (control(args.profile) / 'manually-stopped').write_text(time.strftime('%Y-%m-%dT%H:%M:%S%z') + '\n')
