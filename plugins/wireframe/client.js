@@ -13152,7 +13152,7 @@ ${buildBaseCss()}
 				})
 			});
 		}
-		function SceneNode({ node, tokenMap, selection, ownerKind, ownerId, variantId, onSelectNode, isRoot = false, parentInstancePath = "" }) {
+		const SceneNode = react.default.memo(function SceneNode({ node, tokenMap, selection, ownerKind, ownerId, variantId, onSelectNode, isRoot = false, parentInstancePath = "" }) {
 			if (!node || node.hidden) return null;
 			const type = node.type || "frame";
 			const nodeInstancePath = typeof node.instancePath === "string" ? node.instancePath : parentInstancePath;
@@ -13245,8 +13245,8 @@ ${buildBaseCss()}
 					children: "→"
 				}) : null]
 			});
-		}
-		function SceneRenderer({ root, project, theme = "default", selection, ownerKind, ownerId, variantId, onSelectNode, className = "", style = {} }) {
+		});
+		const SceneRenderer = react.default.memo(function SceneRenderer({ root, project, theme = "default", selection, ownerKind, ownerId, variantId, onSelectNode, className = "", style = {} }) {
 			const tokenMap = react.default.useMemo(() => buildTokenMap(project, theme), [project, theme]);
 			const tokenVars = react.default.useMemo(() => buildInlineTokenVars(tokenMap), [tokenMap]);
 			const resolvedRoot = react.default.useMemo(() => {
@@ -13287,7 +13287,7 @@ ${buildBaseCss()}
 					isRoot: true
 				})
 			});
-		}
+		});
 		//#endregion
 		//#region src/client/Inspector.jsx
 		/**
@@ -15144,7 +15144,7 @@ ${buildBaseCss()}
 				]
 			});
 		}
-		function ArtboardNode({ data }) {
+		const ArtboardNode = react.default.memo(function ArtboardNode({ data }) {
 			const { screen, project, theme, selection, onSelectNode, onPreviewScreen } = data;
 			if (!screen) return null;
 			const { width, height } = getScreenDimensions(screen);
@@ -15209,11 +15209,11 @@ ${buildBaseCss()}
 						})]
 					}),
 					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-						className: "wf-artboard-body nodrag",
+						className: "wf-artboard-body",
 						style: {
 							width,
 							height,
-							background: screen.background || "#ffffff"
+							background: root?.style?.background || screen.background || "#ffffff"
 						},
 						onClick: handleSelectScreen,
 						children: isGenerating ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(SkeletonArtboard, {
@@ -15238,7 +15238,7 @@ ${buildBaseCss()}
 					})
 				]
 			});
-		}
+		});
 		function getComponentVariants(componentSet) {
 			if (!componentSet) return [];
 			if (Array.isArray(componentSet.variants) && componentSet.variants.length > 0) return componentSet.variants;
@@ -15271,101 +15271,100 @@ ${buildBaseCss()}
 			}
 			return Array.from(map.entries()).map(([k, set]) => `${k} (${set.size})`);
 		}
-		function ComponentSetNode({ data }) {
-			const { componentSet, project, theme, selection, onSelectNode } = data;
-			if (!componentSet) return null;
-			const variants = getComponentVariants(componentSet);
-			const axesSummary = summarizeAxes(componentSet);
-			const slotNames = collectSlotNames(componentSet);
-			const isSetSelected = Boolean(selection?.ownerKind === "componentSet" && selection?.ownerId === componentSet.id);
-			const handleSelectSet = (event) => {
-				event.stopPropagation();
-				const firstVariant = variants[0];
-				onSelectNode?.({
-					ownerKind: "componentSet",
-					ownerId: componentSet.id,
-					variantId: firstVariant?.id || null,
-					nodeId: firstVariant?.root?.id || componentSet.id,
-					instancePath: ""
-				});
-			};
-			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-				className: `wf-compset ${isSetSelected ? "is-selected" : ""}`,
-				children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-					className: "wf-compset-header wf-drag-handle",
-					onClick: handleSelectSet,
-					children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-						className: "wf-artboard-title",
-						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-							className: "wf-chip wf-chip-component",
-							children: "◆ ComponentSet"
-						}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-							className: "wf-compset-name",
-							children: componentSet.name || componentSet.id
-						})]
-					}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-						className: "wf-asset-meta",
-						children: [axesSummary.map((label) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-							className: "wf-chip",
-							children: label
-						}, label)), slotNames.map((slot) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
-							className: "wf-chip wf-chip-component",
-							children: ["slot: ", slot]
-						}, slot))]
-					})]
-				}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-					className: "wf-compset-body nodrag",
-					children: variants.length === 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-						style: {
-							color: "#9ca3af",
-							fontSize: 12
-						},
-						children: "No variants defined"
-					}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-						className: "wf-variant-grid",
-						children: variants.map((variant, idx) => {
-							const vId = variant.id || `variant-${idx}`;
-							const isVarSelected = isSetSelected && selection?.variantId === vId;
-							return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
-								className: `wf-variant-cell ${isVarSelected ? "is-selected" : ""}`,
-								onClick: (event) => {
-									event.stopPropagation();
-									onSelectNode?.({
-										ownerKind: "componentSet",
-										ownerId: componentSet.id,
-										variantId: vId,
-										nodeId: variant.root?.id || vId,
-										instancePath: ""
-									});
-								},
-								children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-									className: "wf-variant-label",
-									children: formatVariantLabel(variant, idx)
-								}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
-									style: {
-										minWidth: 64,
-										minHeight: 28
-									},
-									children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(SceneRenderer, {
-										root: variant.root,
-										project,
-										theme,
-										selection,
-										ownerKind: "componentSet",
-										ownerId: componentSet.id,
-										variantId: vId,
-										onSelectNode
-									})
-								})]
-							}, vId);
-						})
-					})
-				})]
-			});
-		}
 		const nodeTypes = {
 			artboard: ArtboardNode,
-			componentSet: ComponentSetNode
+			componentSet: react.default.memo(function ComponentSetNode({ data }) {
+				const { componentSet, project, theme, selection, onSelectNode } = data;
+				if (!componentSet) return null;
+				const variants = getComponentVariants(componentSet);
+				const axesSummary = summarizeAxes(componentSet);
+				const slotNames = collectSlotNames(componentSet);
+				const isSetSelected = Boolean(selection?.ownerKind === "componentSet" && selection?.ownerId === componentSet.id);
+				const handleSelectSet = (event) => {
+					event.stopPropagation();
+					const firstVariant = variants[0];
+					onSelectNode?.({
+						ownerKind: "componentSet",
+						ownerId: componentSet.id,
+						variantId: firstVariant?.id || null,
+						nodeId: firstVariant?.root?.id || componentSet.id,
+						instancePath: ""
+					});
+				};
+				return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+					className: `wf-compset ${isSetSelected ? "is-selected" : ""}`,
+					children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						className: "wf-compset-header wf-drag-handle",
+						onClick: handleSelectSet,
+						children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: "wf-artboard-title",
+							children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+								className: "wf-chip wf-chip-component",
+								children: "◆ ComponentSet"
+							}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+								className: "wf-compset-name",
+								children: componentSet.name || componentSet.id
+							})]
+						}), /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+							className: "wf-asset-meta",
+							children: [axesSummary.map((label) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+								className: "wf-chip",
+								children: label
+							}, label)), slotNames.map((slot) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+								className: "wf-chip wf-chip-component",
+								children: ["slot: ", slot]
+							}, slot))]
+						})]
+					}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+						className: "wf-compset-body",
+						children: variants.length === 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+							style: {
+								color: "#9ca3af",
+								fontSize: 12
+							},
+							children: "No variants defined"
+						}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+							className: "wf-variant-grid",
+							children: variants.map((variant, idx) => {
+								const vId = variant.id || `variant-${idx}`;
+								const isVarSelected = isSetSelected && selection?.variantId === vId;
+								return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									className: `wf-variant-cell ${isVarSelected ? "is-selected" : ""}`,
+									onClick: (event) => {
+										event.stopPropagation();
+										onSelectNode?.({
+											ownerKind: "componentSet",
+											ownerId: componentSet.id,
+											variantId: vId,
+											nodeId: variant.root?.id || vId,
+											instancePath: ""
+										});
+									},
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+										className: "wf-variant-label",
+										children: formatVariantLabel(variant, idx)
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+										style: {
+											minWidth: 64,
+											minHeight: 28
+										},
+										children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(SceneRenderer, {
+											root: variant.root,
+											project,
+											theme,
+											selection,
+											ownerKind: "componentSet",
+											ownerId: componentSet.id,
+											variantId: vId,
+											onSelectNode
+										})
+									})]
+								}, vId);
+							})
+						})
+					})]
+				});
+			})
 		};
 		//#endregion
 		//#region src/client/PreviewOverlay.jsx
@@ -15602,7 +15601,6 @@ ${buildBaseCss()}
 							x: typeof cs.x === "number" ? cs.x : 80 + idx % 3 * 440,
 							y: typeof cs.y === "number" ? cs.y : 80 + Math.floor(idx / 3) * 340
 						},
-						dragHandle: ".wf-drag-handle",
 						data: {
 							componentSet: cs,
 							project,
@@ -15628,7 +15626,6 @@ ${buildBaseCss()}
 						x: typeof screen.x === "number" ? screen.x : 80 + idx % 3 * 470,
 						y: typeof screen.y === "number" ? screen.y : 80 + Math.floor(idx / 3) * 920
 					},
-					dragHandle: ".wf-drag-handle",
 					data: {
 						screen,
 						project,
@@ -15662,10 +15659,8 @@ ${buildBaseCss()}
 		}
 		function CanvasStage({ project, activePage, theme, selection, onSelectNode, onClearSelection, onPreviewScreen, onMoveItem, focusRequest, onFocusConsumed }) {
 			const { fitView } = Pn();
-			const [dragPositions, setDragPositions] = react.default.useState({});
-			react.default.useEffect(() => {
-				setDragPositions({});
-			}, [activePage, project?.id]);
+			const [nodes, setNodes] = react.default.useState([]);
+			const draggingIdsRef = react.default.useRef(/* @__PURE__ */ new Set());
 			const { nodes: baseNodes, edges } = react.default.useMemo(() => buildCanvasElements({
 				project,
 				activePage,
@@ -15681,10 +15676,26 @@ ${buildBaseCss()}
 				onSelectNode,
 				onPreviewScreen
 			]);
-			const nodes = react.default.useMemo(() => baseNodes.map((n) => dragPositions[n.id] ? {
-				...n,
-				position: dragPositions[n.id]
-			} : n), [baseNodes, dragPositions]);
+			react.default.useEffect(() => {
+				setNodes((prev) => {
+					const prevById = new Map(prev.map((n) => [n.id, n]));
+					return baseNodes.map((n) => {
+						const old = prevById.get(n.id);
+						if (!old) return n;
+						const isDragging = draggingIdsRef.current.has(n.id);
+						return {
+							...n,
+							position: isDragging ? old.position : n.position,
+							measured: old.measured,
+							selected: old.selected,
+							dragging: old.dragging
+						};
+					});
+				});
+			}, [baseNodes]);
+			react.default.useEffect(() => {
+				draggingIdsRef.current.clear();
+			}, [activePage, project?.id]);
 			react.default.useEffect(() => {
 				if (!focusRequest?.nodeId) return;
 				const timer = window.setTimeout(() => {
@@ -15704,27 +15715,28 @@ ${buildBaseCss()}
 				onFocusConsumed
 			]);
 			const handleNodesChange = react.default.useCallback((changes) => {
-				if (!Array.isArray(changes)) return;
-				const nextPos = {};
-				let hasPos = false;
-				for (const change of changes) if (change.type === "position" && change.position) {
-					nextPos[change.id] = change.position;
-					hasPos = true;
-				}
-				if (hasPos) setDragPositions((prev) => ({
-					...prev,
-					...nextPos
-				}));
+				if (!changes) return;
+				setNodes((prev) => {
+					if (typeof changes.applyTo === "function") return changes.applyTo(prev);
+					return prev;
+				});
+			}, []);
+			const handleNodeDragStart = react.default.useCallback((_event, node) => {
+				if (node?.id) draggingIdsRef.current.add(node.id);
 			}, []);
 			const handleNodeDragStop = react.default.useCallback((_event, node) => {
 				if (!node?.id || !node?.position) return;
+				draggingIdsRef.current.delete(node.id);
 				const x = Math.round(node.position.x);
 				const y = Math.round(node.position.y);
-				setDragPositions((prev) => {
-					const next = { ...prev };
-					delete next[node.id];
-					return next;
-				});
+				setNodes((prev) => prev.map((n) => n.id === node.id ? {
+					...n,
+					position: {
+						x,
+						y
+					},
+					dragging: false
+				} : n));
 				onMoveItem?.(activePage === "components" ? "componentSet" : "screen", node.id, x, y);
 			}, [activePage, onMoveItem]);
 			if (nodes.length === 0) return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
@@ -15745,8 +15757,10 @@ ${buildBaseCss()}
 				edges,
 				nodeTypes,
 				onNodesChange: handleNodesChange,
+				onNodeDragStart: handleNodeDragStart,
 				onNodeDragStop: handleNodeDragStop,
 				onPaneClick: onClearSelection,
+				nodeDragThreshold: 4,
 				minZoom: .12,
 				maxZoom: 2.5,
 				fitView: true,

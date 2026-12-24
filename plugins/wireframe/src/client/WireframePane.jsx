@@ -83,7 +83,6 @@ function buildCanvasElements({ project, activePage, theme, selection, onSelectNo
           x: typeof cs.x === 'number' ? cs.x : 80 + (idx % 3) * 440,
           y: typeof cs.y === 'number' ? cs.y : 80 + Math.floor(idx / 3) * 340,
         },
-        dragHandle: '.wf-drag-handle',
         data: {
           componentSet: cs,
           project,
@@ -111,7 +110,6 @@ function buildCanvasElements({ project, activePage, theme, selection, onSelectNo
         x: typeof screen.x === 'number' ? screen.x : 80 + (idx % 3) * 470,
         y: typeof screen.y === 'number' ? screen.y : 80 + Math.floor(idx / 3) * 920,
       },
-      dragHandle: '.wf-drag-handle',
       data: {
         screen,
         project,
@@ -151,21 +149,37 @@ function CanvasStage({
   onFocusConsumed,
 }) {
   const { fitView } = useReactFlow()
-  const [dragPositions, setDragPositions] = React.useState({})
-
-  React.useEffect(() => {
-    setDragPositions({})
-  }, [activePage, project?.id])
+  const [nodes, setNodes] = React.useState([])
+  const draggingIdsRef = React.useRef(new Set())
 
   const { nodes: baseNodes, edges } = React.useMemo(
     () => buildCanvasElements({ project, activePage, theme, selection, onSelectNode, onPreviewScreen }),
     [project, activePage, theme, selection, onSelectNode, onPreviewScreen]
   )
 
-  const nodes = React.useMemo(
-    () => baseNodes.map((n) => (dragPositions[n.id] ? { ...n, position: dragPositions[n.id] } : n)),
-    [baseNodes, dragPositions]
-  )
+  // Sync controlled React Flow nodes from project while preserving measured dimensions,
+  // selection state, and live position of any node currently being dragged.
+  React.useEffect(() => {
+    setNodes((prev) => {
+      const prevById = new Map(prev.map((n) => [n.id, n]))
+      return baseNodes.map((n) => {
+        const old = prevById.get(n.id)
+        if (!old) return n
+        const isDragging = draggingIdsRef.current.has(n.id)
+        return {
+          ...n,
+          position: isDragging ? old.position : n.position,
+          measured: old.measured,
+          selected: old.selected,
+          dragging: old.dragging,
+        }
+      })
+    })
+  }, [baseNodes])
+
+  React.useEffect(() => {
+    draggingIdsRef.current.clear()
+  }, [activePage, project?.id])
 
   React.useEffect(() => {
     if (!focusRequest?.nodeId) return
@@ -180,30 +194,27 @@ function CanvasStage({
     return () => window.clearTimeout(timer)
   }, [focusRequest, fitView, onFocusConsumed])
 
+  // @xyflow/react v13 passes a NodeChangeset (not an Array) with `.applyTo(nodes)`.
   const handleNodesChange = React.useCallback((changes) => {
-    if (!Array.isArray(changes)) return
-    const nextPos = {}
-    let hasPos = false
-    for (const change of changes) {
-      if (change.type === 'position' && change.position) {
-        nextPos[change.id] = change.position
-        hasPos = true
+    if (!changes) return
+    setNodes((prev) => {
+      if (typeof changes.applyTo === 'function') {
+        return changes.applyTo(prev)
       }
-    }
-    if (hasPos) {
-      setDragPositions((prev) => ({ ...prev, ...nextPos }))
-    }
+      return prev
+    })
+  }, [])
+
+  const handleNodeDragStart = React.useCallback((_event, node) => {
+    if (node?.id) draggingIdsRef.current.add(node.id)
   }, [])
 
   const handleNodeDragStop = React.useCallback((_event, node) => {
     if (!node?.id || !node?.position) return
+    draggingIdsRef.current.delete(node.id)
     const x = Math.round(node.position.x)
     const y = Math.round(node.position.y)
-    setDragPositions((prev) => {
-      const next = { ...prev }
-      delete next[node.id]
-      return next
-    })
+    setNodes((prev) => prev.map((n) => (n.id === node.id ? { ...n, position: { x, y }, dragging: false } : n)))
     onMoveItem?.(activePage === 'components' ? 'componentSet' : 'screen', node.id, x, y)
   }, [activePage, onMoveItem])
 
@@ -226,8 +237,10 @@ function CanvasStage({
       edges={edges}
       nodeTypes={nodeTypes}
       onNodesChange={handleNodesChange}
+      onNodeDragStart={handleNodeDragStart}
       onNodeDragStop={handleNodeDragStop}
       onPaneClick={onClearSelection}
+      nodeDragThreshold={4}
       minZoom={0.12}
       maxZoom={2.5}
       fitView

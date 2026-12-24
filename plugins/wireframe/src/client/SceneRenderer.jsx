@@ -205,7 +205,7 @@ function renderSafeIcon(name, { size = 18, color = 'currentColor' } = {}) {
   )
 }
 
-export function SceneNode({
+export const SceneNode = React.memo(function SceneNode({
   node,
   tokenMap,
   selection,
@@ -324,9 +324,9 @@ export function SceneNode({
       ) : null}
     </div>
   )
-}
+})
 
-export function SceneRenderer({
+export const SceneRenderer = React.memo(function SceneRenderer({
   root,
   project,
   theme = 'default',
@@ -375,4 +375,4 @@ export function SceneRenderer({
       />
     </div>
   )
-}
+})

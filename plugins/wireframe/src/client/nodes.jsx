@@ -35,7 +35,7 @@ function SkeletonArtboard({ width, height, screenName }) {
   )
 }
 
-export function ArtboardNode({ data }) {
+export const ArtboardNode = React.memo(function ArtboardNode({ data }) {
   const { screen, project, theme, selection, onSelectNode, onPreviewScreen } = data
   if (!screen) return null
 
@@ -90,11 +90,11 @@ export function ArtboardNode({ data }) {
       </div>
 
       <div
-        className="wf-artboard-body nodrag"
+        className="wf-artboard-body"
         style={{
           width,
           height,
-          background: screen.background || '#ffffff',
+          background: root?.style?.background || screen.background || '#ffffff',
         }}
         onClick={handleSelectScreen}
       >
@@ -121,7 +121,7 @@ export function ArtboardNode({ data }) {
       />
     </div>
   )
-}
+})
 
 function getComponentVariants(componentSet) {
   if (!componentSet) return []
@@ -168,7 +168,7 @@ function summarizeAxes(componentSet) {
   return Array.from(map.entries()).map(([k, set]) => `${k} (${set.size})`)
 }
 
-export function ComponentSetNode({ data }) {
+export const ComponentSetNode = React.memo(function ComponentSetNode({ data }) {
   const { componentSet, project, theme, selection, onSelectNode } = data
   if (!componentSet) return null
 
@@ -206,7 +206,7 @@ export function ComponentSetNode({ data }) {
         </div>
       </div>
 
-      <div className="wf-compset-body nodrag">
+      <div className="wf-compset-body">
         {variants.length === 0 ? (
           <div style={{ color: '#9ca3af', fontSize: 12 }}>No variants defined</div>
         ) : (
@@ -250,7 +250,7 @@ export function ComponentSetNode({ data }) {
       </div>
     </div>
   )
-}
+})
 
 export const nodeTypes = {
   artboard: ArtboardNode,
