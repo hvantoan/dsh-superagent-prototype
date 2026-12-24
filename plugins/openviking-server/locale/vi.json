@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Máy chủ OpenViking",
+    "description": "Tự khởi động máy chủ OpenViking cục bộ khi DeepSeek Harness khởi động và thêm trang OpenViking trong phần Cài đặt của vt-agents để khởi động, khởi động lại máy chủ và cấu hình model embedding, VLM từ các provider đã có trong DSH. Khóa API nằm trong credentials của DSH và chỉ được ghi vào ov.conf trên máy. Không cài OpenViking."
+  }
+}

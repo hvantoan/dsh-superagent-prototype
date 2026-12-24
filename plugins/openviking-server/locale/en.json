@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "OpenViking server",
+    "description": "Starts the local OpenViking server when DeepSeek Harness boots and adds an OpenViking page under vt-agents Settings to start or restart it and configure its embedding and VLM models from providers already configured in DSH. API keys stay in DSH credentials and are only written to ov.conf on the host. Does not install OpenViking."
+  }
+}
