@@ -1,11 +1,11 @@
 {
   "name": "vt-wireframe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Wireframe editor tab: Figma-like canvas with editable JSON coordinates and HTML export.",
+  "description": "Figma/Pencil-style Scene Graph UI design canvas tab with Design Tokens, multi-axis Variant Matrix, nested Components & Slots, AI canvas_* tools, Interactive Preview, and offline HTML export.",
   "license": "MIT",
-  "main": "index.js",
+  "main": "./index.js",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -15,12 +15,18 @@
   "files": [
     "index.js",
     "client.js",
+    "src/core",
+    "src/host",
     "cordis.patch.yml",
     "icon.svg",
-    "editor",
     "skill",
     "README.md"
   ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsdown",
+    "typecheck": "../../node_modules/.bin/tsc --noEmit -p tsconfig.json",
+    "check": "node check.mjs"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

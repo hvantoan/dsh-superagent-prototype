@@ -1,38 +1,58 @@
 ---
 name: wireframe
-description: Draw low-fidelity UI wireframes as JSON and open the rendered preview in the DSH right sidebar. Use when the user asks to sketch, wireframe, or mock up a screen or product interface for web, mobile, or desktop.
+description: Design and edit multi-screen UI wireframes and lightweight design systems using the live vt-wireframe v2 canvas and agent tools. Use when the user asks to design, sketch, wireframe, mock up, or iterate on web, mobile, or desktop screens, components, tokens, or interactive flows.
 ---
 
-# Wireframe
+# Wireframe (v2 — Design-System-First)
 
-Wireframing for DSH: the JSON file is the source of truth, a renderer turns it into a static HTML preview, and a Figma-like editor tab edits the same JSON on a canvas.
+`vt-wireframe` v2 stores projects globally in `$DSH_HOME/state/vt-wireframe/<projectId>/project.json`, streams live updates to the right-sidebar **Wireframe** canvas via SSE, and exports zero-CDN, single-file offline HTML prototypes.
 
-## Workflow
+## Design-System-First Workflow
 
-1. Pick the device: `mobile` (390×844), `web` (1280×800), or `desktop` (1440×900). If the user did not say, infer from the product or ask once. A screen may override `width`/`height`.
-2. Pick the JSON file. For a new wireframe use `wireframes/<kebab-name>.json` in the current workspace (create the folder). To change an existing wireframe, edit its JSON in place.
-3. Write or edit the JSON. Element fields and defaults are in [references/schema.md](references/schema.md). Keep it low-fidelity and grayscale; use only the built-in element types.
-4. Render: `node ~/.dsh/skills/wireframe/scripts/render.mjs wireframes/<name>.json`. It writes `wireframes/<name>.html` next to the JSON and prints the path.
-5. Show it: call `sidebar_open` on the HTML file. On later edits, re-run the renderer; the preview reloads itself. If it does not, open the file again.
-6. Reply briefly with what changed and the file path. Iterate from user feedback by editing the JSON and rendering again.
+Always build from tokens → reusable components → screens → fine-grained node edits:
 
-## Editor tab
+1. **Inspect existing work**
+   - Call `canvas_list_projects` to see available projects (a starter `taskflow-ds` project is auto-seeded when empty).
+   - Call `canvas_get_state({ projectId })` to inspect tokens, component sets, pages, and screen summaries without loading huge raw trees.
+   - Use `canvas_get_node` when you need the exact JSON of one screen, component set, or node before editing.
 
-The user can also edit visually: open the right sidebar, click `+`, and pick **Wireframe**. The editor has:
+2. **Define semantic tokens first**
+   - Call `canvas_set_tokens({ projectId, theme: 'default', tokens })` to define or merge flat semantic tokens (e.g. `color.primary`, `color.surface`, `radius.md`, `space.md`).
+   - Auto-creates the project if `projectId` is a valid new ID.
+   - Reference tokens inside style values with `$` syntax (e.g. `"$color.primary"`), which compiles to `var(--wf-token-color-primary, <fallback>)`. See [references/schema.md](references/schema.md).
 
-- a canvas: click to select, drag to move, drag handles to resize, Delete/arrows on the keyboard;
-- an Add palette and Layers list for the active screen;
-- a Design panel with the selected element's x/y/w/h and type-specific fields, plus screen size/background;
-- a JSON tab with the whole spec, validated live;
-- Open JSON / Save JSON for a workspace file (or download when the browser has no file picker), and Export HTML for the standalone preview.
+3. **Create reusable component sets & variants**
+   - Call `canvas_upsert_component({ projectId, component })` for repeated UI patterns (buttons, inputs, navbars, cards, badges, rows, empty states).
+   - Prefer `instance` nodes referencing `componentId` and `variant` inside screens instead of duplicating raw node subtrees.
 
-The editor autosaves to browser storage; it only writes the workspace JSON when the user clicks Save JSON. Use the rendered HTML + `sidebar_open` for chat-driven previews, or point the user to the editor tab for manual work.
+4. **Stream each screen live (`begin` → `upsert`)**
+   - Call `canvas_begin_screen({ projectId, screenId, name, pageId?, device?, width?, height?, x?, y? })` before composing a screen. This marks the screen `generating` and emits a live focus event so the user's canvas zooms straight to a live skeleton placeholder.
+   - Compose the full screen tree and call `canvas_upsert_screen({ projectId, screen })`. This validates the screen, flips `status` to `ready`, and focuses the finished artboard on the canvas.
 
-## Rules
+5. **Iterate surgically**
+   - For follow-up edits, use `canvas_update_node({ projectId, screenId? | componentId?, variantId?, nodeId, patch })` instead of rewriting entire screens.
+   - Patches support shallow field updates (`text`, `hidden`, `icon`, `goto`, `variant`, `componentId`, layout props), `style` merge, `overrides` merge, `slotChildren` replace, and `appendChild`.
 
-- Every element needs `type`, `x`, `y`, `w`, `h` in px from the screen's top-left corner.
-- Array order is draw order: earlier elements sit underneath later ones.
-- Use one screen per state or page; use several screens for a flow (e.g. Login, Home, Detail).
-- One renderer call after each batch of edits. If it reports errors, fix the JSON and re-run.
-- Never hand-write the preview HTML, and never add scripts, links, or external assets to the JSON.
-- Keep the JSON and HTML files together in the same folder.
+## Tool Reference
+
+| Tool | Purpose |
+| --- | --- |
+| `canvas_list_projects` | List all projects in `$DSH_HOME/state/vt-wireframe/`. |
+| `canvas_get_state` | Compact project summary (tokens, components, pages, screen metadata). |
+| `canvas_get_node` | Fetch one exact `screen`, `component`, or `node` (with resolved outline when applicable). |
+| `canvas_set_tokens` | Validate and merge design tokens into a theme (auto-creates project if missing). |
+| `canvas_upsert_component` | Validate and create/update a reusable component set with variants. |
+| `canvas_begin_screen` | Start a screen with `status: "generating"` and auto-focus skeleton on canvas. |
+| `canvas_upsert_screen` | Validate and publish a complete screen (`status: "ready"`) and focus it. |
+| `canvas_update_node` | Patch, restyle, swap variant/component, override, replace slot, or append a child on one node. |
+
+## Persistence & Offline Export
+
+- State lives globally under `$DSH_HOME/state/vt-wireframe/<projectId>/project.json` (atomic writes, owner-only API under `/wireframe/api/*`).
+- All edits made via agent tools or the sidebar canvas sync immediately over SSE (`/wireframe/api/events`).
+- Exporting (`GET /wireframe/api/projects/:id/export`, optional `?screen=<screenId>&download=1`) compiles a self-contained, zero-CDN offline HTML file with all design tokens, inline SVG icons, responsive layout CSS, and interactive `goto` navigation.
+- Do **not** hand-write preview HTML, embed external CDN URLs, or inject raw `<script>` tags into screen JSON.
+
+## Schema Details
+
+Read [references/schema.md](references/schema.md) for v2 project, token, component set, screen, node, and `patch` shapes.
