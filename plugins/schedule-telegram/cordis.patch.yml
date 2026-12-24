@@ -1,0 +1,3 @@
+- insert:
+    - id: schedule-telegram
+      name: 'vt-schedule-telegram'
