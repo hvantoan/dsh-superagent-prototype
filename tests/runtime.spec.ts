@@ -1783,6 +1783,20 @@ it('includes local_browser_* tools in a worker session and its subagents when in
   for (const name of browserTools) expect(allowed).toContain(name)
 })
 
+it('includes canvas_* tools in a worker session when inherited from the profile while keeping master restricted', async () => {
+  const canvasTools = [
+    'canvas_list_projects', 'canvas_get_state', 'canvas_get_node', 'canvas_apply_kit', 'canvas_set_tokens',
+    'canvas_upsert_component', 'canvas_begin_screen', 'canvas_upsert_screen', 'canvas_update_node',
+    'canvas_apply_ops', 'canvas_validate', 'canvas_history',
+  ]
+  extraInherited = canvasTools
+  const { sessionId } = await acceptedTicket()
+  const allowed = (restricts.get(sessionId)?.[0] as { allow: string[] }).allow
+  for (const name of canvasTools) expect(allowed).toContain(name)
+  const masterAllowed = (restricts.get(runtime.masterId)?.[0] as { allow: string[] }).allow
+  for (const name of canvasTools) expect(masterAllowed).not.toContain(name)
+})
+
 it('gives the Assignment a restart starts the messages the replaced one had delivered but no step took, once', async () => {
   const { ticket, sessionId } = await acceptedTicket()
   // A follow-up reaches the worker mid-turn, and the process stops before a step took it: DSH disposes the worker's agent

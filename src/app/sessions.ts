@@ -61,6 +61,9 @@ declare module '@deepseek-ai/cordis' {
  */
 const WORK_TOOLS = ['read', 'write', 'edit', 'read_image', 'glob', 'grep', 'bash', 'pwsh', 'job_output', 'job_list', 'job_kill', 'web_search',
   'web_fetch', 'local_browser_open', 'local_browser_snapshot', 'local_browser_act', 'local_browser_inspect',
+  'canvas_list_projects', 'canvas_get_state', 'canvas_get_node', 'canvas_apply_kit', 'canvas_set_tokens',
+  'canvas_upsert_component', 'canvas_begin_screen', 'canvas_upsert_screen', 'canvas_update_node',
+  'canvas_apply_ops', 'canvas_validate', 'canvas_history',
   'skill', 'todo_write', 'subagent', 'list_subagent_models', 'send_message', 'list_agents', 'interrupt_agent']
 /** What the main Session is told when it would wait: what it waits for comes to it, and a waiting step holds back the next. */
 const NO_WAIT = 'Reports, follow_up notices, new candidates and a background job\'s end with its output arrive by themselves as messages; '

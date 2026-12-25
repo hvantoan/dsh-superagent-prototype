@@ -1,38 +1,62 @@
 ---
 name: wireframe
-description: Draw low-fidelity UI wireframes as JSON and open the rendered preview in the DSH right sidebar. Use when the user asks to sketch, wireframe, or mock up a screen or product interface for web, mobile, or desktop.
+description: Design and edit multi-screen UI wireframes and lightweight design systems using the live vt-wireframe v2 canvas and agent tools. Use when the user asks to design, sketch, wireframe, mock up, or iterate on web, mobile, or desktop screens, components, tokens, or interactive flows.
 ---
 
-# Wireframe
+# Wireframe (v2 — Design-System-First)
 
-Wireframing for DSH: the JSON file is the source of truth, a renderer turns it into a static HTML preview, and a Figma-like editor tab edits the same JSON on a canvas.
+`vt-wireframe` v2 stores projects globally in `$DSH_HOME/state/vt-wireframe/<projectId>/project.json`, streams live updates to the right-sidebar **Wireframe** canvas via SSE, and exports zero-CDN, single-file offline HTML prototypes.
 
-## Workflow
+## Design-System-First Workflow
 
-1. Pick the device: `mobile` (390×844), `web` (1280×800), or `desktop` (1440×900). If the user did not say, infer from the product or ask once. A screen may override `width`/`height`.
-2. Pick the JSON file. For a new wireframe use `wireframes/<kebab-name>.json` in the current workspace (create the folder). To change an existing wireframe, edit its JSON in place.
-3. Write or edit the JSON. Element fields and defaults are in [references/schema.md](references/schema.md). Keep it low-fidelity and grayscale; use only the built-in element types.
-4. Render: `node ~/.dsh/skills/wireframe/scripts/render.mjs wireframes/<name>.json`. It writes `wireframes/<name>.html` next to the JSON and prints the path.
-5. Show it: call `sidebar_open` on the HTML file. On later edits, re-run the renderer; the preview reloads itself. If it does not, open the file again.
-6. Reply briefly with what changed and the file path. Iterate from user feedback by editing the JSON and rendering again.
+Always build from tokens → reusable components → screens → fine-grained node edits:
 
-## Editor tab
+1. **Inspect existing work**
+   - Call `canvas_list_projects` to see available projects (a starter `taskflow-ds` project is auto-seeded when empty).
+   - Call `canvas_get_state({ projectId })` to inspect `revision`, tokens, `variables`, component sets, pages, screen summaries, and `flows` without loading huge raw trees.
+   - Use `canvas_get_node` when you need the exact JSON of one screen, component set, or node before editing.
 
-The user can also edit visually: open the right sidebar, click `+`, and pick **Wireframe**. The editor has:
+2. **Bootstrap with Starter Kit & semantic tokens**
+   - For new UIs, call `canvas_apply_kit({ projectId, theme: 'clean-light' | 'slate-dark' | 'brand-saas' })` first to load 3 WCAG-AA themes and 15 linked `ComponentSet`s (`kit-button`, `kit-input`, `kit-select`, `kit-toggle`, `kit-badge`, `kit-avatar`, `kit-card`, `kit-stat-card`, `kit-table`, `kit-tabs`, `kit-modal`, `kit-toast`, `kit-navbar`, `kit-sidebar`, `kit-chart-svg`).
+   - Call `canvas_set_tokens({ projectId, theme, tokens })` to customize or add project-specific semantic tokens (`$color.*`, `$radius.*`, `$space.*`, `$shadow.*`).
 
-- a canvas: click to select, drag to move, drag handles to resize, Delete/arrows on the keyboard;
-- an Add palette and Layers list for the active screen;
-- a Design panel with the selected element's x/y/w/h and type-specific fields, plus screen size/background;
-- a JSON tab with the whole spec, validated live;
-- Open JSON / Save JSON for a workspace file (or download when the browser has no file picker), and Export HTML for the standalone preview.
+3. **Create or customize reusable component sets & variants**
+   - Call `canvas_upsert_component({ projectId, component })` for domain-specific UI patterns.
+   - Prefer `instance` nodes referencing `componentId` and `variant` inside screens instead of duplicating raw node subtrees. Use semantic primitives (`grid`, `control`, `table`, `vector`, `role: 'button' | 'card' | 'dialog' | 'heading' | 'tab' | 'nav'`) so compiled HTML renders real accessible elements with `:hover` / `:focus-visible` states.
 
-The editor autosaves to browser storage; it only writes the workspace JSON when the user clicks Save JSON. Use the rendered HTML + `sidebar_open` for chat-driven previews, or point the user to the editor tab for manual work.
+4. **Stream or batch screens (`begin` → `upsert` or `canvas_apply_ops`)**
+   - Call `canvas_begin_screen` before composing a screen to show a live skeleton on the canvas, then `canvas_upsert_screen`.
+   - For multi-step edits, prefer `canvas_apply_ops({ projectId, expectedRevision?, summary?, dryRun?, ops })` so the whole batch validates and commits atomically (rolls back on any error).
+   - Use `variables` + `bind` + `interactions[]` (`goto`, `openOverlay`, `closeOverlay`, `setVar`, `toggleVar`, `swapVariant`, `setTheme`) for interactive tabs/modals/forms/theme switches. Reserve inline `screen.script` strictly as an escape hatch for complex client-side logic (e.g. live table filtering/cart math).
 
-## Rules
+5. **Self-verify & iterate safely**
+   - Call `canvas_validate({ projectId })` before handing off to catch broken refs, undefined `$tokens`/`$vars`, duplicate IDs, unreachable screens, instance cycles, and WCAG `< 4.5:1` contrast issues.
+   - Use `canvas_update_node` for surgical single-node edits and `canvas_history({ projectId, mode: 'list' | 'revert', rev? })` to inspect or roll back revisions.
 
-- Every element needs `type`, `x`, `y`, `w`, `h` in px from the screen's top-left corner.
-- Array order is draw order: earlier elements sit underneath later ones.
-- Use one screen per state or page; use several screens for a flow (e.g. Login, Home, Detail).
-- One renderer call after each batch of edits. If it reports errors, fix the JSON and re-run.
-- Never hand-write the preview HTML, and never add scripts, links, or external assets to the JSON.
-- Keep the JSON and HTML files together in the same folder.
+## Tool Reference
+
+| Tool | Purpose |
+| --- | --- |
+| `canvas_list_projects` | List all projects in `$DSH_HOME/state/vt-wireframe/` with current `revision`. |
+| `canvas_get_state` | Compact project summary (`revision`, tokens, `variables`, components, pages, screens, `flows`). |
+| `canvas_get_node` | Fetch one exact `screen`, `component`, or `node` (with resolved outline when applicable). |
+| `canvas_apply_kit` | Load 3 starter themes + 15 linked `ComponentSet`s into a project (auto-creates if missing). |
+| `canvas_set_tokens` | Validate and merge design tokens into a theme (auto-creates project if missing). |
+| `canvas_upsert_component` | Validate and create/update a reusable component set with variants. |
+| `canvas_begin_screen` | Start a screen with `status: "generating"` and auto-focus skeleton on canvas. |
+| `canvas_upsert_screen` | Validate and publish a complete screen (`status: "ready"`) and focus it. |
+| `canvas_update_node` | Patch, restyle, swap variant/component, override, replace slot, or append a child on one node. |
+| `canvas_apply_ops` | Atomic multi-op transaction with `expectedRevision`, `dryRun`, rollback, and history snapshot. |
+| `canvas_validate` | Static linter: schema, refs, tokens/vars, duplicates, reachability, cycles, WCAG contrast, script warnings. |
+| `canvas_history` | List immutable revision snapshots or safely revert to a prior revision. |
+
+## Persistence & Offline Export
+
+- State lives globally under `$DSH_HOME/state/vt-wireframe/<projectId>/project.json` (atomic writes, owner-only API under `/wireframe/api/*`).
+- All edits made via agent tools or the sidebar canvas sync immediately over SSE (`/wireframe/api/events`).
+- Exporting (`GET /wireframe/api/projects/:id/export`, optional `?screen=<screenId>&download=1`) compiles a self-contained, zero-CDN offline HTML file with all design tokens, inline SVG icons, responsive layout CSS, and interactive `goto` navigation.
+- Do **not** hand-write preview HTML, embed external CDN URLs, or inject raw `<script>` tags into screen JSON.
+
+## Schema Details
+
+Read [references/schema.md](references/schema.md) for v2 project, token, component set, screen, node, and `patch` shapes.
