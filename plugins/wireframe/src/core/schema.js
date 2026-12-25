@@ -19,12 +19,44 @@ export const DEVICE_PRESETS = Object.freeze({
 export const NODE_TYPES = Object.freeze([
   'frame',
   'stack',
+  'grid',
   'text',
   'rect',
   'image',
   'icon',
+  'control',
+  'table',
+  'vector',
   'slot',
   'instance',
+]);
+
+export const CONTROL_KINDS = Object.freeze(['input', 'textarea', 'select', 'checkbox', 'toggle']);
+export const VARIABLE_TYPES = Object.freeze(['boolean', 'number', 'string', 'color']);
+export const INTERACTION_TRIGGERS = Object.freeze(['click', 'change', 'submit', 'hover', 'delay']);
+export const INTERACTION_ACTION_TYPES = Object.freeze([
+  'goto',
+  'openOverlay',
+  'closeOverlay',
+  'setVar',
+  'toggleVar',
+  'swapVariant',
+  'setTheme',
+]);
+export const TRANSITION_KINDS = Object.freeze(['instant', 'dissolve', 'slide', 'smart']);
+export const SEMANTIC_ROLES = Object.freeze([
+  'button',
+  'link',
+  'heading',
+  'tab',
+  'tabpanel',
+  'nav',
+  'header',
+  'main',
+  'footer',
+  'dialog',
+  'card',
+  'badge',
 ]);
 
 export const PAGE_MODES = Object.freeze(['wireframe', 'architecture']);
@@ -37,6 +69,9 @@ const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 const TOKEN_KEY_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 const STYLE_KEY_RE = /^(?:--[a-zA-Z0-9-]+|[a-zA-Z][a-zA-Z0-9-]*)$/;
 const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|jpg|gif|webp|avif);base64,[A-Za-z0-9+/=]+$/i;
+const SAFE_SVG_PATH_D_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9.,+\-eE\s]+$/;
+const SAFE_VIEWBOX_RE = /^\s*-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+\d+(?:\.\d+)?\s+\d+(?:\.\d+)?\s*$/;
+const SAFE_VAR_REF_RE = /^\$var\.[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 
 /**
  * Check whether a value is a plain non-null object (not an array).
@@ -231,6 +266,223 @@ function checkSlotChildren(slotChildren, path, errors) {
 }
 
 /**
+ * Validate an SVG path `d` attribute strictly (commands & numbers only).
+ *
+ * @param {unknown} d
+ * @returns {boolean}
+ */
+export function isSafeSvgPath(d) {
+  return typeof d === 'string' && d.trim().length > 0 && d.length <= 20000 && SAFE_SVG_PATH_D_RE.test(d);
+}
+
+/**
+ * Validate an SVG `viewBox` string (`minX minY width height`).
+ *
+ * @param {unknown} viewBox
+ * @returns {boolean}
+ */
+export function isSafeViewBox(viewBox) {
+  return typeof viewBox === 'string' && SAFE_VIEWBOX_RE.test(viewBox);
+}
+
+/**
+ * Validate a `$var.<name>` reference string.
+ *
+ * @param {unknown} ref
+ * @returns {boolean}
+ */
+export function isVarRef(ref) {
+  return typeof ref === 'string' && SAFE_VAR_REF_RE.test(ref);
+}
+
+/**
+ * Validate a `transition` specification on a node or action.
+ *
+ * @param {unknown} transition
+ * @param {string} path
+ * @param {string[]} errors
+ */
+function checkTransition(transition, path, errors) {
+  if (transition === undefined) return;
+  if (!isPlainObject(transition)) {
+    errors.push(`${path}: must be a plain object`);
+    return;
+  }
+  if (!TRANSITION_KINDS.includes(transition.kind)) {
+    errors.push(`${path}.kind: must be one of ${TRANSITION_KINDS.join(', ')}`);
+  }
+  if (transition.durationMs !== undefined && (typeof transition.durationMs !== 'number' || !Number.isFinite(transition.durationMs) || transition.durationMs < 0 || transition.durationMs > 5000)) {
+    errors.push(`${path}.durationMs: must be a finite number between 0 and 5000`);
+  }
+  if (transition.easing !== undefined && (typeof transition.easing !== 'string' || !isSafeCssValue(transition.easing))) {
+    errors.push(`${path}.easing: must be a safe CSS easing string`);
+  }
+}
+
+/**
+ * Validate a project-level `variables` map.
+ *
+ * @param {unknown} variables
+ * @param {string} [path='project.variables']
+ * @returns {{ ok: boolean, errors: string[], value: Record<string, any> | null }}
+ */
+export function validateVariables(variables, path = 'project.variables') {
+  const errors = [];
+  if (variables === undefined) {
+    return { ok: true, errors, value: null };
+  }
+  if (!isPlainObject(variables)) {
+    return { ok: false, errors: [`${path}: must be a plain object`], value: null };
+  }
+  for (const [name, spec] of Object.entries(variables)) {
+    if (!isValidId(name)) {
+      errors.push(`${path}.${name}: invalid variable name`);
+    }
+    if (!isPlainObject(spec)) {
+      errors.push(`${path}.${name}: must be a plain object`);
+      continue;
+    }
+    if (!VARIABLE_TYPES.includes(spec.type)) {
+      errors.push(`${path}.${name}.type: must be one of ${VARIABLE_TYPES.join(', ')}`);
+      continue;
+    }
+    if (spec.label !== undefined && typeof spec.label !== 'string') {
+      errors.push(`${path}.${name}.label: must be a string`);
+    }
+    if (spec.type === 'boolean' && typeof spec.default !== 'boolean') {
+      errors.push(`${path}.${name}.default: must be a boolean`);
+    } else if (spec.type === 'number' && (typeof spec.default !== 'number' || !Number.isFinite(spec.default))) {
+      errors.push(`${path}.${name}.default: must be a finite number`);
+    } else if (spec.type === 'string' && typeof spec.default !== 'string') {
+      errors.push(`${path}.${name}.default: must be a string`);
+    } else if (spec.type === 'color' && (typeof spec.default !== 'string' || !isSafeCssValue(spec.default))) {
+      errors.push(`${path}.${name}.default: must be a safe CSS color string`);
+    }
+  }
+  return { ok: errors.length === 0, errors, value: errors.length === 0 ? variables : null };
+}
+
+/**
+ * Validate a node `bind` map (safe declarative variable bindings, zero eval).
+ *
+ * @param {unknown} bind
+ * @param {string} path
+ * @param {string[]} errors
+ */
+function checkBind(bind, path, errors) {
+  if (bind === undefined) return;
+  if (!isPlainObject(bind)) {
+    errors.push(`${path}: must be a plain object`);
+    return;
+  }
+  for (const [k, v] of Object.entries(bind)) {
+    if (k === 'text' || k === 'value') {
+      if (typeof v !== 'string') errors.push(`${path}.${k}: must be a string`);
+    } else if (k === 'hidden' || k === 'checked' || k === 'disabled') {
+      if (typeof v !== 'string' || (!isVarRef(v) && !isVarRef(v.slice(1)))) {
+        errors.push(`${path}.${k}: must be "$var.<name>" or "!$var.<name>"`);
+      }
+    } else if (k === 'variant' || k === 'style') {
+      checkStringMap(v, `${path}.${k}`, errors);
+    } else {
+      errors.push(`${path}.${k}: unsupported bind property`);
+    }
+  }
+}
+
+/**
+ * Validate a single declarative interaction action.
+ *
+ * @param {unknown} action
+ * @param {string} path
+ * @param {string[]} errors
+ */
+function checkInteractionAction(action, path, errors) {
+  if (!isPlainObject(action)) {
+    errors.push(`${path}: action must be a plain object`);
+    return;
+  }
+  if (!INTERACTION_ACTION_TYPES.includes(action.type)) {
+    errors.push(`${path}.type: must be one of ${INTERACTION_ACTION_TYPES.join(', ')}`);
+    return;
+  }
+  if (action.type === 'goto' || action.type === 'openOverlay') {
+    if (!isValidId(action.screenId)) {
+      errors.push(`${path}.screenId: must be a valid screen ID`);
+    }
+    checkTransition(action.transition, `${path}.transition`, errors);
+    if (action.type === 'openOverlay' && action.position !== undefined && !['center', 'bottom', 'top', 'left', 'right'].includes(action.position)) {
+      errors.push(`${path}.position: must be center, bottom, top, left, or right`);
+    }
+  } else if (action.type === 'closeOverlay') {
+    if (action.screenId !== undefined && !isValidId(action.screenId)) {
+      errors.push(`${path}.screenId: must be a valid screen ID`);
+    }
+  } else if (action.type === 'setVar' || action.type === 'toggleVar') {
+    if (!isValidId(action.name)) {
+      errors.push(`${path}.name: must be a valid variable name`);
+    }
+    if (action.type === 'setVar') {
+      const vt = typeof action.value;
+      if (vt !== 'boolean' && vt !== 'number' && vt !== 'string') {
+        errors.push(`${path}.value: must be boolean, number, or string`);
+      } else if (vt === 'number' && !Number.isFinite(action.value)) {
+        errors.push(`${path}.value: must be a finite number`);
+      }
+    }
+  } else if (action.type === 'swapVariant') {
+    if (action.targetNodeId !== undefined && !isValidId(action.targetNodeId)) {
+      errors.push(`${path}.targetNodeId: must be a valid node ID`);
+    }
+    if (!isPlainObject(action.variant)) {
+      errors.push(`${path}.variant: must be a plain object`);
+    } else {
+      checkStringMap(action.variant, `${path}.variant`, errors);
+    }
+  } else if (action.type === 'setTheme') {
+    if (!isValidId(action.theme)) {
+      errors.push(`${path}.theme: must be a valid theme name`);
+    }
+  }
+}
+
+/**
+ * Validate a node `interactions` array.
+ *
+ * @param {unknown} interactions
+ * @param {string} path
+ * @param {string[]} errors
+ */
+function checkInteractions(interactions, path, errors) {
+  if (interactions === undefined) return;
+  if (!Array.isArray(interactions)) {
+    errors.push(`${path}: must be an array`);
+    return;
+  }
+  interactions.forEach((item, idx) => {
+    const iPath = `${path}[${idx}]`;
+    if (!isPlainObject(item)) {
+      errors.push(`${iPath}: must be a plain object`);
+      return;
+    }
+    if (item.id !== undefined && !isValidId(item.id)) {
+      errors.push(`${iPath}.id: invalid interaction ID`);
+    }
+    if (!INTERACTION_TRIGGERS.includes(item.trigger)) {
+      errors.push(`${iPath}.trigger: must be one of ${INTERACTION_TRIGGERS.join(', ')}`);
+    }
+    if (item.delayMs !== undefined && (typeof item.delayMs !== 'number' || !Number.isFinite(item.delayMs) || item.delayMs < 0 || item.delayMs > 60000)) {
+      errors.push(`${iPath}.delayMs: must be a finite number between 0 and 60000`);
+    }
+    if (!Array.isArray(item.actions) || item.actions.length === 0) {
+      errors.push(`${iPath}.actions: must be a non-empty array`);
+    } else {
+      item.actions.forEach((act, aIdx) => checkInteractionAction(act, `${iPath}.actions[${aIdx}]`, errors));
+    }
+  });
+}
+
+/**
  * Validate a `NodeOverride` entry.
  *
  * @param {unknown} override
@@ -324,6 +576,15 @@ export function validateNode(node, path = 'root') {
   if (node.goto !== undefined && node.goto !== '' && !isValidId(node.goto)) {
     errors.push(`${path}.goto: must be a valid screen ID`);
   }
+  if (node.role !== undefined && !SEMANTIC_ROLES.includes(node.role)) {
+    errors.push(`${path}.role: must be one of ${SEMANTIC_ROLES.join(', ')}`);
+  }
+  if (node.disabled !== undefined && typeof node.disabled !== 'boolean') {
+    errors.push(`${path}.disabled: must be a boolean`);
+  }
+  checkTransition(node.transition, `${path}.transition`, errors);
+  checkBind(node.bind, `${path}.bind`, errors);
+  checkInteractions(node.interactions, `${path}.interactions`, errors);
   checkStyle(node.style, `${path}.style`, errors);
 
   switch (node.type) {
@@ -379,6 +640,163 @@ export function validateNode(node, path = 'root') {
         node.children.forEach((child, idx) => {
           const res = validateNode(child, `${path}.children[${idx}]`);
           errors.push(...res.errors);
+        });
+      }
+      break;
+    }
+    case 'grid': {
+      checkDimension(node.width, `${path}.width`, errors);
+      checkDimension(node.height, `${path}.height`, errors);
+      if (node.columns !== undefined) {
+        const validNum = typeof node.columns === 'number' && Number.isInteger(node.columns) && node.columns >= 1 && node.columns <= 24;
+        const validStr = typeof node.columns === 'string' && isSafeCssValue(node.columns);
+        if (!validNum && !validStr) {
+          errors.push(`${path}.columns: must be an integer 1..24 or safe CSS grid-template-columns`);
+        }
+      }
+      if (node.rows !== undefined) {
+        const validNum = typeof node.rows === 'number' && Number.isInteger(node.rows) && node.rows >= 1 && node.rows <= 24;
+        const validStr = typeof node.rows === 'string' && isSafeCssValue(node.rows);
+        if (!validNum && !validStr) {
+          errors.push(`${path}.rows: must be an integer 1..24 or safe CSS grid-template-rows`);
+        }
+      }
+      if (node.gap !== undefined && typeof node.gap !== 'number' && (typeof node.gap !== 'string' || !isSafeCssValue(node.gap))) {
+        errors.push(`${path}.gap: must be a number or safe CSS value`);
+      }
+      if (node.padding !== undefined && typeof node.padding !== 'number' && (typeof node.padding !== 'string' || !isSafeCssValue(node.padding))) {
+        errors.push(`${path}.padding: must be a number or safe CSS value`);
+      }
+      if (node.align !== undefined && (typeof node.align !== 'string' || !isSafeCssValue(node.align))) {
+        errors.push(`${path}.align: must be a safe CSS string`);
+      }
+      if (node.justify !== undefined && (typeof node.justify !== 'string' || !isSafeCssValue(node.justify))) {
+        errors.push(`${path}.justify: must be a safe CSS string`);
+      }
+      if (!Array.isArray(node.children)) {
+        errors.push(`${path}.children: grid requires a children array`);
+      } else {
+        node.children.forEach((child, idx) => {
+          const res = validateNode(child, `${path}.children[${idx}]`);
+          errors.push(...res.errors);
+        });
+      }
+      break;
+    }
+    case 'control': {
+      if (!CONTROL_KINDS.includes(node.controlKind)) {
+        errors.push(`${path}.controlKind: must be one of ${CONTROL_KINDS.join(', ')}`);
+      }
+      if (node.label !== undefined && typeof node.label !== 'string') {
+        errors.push(`${path}.label: must be a string`);
+      }
+      if (node.placeholder !== undefined && typeof node.placeholder !== 'string') {
+        errors.push(`${path}.placeholder: must be a string`);
+      }
+      if (node.value !== undefined && typeof node.value !== 'string' && typeof node.value !== 'number') {
+        errors.push(`${path}.value: must be a string or number`);
+      }
+      if (node.checked !== undefined && typeof node.checked !== 'boolean') {
+        errors.push(`${path}.checked: must be a boolean`);
+      }
+      if (node.bindVar !== undefined && !isValidId(node.bindVar)) {
+        errors.push(`${path}.bindVar: must be a valid variable name`);
+      }
+      if (node.options !== undefined) {
+        if (!Array.isArray(node.options)) {
+          errors.push(`${path}.options: must be an array`);
+        } else {
+          node.options.forEach((opt, idx) => {
+            if (typeof opt === 'string') return;
+            if (!isPlainObject(opt) || typeof opt.label !== 'string' || typeof opt.value !== 'string') {
+              errors.push(`${path}.options[${idx}]: must be a string or { label, value }`);
+            }
+          });
+        }
+      }
+      checkDimension(node.width, `${path}.width`, errors);
+      checkDimension(node.height, `${path}.height`, errors);
+      break;
+    }
+    case 'table': {
+      if (!Array.isArray(node.columns) || node.columns.length === 0) {
+        errors.push(`${path}.columns: table requires a non-empty columns array`);
+      } else {
+        node.columns.forEach((col, idx) => {
+          if (!isPlainObject(col) || typeof col.key !== 'string' || !col.key || typeof col.label !== 'string') {
+            errors.push(`${path}.columns[${idx}]: must have string key and label`);
+          } else if (col.align !== undefined && !['left', 'center', 'right'].includes(col.align)) {
+            errors.push(`${path}.columns[${idx}].align: must be left, center, or right`);
+          }
+        });
+      }
+      if (!Array.isArray(node.rows)) {
+        errors.push(`${path}.rows: table requires a rows array`);
+      } else {
+        node.rows.forEach((row, rIdx) => {
+          if (!isPlainObject(row)) {
+            errors.push(`${path}.rows[${rIdx}]: must be a plain object`);
+            return;
+          }
+          for (const [cellKey, cellVal] of Object.entries(row)) {
+            if (cellVal === null || cellVal === undefined) continue;
+            if (typeof cellVal === 'string' || typeof cellVal === 'number' || typeof cellVal === 'boolean') continue;
+            if (isPlainObject(cellVal) && typeof cellVal.type === 'string') {
+              const res = validateNode(cellVal, `${path}.rows[${rIdx}].${cellKey}`);
+              errors.push(...res.errors);
+              continue;
+            }
+            errors.push(`${path}.rows[${rIdx}].${cellKey}: must be a scalar or SceneNode`);
+          }
+        });
+      }
+      if (node.striped !== undefined && typeof node.striped !== 'boolean') {
+        errors.push(`${path}.striped: must be a boolean`);
+      }
+      if (node.compact !== undefined && typeof node.compact !== 'boolean') {
+        errors.push(`${path}.compact: must be a boolean`);
+      }
+      if (node.caption !== undefined && typeof node.caption !== 'string') {
+        errors.push(`${path}.caption: must be a string`);
+      }
+      break;
+    }
+    case 'vector': {
+      checkDimension(node.width, `${path}.width`, errors);
+      checkDimension(node.height, `${path}.height`, errors);
+      if (node.viewBox !== undefined && !isSafeViewBox(node.viewBox)) {
+        errors.push(`${path}.viewBox: must be "minX minY width height"`);
+      }
+      if (!Array.isArray(node.paths) || node.paths.length === 0) {
+        errors.push(`${path}.paths: vector requires a non-empty paths array`);
+      } else {
+        node.paths.forEach((p, idx) => {
+          const pPath = `${path}.paths[${idx}]`;
+          if (!isPlainObject(p) || !isSafeSvgPath(p.d)) {
+            errors.push(`${pPath}.d: must be a safe SVG path string (commands & numbers only)`);
+            return;
+          }
+          if (p.fill !== undefined && (typeof p.fill !== 'string' || !isSafeCssValue(p.fill))) {
+            errors.push(`${pPath}.fill: must be a safe CSS color string`);
+          }
+          if (p.stroke !== undefined && (typeof p.stroke !== 'string' || !isSafeCssValue(p.stroke))) {
+            errors.push(`${pPath}.stroke: must be a safe CSS color string`);
+          }
+          if (p.strokeWidth !== undefined && (typeof p.strokeWidth !== 'number' || !Number.isFinite(p.strokeWidth) || p.strokeWidth < 0 || p.strokeWidth > 64)) {
+            errors.push(`${pPath}.strokeWidth: must be a finite number 0..64`);
+          }
+          if (p.opacity !== undefined && (typeof p.opacity !== 'number' || !Number.isFinite(p.opacity) || p.opacity < 0 || p.opacity > 1)) {
+            errors.push(`${pPath}.opacity: must be a number 0..1`);
+          }
+          if (p.fillRule !== undefined && !['nonzero', 'evenodd'].includes(p.fillRule)) {
+            errors.push(`${pPath}.fillRule: must be nonzero or evenodd`);
+          }
+          if (p.strokeLinecap !== undefined && !['butt', 'round', 'square'].includes(p.strokeLinecap)) {
+            errors.push(`${pPath}.strokeLinecap: must be butt, round, or square`);
+          }
+          if (p.strokeLinejoin !== undefined && !['miter', 'round', 'bevel'].includes(p.strokeLinejoin)) {
+            errors.push(`${pPath}.strokeLinejoin: must be miter, round, or bevel`);
+          }
         });
       }
       break;
@@ -595,6 +1013,9 @@ export function validateScreen(screen, path = 'screen') {
   if (!SCREEN_STATUSES.includes(screen.status)) {
     errors.push(`${path}.status: must be one of ${SCREEN_STATUSES.join(', ')}`);
   }
+  if (screen.isOverlay !== undefined && typeof screen.isOverlay !== 'boolean') {
+    errors.push(`${path}.isOverlay: must be a boolean`);
+  }
   if (screen.script !== undefined && typeof screen.script !== 'string') {
     errors.push(`${path}.script: must be a string`);
   }
@@ -627,6 +1048,11 @@ export function validateProject(project) {
   if (typeof project.updatedAt !== 'string' && (typeof project.updatedAt !== 'number' || !Number.isFinite(project.updatedAt))) {
     errors.push('project.updatedAt: must be a string or finite timestamp number');
   }
+  if (project.revision !== undefined && (typeof project.revision !== 'number' || !Number.isInteger(project.revision) || project.revision < 0)) {
+    errors.push('project.revision: must be a non-negative integer');
+  }
+  const varsRes = validateVariables(project.variables, 'project.variables');
+  errors.push(...varsRes.errors);
 
   // Tokens
   if (!isPlainObject(project.tokens)) {
@@ -900,8 +1326,26 @@ function buildNodeOutline(node) {
   /** @type {Record<string, any>} */
   const item = { id: node.id, type: node.type };
   if (node.name) item.name = node.name;
+  if (node.role) item.role = node.role;
   if (node.hidden) item.hidden = true;
   if (node.goto) item.goto = node.goto;
+  if (node.type === 'control' && node.controlKind) {
+    item.controlKind = node.controlKind;
+    if (node.bindVar) item.bindVar = node.bindVar;
+  }
+  if (node.type === 'table' && Array.isArray(node.columns)) {
+    item.columns = node.columns.map((c) => c.key);
+    item.rowCount = Array.isArray(node.rows) ? node.rows.length : 0;
+  }
+  if (node.type === 'vector' && Array.isArray(node.paths)) {
+    item.pathCount = node.paths.length;
+  }
+  if (Array.isArray(node.interactions) && node.interactions.length > 0) {
+    item.interactions = node.interactions.map((ix) => ({
+      trigger: ix.trigger,
+      actions: Array.isArray(ix.actions) ? ix.actions.map((a) => a.type) : [],
+    }));
+  }
   if (node.type === 'instance') {
     item.componentId = node.componentId;
     if (node.variant) item.variant = node.variant;
@@ -919,8 +1363,42 @@ function buildNodeOutline(node) {
 }
 
 /**
+ * Collect compact interaction flow edges (`goto`, `openOverlay`, `swapVariant`, `setTheme`) from a screen tree.
+ *
+ * @param {object} node
+ * @param {string} screenId
+ * @param {Array<object>} edges
+ */
+function collectInteractionEdges(node, screenId, edges) {
+  if (!node || typeof node !== 'object') return;
+  if (typeof node.goto === 'string' && node.goto) {
+    edges.push({ fromScreen: screenId, nodeId: node.id, trigger: 'click', action: 'goto', target: node.goto });
+  }
+  if (Array.isArray(node.interactions)) {
+    for (const ix of node.interactions) {
+      if (!ix || !Array.isArray(ix.actions)) continue;
+      for (const act of ix.actions) {
+        if (act?.type === 'goto' || act?.type === 'openOverlay') {
+          edges.push({ fromScreen: screenId, nodeId: node.id, trigger: ix.trigger, action: act.type, target: act.screenId });
+        } else if (act?.type === 'setVar' || act?.type === 'toggleVar' || act?.type === 'setTheme' || act?.type === 'swapVariant' || act?.type === 'closeOverlay') {
+          edges.push({ fromScreen: screenId, nodeId: node.id, trigger: ix.trigger, action: act.type, target: act.name || act.theme || act.screenId || act.targetNodeId || '' });
+        }
+      }
+    }
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) collectInteractionEdges(child, screenId, edges);
+  }
+  if (node.slotChildren && typeof node.slotChildren === 'object') {
+    for (const list of Object.values(node.slotChildren)) {
+      if (Array.isArray(list)) list.forEach((child) => collectInteractionEdges(child, screenId, edges));
+    }
+  }
+}
+
+/**
  * Produce a compact summary of a project for AI `canvas_get_state` calls:
- * tokens keys, componentSets axes/slots/variants, pages, screens + outline node IDs.
+ * revision, tokens keys, variables, componentSets axes/slots/variants, pages, screens, flow edges + outline node IDs.
  *
  * @param {object} project
  * @returns {object}
@@ -930,6 +1408,7 @@ export function summarizeProject(project) {
   const themes = tokens.themes && typeof tokens.themes === 'object' ? tokens.themes : {};
   const activeTheme = tokens.activeTheme || '';
   const activeMap = themes[activeTheme] && typeof themes[activeTheme] === 'object' ? themes[activeTheme] : {};
+  const variables = project?.variables && typeof project.variables === 'object' ? project.variables : {};
 
   const components = project?.components && typeof project.components === 'object'
     ? Object.values(project.components).map((cs) => ({
@@ -951,24 +1430,30 @@ export function summarizeProject(project) {
     ? project.pages.map((p) => ({ id: p.id, name: p.name, mode: p.mode }))
     : [];
 
+  const edges = [];
   const screens = Array.isArray(project?.screens)
-    ? project.screens.map((s) => ({
-      id: s.id,
-      name: s.name,
-      pageId: s.pageId,
-      device: s.device,
-      x: s.x,
-      y: s.y,
-      width: s.width,
-      height: s.height,
-      status: s.status,
-      hasScript: Boolean(s.script),
-      outline: buildNodeOutline(s.root),
-    }))
+    ? project.screens.map((s) => {
+      collectInteractionEdges(s.root, s.id, edges);
+      return {
+        id: s.id,
+        name: s.name,
+        pageId: s.pageId,
+        device: s.device,
+        x: s.x,
+        y: s.y,
+        width: s.width,
+        height: s.height,
+        status: s.status,
+        isOverlay: Boolean(s.isOverlay),
+        hasScript: Boolean(s.script),
+        outline: buildNodeOutline(s.root),
+      };
+    })
     : [];
 
   return {
     schemaVersion: project?.schemaVersion ?? SCHEMA_VERSION,
+    revision: Number.isInteger(project?.revision) ? project.revision : 0,
     id: project?.id ?? '',
     name: project?.name ?? '',
     updatedAt: project?.updatedAt ?? '',
@@ -977,8 +1462,15 @@ export function summarizeProject(project) {
       themes: Object.keys(themes),
       keys: Object.keys(activeMap),
     },
+    variables: Object.fromEntries(
+      Object.entries(variables).map(([k, v]) => [k, { type: v.type, default: v.default }]),
+    ),
     pages,
     components,
     screens,
+    flows: {
+      edges,
+      overlays: screens.filter((s) => s.isOverlay).map((s) => s.id),
+    },
   };
 }

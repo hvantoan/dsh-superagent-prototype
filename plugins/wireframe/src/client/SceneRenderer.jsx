@@ -6,6 +6,8 @@ import {
   getActiveTokenMap,
   getIconSvg,
   isSafeImageSrc,
+  isSafeSvgPath,
+  isSafeViewBox,
   resolveStyleTokens,
   resolveTokenValue,
   resolveTree,
@@ -96,7 +98,21 @@ function computeNodeStyle(node, tokenMap) {
   }
 
   // Layout containers (frame / stack / slot / instance / anything with children)
-  if (type === 'frame' || type === 'stack' || type === 'slot' || type === 'instance' || Array.isArray(node?.children)) {
+  if (type === 'grid') {
+    style.display = 'grid'
+    if (typeof node?.columns === 'number' && Number.isFinite(node.columns)) {
+      style.gridTemplateColumns = `repeat(${node.columns}, minmax(0, 1fr))`
+    } else if (typeof node?.columns === 'string') {
+      style.gridTemplateColumns = node.columns
+    } else {
+      style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))'
+    }
+    if (typeof node?.rows === 'number' && Number.isFinite(node.rows)) {
+      style.gridTemplateRows = `repeat(${node.rows}, auto)`
+    } else if (typeof node?.rows === 'string') {
+      style.gridTemplateRows = node.rows
+    }
+  } else if (type === 'frame' || type === 'stack' || type === 'slot' || type === 'instance' || Array.isArray(node?.children)) {
     if (!style.display) style.display = 'flex'
     const dir = resolveVal(node?.direction, tokenMap) ?? style.flexDirection
     if (dir === 'row' || dir === 'horizontal') style.flexDirection = 'row'
@@ -285,6 +301,118 @@ export const SceneNode = React.memo(function SceneNode({
         </div>
       )
     }
+  } else if (type === 'control') {
+    const kind = node.controlKind || 'input'
+    if (kind === 'checkbox' || kind === 'toggle') {
+      innerContent = (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: kind === 'toggle' ? 32 : 16,
+              height: kind === 'toggle' ? 18 : 16,
+              borderRadius: kind === 'toggle' ? 9999 : 4,
+              background: node.checked ? (resolveVal('$color.primary', tokenMap) || '#2563eb') : (resolveVal('$color.borderStrong', tokenMap) || '#cbd5e1'),
+              border: `1px solid ${resolveVal('$color.borderStrong', tokenMap) || '#cbd5e1'}`,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: node.checked ? 'flex-end' : 'flex-start',
+              padding: 2,
+              boxSizing: 'border-box',
+            }}
+          >
+            {kind === 'toggle' ? (
+              <span style={{ width: 12, height: 12, borderRadius: 9999, background: '#fff' }} />
+            ) : null}
+          </span>
+          <span>{node.label || ''}</span>
+        </span>
+      )
+    } else if (kind === 'select') {
+      const optsList = Array.isArray(node.options) ? node.options : []
+      const firstOpt = optsList[0]
+      const shown = node.value ?? (typeof firstOpt === 'string' ? firstOpt : firstOpt?.label) ?? 'Select…'
+      innerContent = (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', fontSize: 13 }}>
+          <span>{String(shown)}</span>
+          <span style={{ opacity: 0.6, fontSize: 10 }}>▾</span>
+        </div>
+      )
+    } else {
+      innerContent = (
+        <div style={{ width: '100%', fontSize: 13, color: node.value ? (style.color || '#0f172a') : (resolveVal('$color.muted', tokenMap) || '#64748b') }}>
+          {node.value !== undefined && node.value !== '' ? String(node.value) : (node.placeholder || '')}
+        </div>
+      )
+    }
+  } else if (type === 'table') {
+    const cols = Array.isArray(node.columns) ? node.columns : []
+    const rows = Array.isArray(node.rows) ? node.rows : []
+    const borderCol = resolveVal('$color.border', tokenMap) || '#e2e8f0'
+    const mutedBg = resolveVal('$color.surfaceMuted', tokenMap) || '#f1f5f9'
+    const surfaceBg = resolveVal('$color.surface', tokenMap) || '#ffffff'
+    const textCol = resolveVal('$color.text', tokenMap) || '#0f172a'
+    const mutedCol = resolveVal('$color.muted', tokenMap) || '#475569'
+    innerContent = (
+      <div style={{ width: '100%', overflowX: 'auto', border: `1px solid ${borderCol}`, borderRadius: 8, background: surfaceBg }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <thead>
+            <tr>
+              {cols.map((col) => (
+                <th key={col.key} style={{ textAlign: col.align || 'left', padding: node.compact ? '6px 8px' : '8px 12px', fontSize: 10.5, fontWeight: 600, textTransform: 'uppercase', color: mutedCol, background: mutedBg, borderBottom: `1px solid ${borderCol}` }}>
+                  {col.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, rIdx) => (
+              <tr key={rIdx}>
+                {cols.map((col) => {
+                  const cell = row ? row[col.key] : ''
+                  return (
+                    <td key={col.key} style={{ textAlign: col.align || 'left', padding: node.compact ? '6px 8px' : '9px 12px', color: textCol, borderBottom: rIdx < rows.length - 1 ? `1px solid ${borderCol}` : 'none' }}>
+                      {cell && typeof cell === 'object' && typeof cell.type === 'string' ? (
+                        <SceneNode
+                          node={cell}
+                          tokenMap={tokenMap}
+                          selection={selection}
+                          ownerKind={ownerKind}
+                          ownerId={ownerId}
+                          variantId={variantId}
+                          onSelectNode={onSelectNode}
+                          parentInstancePath={nodeInstancePath}
+                        />
+                      ) : String(cell ?? '')}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  } else if (type === 'vector') {
+    const vb = isSafeViewBox(node.viewBox) ? node.viewBox.trim() : '0 0 24 24'
+    const paths = Array.isArray(node.paths) ? node.paths.filter((p) => p && isSafeSvgPath(p.d)) : []
+    innerContent = (
+      <svg viewBox={vb} style={{ width: style.width || '100%', height: style.height || 'auto', display: 'block', overflow: 'visible' }}>
+        {paths.map((p, idx) => (
+          <path
+            key={idx}
+            d={p.d.trim()}
+            fill={p.fill ? String(resolveVal(p.fill, tokenMap) ?? 'none') : 'none'}
+            stroke={p.stroke ? String(resolveVal(p.stroke, tokenMap) ?? 'none') : undefined}
+            strokeWidth={typeof p.strokeWidth === 'number' ? p.strokeWidth : undefined}
+            opacity={typeof p.opacity === 'number' ? p.opacity : undefined}
+            fillRule={p.fillRule === 'evenodd' || p.fillRule === 'nonzero' ? p.fillRule : undefined}
+            strokeLinecap={p.strokeLinecap === 'round' || p.strokeLinecap === 'square' || p.strokeLinecap === 'butt' ? p.strokeLinecap : undefined}
+            strokeLinejoin={p.strokeLinejoin === 'round' || p.strokeLinejoin === 'bevel' || p.strokeLinejoin === 'miter' ? p.strokeLinejoin : undefined}
+          />
+        ))}
+      </svg>
+    )
   } else if (type === 'slot' && children.length === 0) {
     innerContent = (
       <div className="wf-slot-placeholder">

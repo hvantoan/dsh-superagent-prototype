@@ -36,11 +36,18 @@ export function PreviewOverlay({
     () => initialScreenId || screens[0]?.id || ''
   )
   const [nonce, setNonce] = React.useState(() => createNonce())
+  const [activeOverlays, setActiveOverlays] = React.useState([])
+  const [previewTheme, setPreviewTheme] = React.useState(theme)
   const iframeRef = React.useRef(null)
+
+  React.useEffect(() => {
+    setPreviewTheme(theme)
+  }, [theme])
 
   React.useEffect(() => {
     if (initialScreenId && screens.some((s) => s.id === initialScreenId)) {
       setActiveScreenId(initialScreenId)
+      setActiveOverlays([])
       setNonce(createNonce())
     }
   }, [initialScreenId])
@@ -48,6 +55,7 @@ export function PreviewOverlay({
   const selectScreen = React.useCallback((screenId) => {
     if (!screens.some((s) => s.id === screenId)) return
     setActiveScreenId(screenId)
+    setActiveOverlays([])
     setNonce(createNonce())
   }, [screens])
 
@@ -58,6 +66,19 @@ export function PreviewOverlay({
       if (!data || typeof data !== 'object') return
       if (data.source !== 'vt-wireframe-preview') return
       if (data.nonce !== nonce) return
+      if (data.type === 'overlay') {
+        setActiveOverlays(Array.isArray(data.openOverlays) ? data.openOverlays.filter((id) => typeof id === 'string') : [])
+        return
+      }
+      if (data.type === 'state_change') {
+        if (typeof data.theme === 'string' && project?.tokens?.themes?.[data.theme]) {
+          setPreviewTheme(data.theme)
+        }
+        if (Array.isArray(data.overlays)) {
+          setActiveOverlays(data.overlays.filter((id) => typeof id === 'string'))
+        }
+        return
+      }
       if (data.type !== 'goto') return
       const targetId = data.screenId
       if (typeof targetId !== 'string') return
@@ -66,7 +87,7 @@ export function PreviewOverlay({
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [nonce, screens, selectScreen])
+  }, [nonce, screens, selectScreen, project?.tokens?.themes])
 
   const activeScreen = screens.find((s) => s.id === activeScreenId) || screens[0] || null
   const dims = getDimensions(activeScreen)
@@ -76,7 +97,7 @@ export function PreviewOverlay({
     if (typeof core.compileScreenHtml === 'function') {
       try {
         const themedProject = project.tokens?.themes
-          ? { ...project, tokens: { ...project.tokens, activeTheme: theme } }
+          ? { ...project, tokens: { ...project.tokens, activeTheme: previewTheme } }
           : project
         return core.compileScreenHtml(themedProject, activeScreen.id, {
           previewBridge: true,
@@ -87,7 +108,7 @@ export function PreviewOverlay({
       }
     }
     return ''
-  }, [project, activeScreen?.id, project?.updatedAt, project?.tokens, project?.screens, project?.components, nonce, theme])
+  }, [project, activeScreen?.id, project?.updatedAt, project?.tokens, project?.screens, project?.components, nonce, previewTheme])
 
   const fallbackUrl = React.useMemo(() => {
     if (compiledHtml || !project?.id || !activeScreen?.id) return ''
@@ -110,6 +131,23 @@ export function PreviewOverlay({
             </button>
           ))}
         </div>
+        {activeOverlays.length > 0 ? (
+          <span style={{ fontFamily: 'var(--wf-mono)', fontSize: 11, color: '#93c5fd' }}>
+            overlay: {activeOverlays.join(', ')}
+          </span>
+        ) : null}
+        {project?.tokens?.themes && Object.keys(project.tokens.themes).length > 1 ? (
+          <select
+            aria-label="Preview theme"
+            value={previewTheme}
+            onChange={(e) => { setPreviewTheme(e.target.value); setNonce(createNonce()) }}
+            style={{ background: '#1f2937', color: '#f9fafb', border: '1px solid #374151', borderRadius: 4, fontSize: 11, padding: '3px 6px' }}
+          >
+            {Object.keys(project.tokens.themes).map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+        ) : null}
         {activeScreen ? (
           <span style={{ fontFamily: 'var(--wf-mono)', fontSize: 11, color: '#9ca3af' }}>
             {dims.width}×{dims.height}

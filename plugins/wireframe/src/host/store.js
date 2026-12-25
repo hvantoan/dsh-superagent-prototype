@@ -13,6 +13,9 @@ import {
 } from '../core/index.js'
 
 const PROJECT_FILENAME = 'project.json'
+const HISTORY_DIRNAME = 'history'
+const HISTORY_INDEX_FILENAME = 'index.json'
+const MAX_HISTORY_REVISIONS = 50
 const DIR_MODE = 0o700
 const FILE_MODE = 0o600
 
@@ -28,6 +31,18 @@ export class HttpError extends Error {
     super(message)
     this.name = 'HttpError'
     this.status = status
+  }
+}
+
+export class RevisionConflictError extends HttpError {
+  constructor(projectId, expectedRevision, currentRevision) {
+    super(
+      409,
+      `Revision conflict for project "${projectId}": expected revision ${expectedRevision}, but current revision is ${currentRevision}.`,
+    )
+    this.name = 'RevisionConflictError'
+    this.expectedRevision = expectedRevision
+    this.currentRevision = currentRevision
   }
 }
 
@@ -96,6 +111,7 @@ function summarizeRecord(project) {
   return {
     id: project.id,
     name: project.name,
+    revision: Number.isInteger(project.revision) ? project.revision : 0,
     updatedAt: project.updatedAt,
     screenCount,
     componentCount,
@@ -220,25 +236,143 @@ export function createWireframeStore({ stateDir = defaultStateDir() } = {}) {
     } catch {
       throw new Error(`Corrupt project JSON for "${projectId}"`)
     }
-    return assertValidProject(parsed)
+    const validated = assertValidProject(parsed)
+    return {
+      ...validated,
+      revision: Number.isInteger(validated.revision) ? validated.revision : 0,
+    }
   }
 
-  async function saveProject(project) {
+  async function writeFileAtomic(dir, filename, data) {
+    await mkdir(dir, { recursive: true, mode: DIR_MODE })
+    const targetFile = join(dir, filename)
+    const tmpFile = join(dir, `.tmp-${process.pid}-${randomBytes(8).toString('hex')}`)
+    const payload = JSON.stringify(data, null, 2) + '\n'
+    try {
+      await writeFile(tmpFile, payload, { encoding: 'utf8', mode: FILE_MODE })
+      await rename(tmpFile, targetFile)
+    } catch (error) {
+      await unlink(tmpFile).catch(() => {})
+      throw error
+    }
+  }
+
+  async function readHistoryIndex(projectDir) {
+    const indexPath = join(projectDir, HISTORY_DIRNAME, HISTORY_INDEX_FILENAME)
+    try {
+      const raw = await readFile(indexPath, 'utf8')
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  }
+
+  async function appendHistorySnapshot(projectDir, snapshot, meta = {}) {
+    const historyDir = join(projectDir, HISTORY_DIRNAME)
+    await mkdir(historyDir, { recursive: true, mode: DIR_MODE })
+    const rev = Number.isInteger(snapshot.revision) ? snapshot.revision : 0
+    const revFilename = `rev-${rev}.json`
+    await writeFileAtomic(historyDir, revFilename, snapshot)
+
+    const existing = await readHistoryIndex(projectDir)
+    const entry = {
+      rev,
+      author: typeof meta.author === 'string' && meta.author ? meta.author : 'agent',
+      summary: typeof meta.summary === 'string' && meta.summary ? meta.summary : `Revision ${rev}`,
+      targets: Array.isArray(meta.targets) ? meta.targets : [],
+      createdAt: snapshot.updatedAt || new Date().toISOString(),
+    }
+    const filtered = existing.filter((e) => e && e.rev !== rev)
+    filtered.push(entry)
+    filtered.sort((a, b) => a.rev - b.rev)
+
+    // Keep ring buffer bounded to MAX_HISTORY_REVISIONS.
+    while (filtered.length > MAX_HISTORY_REVISIONS) {
+      const dropped = filtered.shift()
+      if (dropped && Number.isInteger(dropped.rev)) {
+        await unlink(join(historyDir, `rev-${dropped.rev}.json`)).catch(() => {})
+      }
+    }
+    await writeFileAtomic(historyDir, HISTORY_INDEX_FILENAME, filtered)
+    return entry
+  }
+
+  async function saveProject(project, options = {}) {
     if (!project || typeof project !== 'object') {
       throw new InputError('Project must be an object')
     }
-    await assertSafeProjectDir(project.id)
+    const safeProjectDir = await assertSafeProjectDir(project.id, { ensureRoot: true })
+    const previous = await readProjectRaw(project.id).catch((err) => {
+      if (err instanceof HttpError) throw err
+      return null
+    })
+    const currentRev = previous ? (Number.isInteger(previous.revision) ? previous.revision : 0) : 0
+    if (options.expectedRevision !== undefined && options.expectedRevision !== null) {
+      if (!Number.isInteger(options.expectedRevision) || options.expectedRevision < 0) {
+        throw new InputError('expectedRevision must be a non-negative integer')
+      }
+      if (previous && options.expectedRevision !== currentRev) {
+        throw new RevisionConflictError(project.id, options.expectedRevision, currentRev)
+      }
+    }
+
+    const nextRev = previous ? currentRev + 1 : (Number.isInteger(project.revision) && project.revision >= 0 ? project.revision : 0)
     const candidate = {
       ...project,
+      revision: nextRev,
       updatedAt: new Date().toISOString(),
     }
     const validated = assertValidProject(candidate)
     const stamped = {
       ...validated,
+      revision: nextRev,
       updatedAt: candidate.updatedAt,
     }
     await writeProjectAtomic(stamped.id, stamped)
+
+    if (options.recordHistory !== false) {
+      await appendHistorySnapshot(safeProjectDir, stamped, {
+        author: options.author,
+        summary: options.summary,
+        targets: options.targets,
+      }).catch(() => {})
+    }
     return stamped
+  }
+
+  async function listHistory(projectId) {
+    const safeProjectDir = await assertSafeProjectDir(projectId)
+    const entries = await readHistoryIndex(safeProjectDir)
+    return [...entries].sort((a, b) => b.rev - a.rev)
+  }
+
+  async function revertToRevision(projectId, rev, { author = 'agent', summary } = {}) {
+    if (!Number.isInteger(rev) || rev < 0) {
+      throw new InputError('rev must be a non-negative integer')
+    }
+    return applyProjectMutation(projectId, async () => {
+      const safeProjectDir = await assertSafeProjectDir(projectId)
+      const revFile = join(safeProjectDir, HISTORY_DIRNAME, `rev-${rev}.json`)
+      let raw
+      try {
+        raw = await readFile(revFile, 'utf8')
+      } catch (error) {
+        if (error?.code === 'ENOENT') {
+          throw new HttpError(404, `Revision ${rev} not found for project "${projectId}"`)
+        }
+        throw error
+      }
+      const snapshot = assertValidProject(JSON.parse(raw))
+      return saveProject(
+        { ...snapshot, id: projectId },
+        {
+          author,
+          summary: summary || `Reverted to revision ${rev}`,
+          targets: ['revert', `rev-${rev}`],
+        },
+      )
+    })
   }
 
   async function getProject(projectId) {
@@ -352,6 +486,8 @@ export function createWireframeStore({ stateDir = defaultStateDir() } = {}) {
     createProject,
     saveProject,
     deleteProject,
+    listHistory,
+    revertToRevision,
     applyProjectMutation,
   }
 }

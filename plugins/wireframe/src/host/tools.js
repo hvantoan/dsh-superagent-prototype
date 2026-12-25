@@ -1,17 +1,25 @@
 // Model-facing DSH agent tools for vt-wireframe v2 (Design-System-First workflow).
 import {
   DEVICE_PRESETS,
+  STARTER_COMPONENT_IDS,
+  STARTER_THEME_NAMES,
   appendChildById,
+  applyStarterKit,
+  autoArrangeProject,
   findNodeById,
   isValidId,
+  lintProject,
+  removeNodeById,
   resolveTree,
   selectVariant,
   summarizeProject,
   updateNodeById,
   validateComponentSet,
   validateNode,
+  validateProject,
   validateScreen,
   validateTokenMap,
+  validateVariables,
 } from '../core/index.js'
 import { InputError } from './store.js'
 
@@ -21,11 +29,15 @@ export const TOOL_NAMES = Object.freeze([
   'canvas_list_projects',
   'canvas_get_state',
   'canvas_get_node',
+  'canvas_apply_kit',
   'canvas_set_tokens',
   'canvas_upsert_component',
   'canvas_begin_screen',
   'canvas_upsert_screen',
   'canvas_update_node',
+  'canvas_apply_ops',
+  'canvas_validate',
+  'canvas_history',
 ])
 
 const SHALLOW_PATCH_KEYS = new Set([
@@ -34,9 +46,24 @@ const SHALLOW_PATCH_KEYS = new Set([
   'hidden',
   'icon',
   'goto',
+  'role',
+  'disabled',
   'variant',
   'componentId',
   'label',
+  'placeholder',
+  'value',
+  'checked',
+  'options',
+  'controlKind',
+  'bindVar',
+  'columns',
+  'rows',
+  'striped',
+  'compact',
+  'caption',
+  'viewBox',
+  'paths',
   'src',
   'size',
   'color',
@@ -50,6 +77,9 @@ const SHALLOW_PATCH_KEYS = new Set([
   'wrap',
   'sizing',
   'slotName',
+  'bind',
+  'interactions',
+  'transition',
 ])
 
 function isPlainObject(value) {
@@ -721,14 +751,375 @@ export function createCanvasTools({ store, bus }) {
     },
   }
 
+  const applyKitTool = {
+    name: 'canvas_apply_kit',
+    host: 'independent',
+    description: `Apply the curated Starter Design System Kit (themes: ${STARTER_THEME_NAMES.join(', ')}; ${STARTER_COMPONENT_IDS.length} linked ComponentSets including Button, Input, Select, Toggle, Badge, Avatar, Card, StatCard, Table, Tabs, Modal, Toast, Navbar, Sidebar, ChartSvg) into a project (auto-creates if missing).`,
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'Project ID.' },
+        projectName: { type: 'string', description: 'Optional display name when creating a new project.' },
+        theme: { type: 'string', enum: [...STARTER_THEME_NAMES], description: 'Active starter theme (default "clean-light").' },
+        includeAllThemes: { type: 'boolean', description: 'Include all 3 starter themes so prototypes can switch themes live (default true).' },
+        componentIds: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional subset of starter component IDs to add (defaults to all 15).',
+        },
+        overwrite: { type: 'boolean', description: 'Overwrite existing starter themes/components with the same ID (default false).' },
+      },
+      required: ['projectId'],
+      additionalProperties: false,
+    },
+    output: makeOutput((_args, value) => [{
+      type: 'text',
+      text: `Applied Starter Kit to "${value.projectId}" (rev ${value.revision}, active theme "${value.activeTheme}"): +${value.addedThemes.length} theme(s), +${value.addedComponents.length} component(s).`,
+    }]),
+    async execute(args) {
+      const projectId = requireProjectId(args?.projectId)
+      const saved = await store.applyProjectMutation(projectId, async () => {
+        const project = await loadOrCreateProject(projectId, args?.projectName)
+        const applied = applyStarterKit(project, {
+          theme: args?.theme,
+          includeAllThemes: args?.includeAllThemes !== false,
+          componentIds: args?.componentIds,
+          overwrite: args?.overwrite === true,
+        })
+        return {
+          saved: await store.saveProject(applied.project, {
+            author: 'agent',
+            summary: `Applied starter kit (${applied.addedComponents.length} components)`,
+            targets: [...applied.addedComponents],
+          }),
+          addedThemes: applied.addedThemes,
+          addedComponents: applied.addedComponents,
+        }
+      })
+
+      bus.publish({
+        type: 'project_updated',
+        projectId: saved.saved.id,
+        updatedAt: saved.saved.updatedAt,
+      })
+
+      return {
+        projectId: saved.saved.id,
+        revision: saved.saved.revision,
+        activeTheme: saved.saved.tokens.activeTheme,
+        addedThemes: saved.addedThemes,
+        addedComponents: saved.addedComponents,
+        updatedAt: saved.saved.updatedAt,
+      }
+    },
+  }
+
+  function applySingleOp(project, op, index) {
+    if (!isPlainObject(op) || typeof op.op !== 'string') {
+      throw new InputError(`ops[${index}]: must be an object with string "op"`)
+    }
+    switch (op.op) {
+      case 'set_tokens': {
+        const theme = typeof op.theme === 'string' && op.theme.trim() ? op.theme.trim() : (project.tokens?.activeTheme || 'default')
+        if (!isValidId(theme)) throw new InputError(`ops[${index}].theme: invalid theme "${theme}"`)
+        const valid = assertOk(validateTokenMap(op.tokens, `ops[${index}].tokens`), 'Invalid tokens')
+        const themes = { ...(project.tokens?.themes || {}) }
+        themes[theme] = { ...(themes[theme] || {}), ...valid }
+        return {
+          project: {
+            ...project,
+            tokens: {
+              activeTheme: op.setActive === true ? theme : project.tokens.activeTheme,
+              themes,
+            },
+          },
+          target: `tokens:${theme}`,
+        }
+      }
+      case 'apply_kit': {
+        const applied = applyStarterKit(project, op)
+        return { project: applied.project, target: 'starter-kit' }
+      }
+      case 'upsert_component': {
+        const comp = assertOk(validateComponentSet(op.component, `ops[${index}].component`), 'Invalid component')
+        return {
+          project: {
+            ...project,
+            pages: comp.pageId ? ensurePage(project, comp.pageId) : project.pages,
+            components: { ...(project.components || {}), [comp.id]: comp },
+          },
+          target: `component:${comp.id}`,
+        }
+      }
+      case 'upsert_screen': {
+        if (!isPlainObject(op.screen)) throw new InputError(`ops[${index}].screen must be an object`)
+        const screen = assertOk(validateScreen({ ...op.screen, status: op.screen.status || 'ready' }, `ops[${index}].screen`), 'Invalid screen')
+        const nextScreens = [...(project.screens || [])]
+        const idx = nextScreens.findIndex((s) => s && s.id === screen.id)
+        if (idx >= 0) nextScreens[idx] = screen
+        else nextScreens.push(screen)
+        return {
+          project: { ...project, pages: ensurePage(project, screen.pageId), screens: nextScreens },
+          target: `screen:${screen.id}`,
+        }
+      }
+      case 'delete_screen': {
+        const nextScreens = (project.screens || []).filter((s) => s && s.id !== op.screenId)
+        if (nextScreens.length === (project.screens || []).length) {
+          throw new InputError(`ops[${index}]: screen "${String(op.screenId)}" not found`)
+        }
+        return { project: { ...project, screens: nextScreens }, target: `screen:${op.screenId}` }
+      }
+      case 'update_node': {
+        if (!isPlainObject(op.patch)) throw new InputError(`ops[${index}].patch must be an object`)
+        const idx = (project.screens || []).findIndex((s) => s && s.id === op.screenId)
+        if (idx < 0) throw new InputError(`ops[${index}]: screen "${String(op.screenId)}" not found`)
+        const screen = project.screens[idx]
+        if (!findNodeById(screen.root, op.nodeId)) {
+          throw new InputError(`ops[${index}]: node "${String(op.nodeId)}" not found in screen "${op.screenId}"`)
+        }
+        let nextRoot = updateNodeById(screen.root, op.nodeId, (n) => applyNodePatch(n, op.patch))
+        if (op.patch.appendChild !== undefined) {
+          assertOk(validateNode(op.patch.appendChild, `ops[${index}].patch.appendChild`), 'Invalid appendChild')
+          nextRoot = appendChildById(nextRoot, op.nodeId, op.patch.appendChild)
+        }
+        const nextScreens = [...project.screens]
+        nextScreens[idx] = { ...screen, root: nextRoot }
+        return { project: { ...project, screens: nextScreens }, target: `node:${op.nodeId}` }
+      }
+      case 'insert_node': {
+        const child = assertOk(validateNode(op.node, `ops[${index}].node`), 'Invalid node')
+        const idx = (project.screens || []).findIndex((s) => s && s.id === op.screenId)
+        if (idx < 0) throw new InputError(`ops[${index}]: screen "${String(op.screenId)}" not found`)
+        const screen = project.screens[idx]
+        if (!findNodeById(screen.root, op.parentId)) {
+          throw new InputError(`ops[${index}]: parentId "${String(op.parentId)}" not found in screen "${op.screenId}"`)
+        }
+        const nextRoot = updateNodeById(screen.root, op.parentId, (parent) => {
+          const existing = Array.isArray(parent.children) ? [...parent.children] : []
+          if (Number.isInteger(op.index) && op.index >= 0 && op.index <= existing.length) {
+            existing.splice(op.index, 0, child)
+          } else {
+            existing.push(child)
+          }
+          return { ...parent, children: existing }
+        })
+        const nextScreens = [...project.screens]
+        nextScreens[idx] = { ...screen, root: nextRoot }
+        return { project: { ...project, screens: nextScreens }, target: `node:${child.id}` }
+      }
+      case 'delete_node': {
+        const idx = (project.screens || []).findIndex((s) => s && s.id === op.screenId)
+        if (idx < 0) throw new InputError(`ops[${index}]: screen "${String(op.screenId)}" not found`)
+        const screen = project.screens[idx]
+        if (!findNodeById(screen.root, op.nodeId)) {
+          throw new InputError(`ops[${index}]: node "${String(op.nodeId)}" not found in screen "${op.screenId}"`)
+        }
+        const nextRoot = removeNodeById(screen.root, op.nodeId)
+        if (!nextRoot) throw new InputError(`ops[${index}]: cannot delete root node "${op.nodeId}"`)
+        const nextScreens = [...project.screens]
+        nextScreens[idx] = { ...screen, root: nextRoot }
+        return { project: { ...project, screens: nextScreens }, target: `node:${op.nodeId}` }
+      }
+      case 'set_variable': {
+        if (!isValidId(op.name)) throw new InputError(`ops[${index}].name: invalid variable name`)
+        const nextVars = { ...(project.variables || {}) }
+        if (op.spec === null) {
+          delete nextVars[op.name]
+        } else {
+          assertOk(validateVariables({ [op.name]: op.spec }, `ops[${index}].spec`), 'Invalid variable spec')
+          nextVars[op.name] = op.spec
+        }
+        return { project: { ...project, variables: nextVars }, target: `var:${op.name}` }
+      }
+      case 'auto_arrange': {
+        return { project: autoArrangeProject(project), target: 'layout' }
+      }
+      default:
+        throw new InputError(`ops[${index}].op: unsupported op "${op.op}"`)
+    }
+  }
+
+  const applyOpsTool = {
+    name: 'canvas_apply_ops',
+    host: 'independent',
+    description: 'Apply multiple edits atomically in a single transaction with optional expectedRevision optimistic locking and dryRun preview. If any op or final validation fails, the entire batch rolls back with zero side effects.',
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'Project ID (auto-created if missing).' },
+        expectedRevision: { type: 'integer', description: 'Optional optimistic locking revision from canvas_get_state.' },
+        summary: { type: 'string', description: 'Short human-readable summary recorded in history.' },
+        dryRun: { type: 'boolean', description: 'Validate and preview stats without saving or emitting SSE (default false).' },
+        ops: {
+          type: 'array',
+          description: 'Ordered array of ops: set_tokens | apply_kit | upsert_component | upsert_screen | delete_screen | update_node | insert_node | delete_node | set_variable | auto_arrange.',
+          items: { type: 'object', additionalProperties: true },
+        },
+      },
+      required: ['projectId', 'ops'],
+      additionalProperties: false,
+    },
+    output: makeOutput((_args, value) => [{
+      type: 'text',
+      text: value.dryRun
+        ? `Dry-run valid for "${value.projectId}" (${value.opCount} op(s), ${value.lint.errors.length} error(s), ${value.lint.warnings.length} warning(s)).`
+        : `Committed ${value.opCount} op(s) to "${value.projectId}" (rev ${value.revision}).`,
+    }]),
+    async execute(args) {
+      const projectId = requireProjectId(args?.projectId)
+      if (!Array.isArray(args?.ops) || args.ops.length === 0) {
+        throw new InputError('ops must be a non-empty array')
+      }
+      const dryRun = args?.dryRun === true
+
+      const result = await store.applyProjectMutation(projectId, async () => {
+        const base = (await store.getProject(projectId)) || (dryRun
+          ? {
+              schemaVersion: 2,
+              id: projectId,
+              name: projectId,
+              revision: 0,
+              updatedAt: new Date().toISOString(),
+              tokens: { activeTheme: 'default', themes: { default: {} } },
+              pages: [{ id: 'screens', name: 'Screens', mode: 'wireframe' }, { id: 'components', name: 'Components', mode: 'wireframe' }],
+              components: {},
+              screens: [],
+            }
+          : await store.createProject({ id: projectId, name: projectId }))
+
+        if (args.expectedRevision !== undefined && args.expectedRevision !== (base.revision ?? 0)) {
+          throw new InputError(`Revision conflict for "${projectId}": expected ${args.expectedRevision}, current is ${base.revision ?? 0}.`)
+        }
+
+        let next = structuredClone(base)
+        const targets = []
+        for (let i = 0; i < args.ops.length; i += 1) {
+          const step = applySingleOp(next, args.ops[i], i)
+          next = step.project
+          if (step.target && !targets.includes(step.target)) targets.push(step.target)
+        }
+
+        assertOk(validateProject(next), 'Batch ops produced an invalid project')
+        const lint = lintProject(next)
+        if (dryRun) {
+          return {
+            dryRun: true,
+            projectId,
+            opCount: args.ops.length,
+            revision: base.revision ?? 0,
+            targets,
+            lint,
+          }
+        }
+
+        const saved = await store.saveProject(next, {
+          expectedRevision: args.expectedRevision,
+          author: 'agent',
+          summary: typeof args.summary === 'string' && args.summary.trim()
+            ? args.summary.trim()
+            : `Batch update (${args.ops.length} ops)`,
+          targets,
+        })
+        return {
+          dryRun: false,
+          projectId: saved.id,
+          opCount: args.ops.length,
+          revision: saved.revision,
+          targets,
+          updatedAt: saved.updatedAt,
+          lintWarnings: lint.warnings.length,
+        }
+      })
+
+      if (!result.dryRun) {
+        bus.publish({
+          type: 'project_updated',
+          projectId: result.projectId,
+          updatedAt: result.updatedAt,
+        })
+      }
+      return result
+    },
+  }
+
+  const validateTool = {
+    name: 'canvas_validate',
+    host: 'independent',
+    description: 'Run static design-system and prototype lint checks (schema, broken goto/overlay/component refs, undefined $tokens/$vars, duplicate IDs, unreachable screens, instance cycles, WCAG AA contrast >= 4.5:1, inline script warnings).',
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'Project ID.' },
+      },
+      required: ['projectId'],
+      additionalProperties: false,
+    },
+    output: makeOutput((_args, value) => [{ type: 'text', text: formatJsonText(value) }]),
+    async execute(args) {
+      const projectId = requireProjectId(args?.projectId)
+      const project = await store.getProject(projectId)
+      if (!project) throw new InputError(`Project "${projectId}" not found`)
+      return { projectId, revision: project.revision ?? 0, ...lintProject(project) }
+    },
+  }
+
+  const historyTool = {
+    name: 'canvas_history',
+    host: 'independent',
+    description: 'List immutable revision snapshots for a project or revert safely to a prior revision (creates a new revision with the restored state).',
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'Project ID.' },
+        mode: { type: 'string', enum: ['list', 'revert'], description: 'Operation mode (default "list").' },
+        rev: { type: 'integer', description: 'Target revision number (required when mode="revert").' },
+        summary: { type: 'string', description: 'Optional reason when reverting.' },
+      },
+      required: ['projectId'],
+      additionalProperties: false,
+    },
+    output: makeOutput((_args, value) => [{ type: 'text', text: formatJsonText(value) }]),
+    async execute(args) {
+      const projectId = requireProjectId(args?.projectId)
+      const mode = args?.mode === 'revert' ? 'revert' : 'list'
+      if (mode === 'list') {
+        const history = await store.listHistory(projectId)
+        return { projectId, history }
+      }
+      if (!Number.isInteger(args?.rev) || args.rev < 0) {
+        throw new InputError('rev must be a non-negative integer when mode="revert"')
+      }
+      const saved = await store.revertToRevision(projectId, args.rev, {
+        author: 'agent',
+        summary: args.summary,
+      })
+      bus.publish({
+        type: 'project_updated',
+        projectId: saved.id,
+        updatedAt: saved.updatedAt,
+      })
+      return {
+        projectId: saved.id,
+        revertedTo: args.rev,
+        revision: saved.revision,
+        updatedAt: saved.updatedAt,
+      }
+    },
+  }
+
   return [
     listProjectsTool,
     getStateTool,
     getNodeTool,
+    applyKitTool,
     setTokensTool,
     upsertComponentTool,
     beginScreenTool,
     upsertScreenTool,
     updateNodeTool,
+    applyOpsTool,
+    validateTool,
+    historyTool,
   ]
 }

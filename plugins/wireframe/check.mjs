@@ -39,6 +39,12 @@ import {
   compileProjectHtml,
   autoArrangeProject,
   createSeedProject,
+  STARTER_THEME_NAMES,
+  STARTER_COMPONENT_IDS,
+  applyStarterKit,
+  isSafeSvgPath,
+  contrastRatio,
+  lintProject,
 } from './src/core/index.js'
 
 import {
@@ -235,6 +241,116 @@ const require = createRequire(import.meta.url)
   assert.equal(summary.id, seed.id)
   assert.ok(Array.isArray(summary.screens) && summary.screens.length >= 2)
   assert.ok(Array.isArray(summary.components) && summary.components.length >= 4)
+  assert.equal(summary.revision, 0)
+  assert.ok(summary.flows && Array.isArray(summary.flows.edges))
+
+  // Starter Kit: 3 WCAG-AA themes + 15 linked ComponentSets
+  assert.equal(STARTER_THEME_NAMES.length, 3)
+  assert.equal(STARTER_COMPONENT_IDS.length, 15)
+  const kitProj = applyStarterKit(createSeedProject(), { theme: 'clean-light' }).project
+  assert.equal(validateProject(kitProj).ok, true, `Starter kit invalid: ${validateProject(kitProj).errors.join('; ')}`)
+  for (const id of STARTER_COMPONENT_IDS) assert.ok(kitProj.components[id], `missing starter component ${id}`)
+  for (const tName of STARTER_THEME_NAMES) {
+    assert.ok(kitProj.tokens.themes[tName], `missing starter theme ${tName}`)
+    const themedLint = lintProject({ ...kitProj, tokens: { ...kitProj.tokens, activeTheme: tName } })
+    const contrastErrs = themedLint.errors.filter((e) => e.code.includes('CONTRAST'))
+    assert.deepEqual(contrastErrs, [], `Starter theme "${tName}" failed WCAG contrast: ${JSON.stringify(contrastErrs)}`)
+  }
+
+  // SVG vector sanitization
+  assert.equal(isSafeSvgPath('M10 10 H90 V90 Z'), true)
+  assert.equal(isSafeSvgPath('M0 0"><script>alert(1)</script>'), false)
+  assert.equal(isSafeSvgPath('javascript:alert(1)'), false)
+
+  // Semantic primitives + overlays + declarative runtime (zero eval, zero CDN)
+  const richProj = applyStarterKit({
+    schemaVersion: 2,
+    id: 'rich-demo',
+    name: 'Rich Demo',
+    updatedAt: new Date().toISOString(),
+    variables: { showHint: { type: 'boolean', default: false }, userEmail: { type: 'string', default: '' } },
+    tokens: { activeTheme: 'clean-light', themes: {} },
+    pages: [{ id: 'screens', name: 'Screens', mode: 'wireframe' }],
+    components: {},
+    screens: [
+      {
+        id: 'main',
+        name: 'Main',
+        pageId: 'screens',
+        device: 'web',
+        x: 0,
+        y: 0,
+        width: 1280,
+        height: 800,
+        status: 'ready',
+        root: {
+          id: 'main-root',
+          type: 'grid',
+          columns: 2,
+          gap: 16,
+          children: [
+            { id: 'email-in', type: 'control', controlKind: 'input', placeholder: 'Email', bindVar: 'userEmail' },
+            { id: 'theme-btn', type: 'stack', role: 'button', direction: 'row', interactions: [{ trigger: 'click', actions: [{ type: 'setTheme', theme: 'slate-dark' }, { type: 'openOverlay', screenId: 'confirm-modal', position: 'center' }] }], children: [{ id: 'tb-lbl', type: 'text', text: 'Open Modal' }] },
+            { id: 'data-tbl', type: 'table', striped: true, columns: [{ key: 'a', label: 'Name' }], rows: [{ a: 'Alpha' }] },
+            { id: 'mini-chart', type: 'vector', viewBox: '0 0 100 40', width: 100, height: 40, paths: [{ d: 'M0 30 L50 10 L100 20', stroke: '$color.primary', strokeWidth: 2 }] },
+            { id: 'hint-txt', type: 'text', text: 'Saved', bind: { hidden: '!$var.showHint' } },
+          ],
+        },
+      },
+      {
+        id: 'confirm-modal',
+        name: 'Confirm Modal',
+        pageId: 'screens',
+        device: 'mobile',
+        isOverlay: true,
+        x: 1360,
+        y: 0,
+        width: 420,
+        height: 240,
+        status: 'ready',
+        root: {
+          id: 'cm-root',
+          type: 'stack',
+          role: 'dialog',
+          direction: 'column',
+          children: [{ id: 'cm-close', type: 'text', role: 'button', text: 'Close', interactions: [{ trigger: 'click', actions: [{ type: 'closeOverlay', screenId: 'confirm-modal' }] }] }],
+        },
+      },
+    ],
+  }, { theme: 'clean-light' }).project
+
+  assert.equal(validateProject(richProj).ok, true, `richProj invalid: ${validateProject(richProj).errors.join('; ')}`)
+  const richHtml = compileProjectHtml(richProj)
+  assert.match(richHtml, /<button[\s\S]*Open Modal/)
+  assert.match(richHtml, /<input type="text"/)
+  assert.match(richHtml, /<table class="wf-el-table is-striped"/)
+  assert.match(richHtml, /<svg[\s\S]*<path d="M0 30 L50 10 L100 20"/)
+  assert.match(richHtml, /wf-overlay-backdrop/)
+  assert.match(richHtml, /:hover/)
+  assert.match(richHtml, /:focus-visible/)
+  assert.match(richHtml, /--wf-token-color-surfacemuted/)
+  assert.doesNotMatch(richHtml, /\beval\s*\(/)
+  assert.doesNotMatch(richHtml, /new\s+Function\s*\(/)
+  const richExternalUrls = [...richHtml.matchAll(/https?:\/\/[^\s"'<>)]+/g)]
+    .map((m) => m[0])
+    .filter((u) => !u.startsWith('http://www.w3.org/'))
+  assert.deepEqual(richExternalUrls, [], `Unexpected external URLs in rich HTML: ${richExternalUrls.join(', ')}`)
+
+  // Static linter catches broken goto, undefined token, low contrast, unreachable screen, script warning
+  assert.ok(contrastRatio('#0f172a', '#ffffff') > 15)
+  assert.ok(contrastRatio('#aaaaaa', '#ffffff') < 4.5)
+  const badLintProj = createSeedProject()
+  badLintProj.screens[0].script = 'console.log(1)'
+  badLintProj.screens[0].root.children.push({ id: 'bad-link', type: 'text', text: 'Broken', goto: 'missing-screen', style: { color: '#cccccc', background: '#ffffff' } })
+  badLintProj.screens[0].root.children.push({ id: 'bad-tok', type: 'text', text: 'Tok', style: { color: '$color.doesNotExist' } })
+  badLintProj.screens.push({ id: 'orphan', name: 'Orphan', pageId: 'screens', device: 'mobile', x: 999, y: 0, width: 390, height: 844, status: 'ready', root: { id: 'o-root', type: 'frame', children: [] } })
+  const badLint = lintProject(badLintProj)
+  assert.equal(badLint.ok, false)
+  assert.ok(badLint.errors.some((e) => e.code === 'BROKEN_GOTO'))
+  assert.ok(badLint.errors.some((e) => e.code === 'UNDEFINED_TOKEN'))
+  assert.ok(badLint.errors.some((e) => e.code === 'LOW_CONTRAST'))
+  assert.ok(badLint.warnings.some((w) => w.code === 'UNREACHABLE_SCREEN'))
+  assert.ok(badLint.warnings.some((w) => w.code === 'INLINE_SCRIPT_ESCAPE_HATCH'))
 }
 
 // --- 2. Host integration: isolated temp DSH_HOME, store, API, SSE, 8 tools, export & preview CSP ---
@@ -341,16 +457,20 @@ const req = async (method, path, body, headers = {}) => {
 }
 
 try {
-  // All 8 tools + skill registered
+  // All 12 tools + skill registered
   const expectedTools = [
     'canvas_list_projects',
     'canvas_get_state',
     'canvas_get_node',
+    'canvas_apply_kit',
     'canvas_set_tokens',
     'canvas_upsert_component',
     'canvas_begin_screen',
     'canvas_upsert_screen',
     'canvas_update_node',
+    'canvas_apply_ops',
+    'canvas_validate',
+    'canvas_history',
   ]
   assert.deepEqual([...TOOL_NAMES].sort(), [...expectedTools].sort())
   for (const name of expectedTools) assert.ok(registeredTools.has(name), `missing tool ${name}`)
@@ -489,6 +609,67 @@ try {
   assert.equal(nodeRes.node.id, 'btn-1')
   const projectsList = await runTool('canvas_list_projects', {})
   assert.ok(projectsList.projects.some((p) => p.id === pid))
+
+  // Starter kit + atomic batch ops + optimistic locking + dryRun + rollback + validate + history revert
+  const kitPid = 'kit-ops-ds'
+  const kitRes = await runTool('canvas_apply_kit', { projectId: kitPid, theme: 'clean-light' })
+  assert.equal(kitRes.addedComponents.length, 15)
+  assert.equal(kitRes.activeTheme, 'clean-light')
+  const revAfterKit = kitRes.revision
+
+  // dryRun does not bump revision or persist
+  const dryRes = await runTool('canvas_apply_ops', {
+    projectId: kitPid,
+    expectedRevision: revAfterKit,
+    dryRun: true,
+    ops: [{ op: 'set_variable', name: 'modalOpen', spec: { type: 'boolean', default: false } }],
+  })
+  assert.equal(dryRes.dryRun, true)
+  assert.equal((await runTool('canvas_get_state', { projectId: kitPid })).revision, revAfterKit)
+
+  // Atomic rollback when one op fails
+  await assert.rejects(() => runTool('canvas_apply_ops', {
+    projectId: kitPid,
+    expectedRevision: revAfterKit,
+    ops: [
+      { op: 'set_variable', name: 'shouldRollback', spec: { type: 'boolean', default: true } },
+      { op: 'delete_screen', screenId: 'nonexistent' },
+    ],
+  }))
+  const afterFail = await runTool('canvas_get_state', { projectId: kitPid })
+  assert.equal(afterFail.revision, revAfterKit)
+  assert.equal(afterFail.variables.shouldRollback, undefined)
+
+  // Commit valid batch op
+  const commitRes = await runTool('canvas_apply_ops', {
+    projectId: kitPid,
+    expectedRevision: revAfterKit,
+    summary: 'Add modalOpen var and dashboard screen',
+    ops: [
+      { op: 'set_variable', name: 'modalOpen', spec: { type: 'boolean', default: false } },
+      { op: 'upsert_screen', screen: { id: 'dash', name: 'Dashboard', pageId: 'screens', device: 'web', x: 0, y: 0, width: 1280, height: 800, root: { id: 'd-root', type: 'stack', direction: 'column', children: [{ id: 'd-btn', type: 'instance', componentId: 'kit-button' }] } } },
+    ],
+  })
+  assert.equal(commitRes.revision, revAfterKit + 1)
+
+  // Revision conflict rejected
+  await assert.rejects(() => runTool('canvas_apply_ops', {
+    projectId: kitPid,
+    expectedRevision: revAfterKit,
+    ops: [{ op: 'auto_arrange' }],
+  }), /Revision conflict/)
+
+  // Validate passes on starter-kit project
+  const valRes = await runTool('canvas_validate', { projectId: kitPid })
+  assert.equal(valRes.ok, true, `Expected clean lint on kit-ops-ds: ${JSON.stringify(valRes.errors)}`)
+
+  // History list & revert
+  const histRes = await runTool('canvas_history', { projectId: kitPid, mode: 'list' })
+  assert.ok(histRes.history.length >= 2)
+  const revertRes = await runTool('canvas_history', { projectId: kitPid, mode: 'revert', rev: revAfterKit })
+  assert.equal(revertRes.revision, commitRes.revision + 1)
+  assert.equal((await runTool('canvas_get_state', { projectId: kitPid })).screens.length, 0)
+  assert.equal((await req('DELETE', `/wireframe/api/projects/${kitPid}`)).status, 200)
 
   await new Promise((r) => setTimeout(r, 120))
   sseAbort.abort()

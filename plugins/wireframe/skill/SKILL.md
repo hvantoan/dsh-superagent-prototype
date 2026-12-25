@@ -13,38 +13,42 @@ Always build from tokens → reusable components → screens → fine-grained no
 
 1. **Inspect existing work**
    - Call `canvas_list_projects` to see available projects (a starter `taskflow-ds` project is auto-seeded when empty).
-   - Call `canvas_get_state({ projectId })` to inspect tokens, component sets, pages, and screen summaries without loading huge raw trees.
+   - Call `canvas_get_state({ projectId })` to inspect `revision`, tokens, `variables`, component sets, pages, screen summaries, and `flows` without loading huge raw trees.
    - Use `canvas_get_node` when you need the exact JSON of one screen, component set, or node before editing.
 
-2. **Define semantic tokens first**
-   - Call `canvas_set_tokens({ projectId, theme: 'default', tokens })` to define or merge flat semantic tokens (e.g. `color.primary`, `color.surface`, `radius.md`, `space.md`).
-   - Auto-creates the project if `projectId` is a valid new ID.
-   - Reference tokens inside style values with `$` syntax (e.g. `"$color.primary"`), which compiles to `var(--wf-token-color-primary, <fallback>)`. See [references/schema.md](references/schema.md).
+2. **Bootstrap with Starter Kit & semantic tokens**
+   - For new UIs, call `canvas_apply_kit({ projectId, theme: 'clean-light' | 'slate-dark' | 'brand-saas' })` first to load 3 WCAG-AA themes and 15 linked `ComponentSet`s (`kit-button`, `kit-input`, `kit-select`, `kit-toggle`, `kit-badge`, `kit-avatar`, `kit-card`, `kit-stat-card`, `kit-table`, `kit-tabs`, `kit-modal`, `kit-toast`, `kit-navbar`, `kit-sidebar`, `kit-chart-svg`).
+   - Call `canvas_set_tokens({ projectId, theme, tokens })` to customize or add project-specific semantic tokens (`$color.*`, `$radius.*`, `$space.*`, `$shadow.*`).
 
-3. **Create reusable component sets & variants**
-   - Call `canvas_upsert_component({ projectId, component })` for repeated UI patterns (buttons, inputs, navbars, cards, badges, rows, empty states).
-   - Prefer `instance` nodes referencing `componentId` and `variant` inside screens instead of duplicating raw node subtrees.
+3. **Create or customize reusable component sets & variants**
+   - Call `canvas_upsert_component({ projectId, component })` for domain-specific UI patterns.
+   - Prefer `instance` nodes referencing `componentId` and `variant` inside screens instead of duplicating raw node subtrees. Use semantic primitives (`grid`, `control`, `table`, `vector`, `role: 'button' | 'card' | 'dialog' | 'heading' | 'tab' | 'nav'`) so compiled HTML renders real accessible elements with `:hover` / `:focus-visible` states.
 
-4. **Stream each screen live (`begin` → `upsert`)**
-   - Call `canvas_begin_screen({ projectId, screenId, name, pageId?, device?, width?, height?, x?, y? })` before composing a screen. This marks the screen `generating` and emits a live focus event so the user's canvas zooms straight to a live skeleton placeholder.
-   - Compose the full screen tree and call `canvas_upsert_screen({ projectId, screen })`. This validates the screen, flips `status` to `ready`, and focuses the finished artboard on the canvas.
+4. **Stream or batch screens (`begin` → `upsert` or `canvas_apply_ops`)**
+   - Call `canvas_begin_screen` before composing a screen to show a live skeleton on the canvas, then `canvas_upsert_screen`.
+   - For multi-step edits, prefer `canvas_apply_ops({ projectId, expectedRevision?, summary?, dryRun?, ops })` so the whole batch validates and commits atomically (rolls back on any error).
+   - Use `variables` + `bind` + `interactions[]` (`goto`, `openOverlay`, `closeOverlay`, `setVar`, `toggleVar`, `swapVariant`, `setTheme`) for interactive tabs/modals/forms/theme switches. Reserve inline `screen.script` strictly as an escape hatch for complex client-side logic (e.g. live table filtering/cart math).
 
-5. **Iterate surgically**
-   - For follow-up edits, use `canvas_update_node({ projectId, screenId? | componentId?, variantId?, nodeId, patch })` instead of rewriting entire screens.
-   - Patches support shallow field updates (`text`, `hidden`, `icon`, `goto`, `variant`, `componentId`, layout props), `style` merge, `overrides` merge, `slotChildren` replace, and `appendChild`.
+5. **Self-verify & iterate safely**
+   - Call `canvas_validate({ projectId })` before handing off to catch broken refs, undefined `$tokens`/`$vars`, duplicate IDs, unreachable screens, instance cycles, and WCAG `< 4.5:1` contrast issues.
+   - Use `canvas_update_node` for surgical single-node edits and `canvas_history({ projectId, mode: 'list' | 'revert', rev? })` to inspect or roll back revisions.
 
 ## Tool Reference
 
 | Tool | Purpose |
 | --- | --- |
-| `canvas_list_projects` | List all projects in `$DSH_HOME/state/vt-wireframe/`. |
-| `canvas_get_state` | Compact project summary (tokens, components, pages, screen metadata). |
+| `canvas_list_projects` | List all projects in `$DSH_HOME/state/vt-wireframe/` with current `revision`. |
+| `canvas_get_state` | Compact project summary (`revision`, tokens, `variables`, components, pages, screens, `flows`). |
 | `canvas_get_node` | Fetch one exact `screen`, `component`, or `node` (with resolved outline when applicable). |
+| `canvas_apply_kit` | Load 3 starter themes + 15 linked `ComponentSet`s into a project (auto-creates if missing). |
 | `canvas_set_tokens` | Validate and merge design tokens into a theme (auto-creates project if missing). |
 | `canvas_upsert_component` | Validate and create/update a reusable component set with variants. |
 | `canvas_begin_screen` | Start a screen with `status: "generating"` and auto-focus skeleton on canvas. |
 | `canvas_upsert_screen` | Validate and publish a complete screen (`status: "ready"`) and focus it. |
 | `canvas_update_node` | Patch, restyle, swap variant/component, override, replace slot, or append a child on one node. |
+| `canvas_apply_ops` | Atomic multi-op transaction with `expectedRevision`, `dryRun`, rollback, and history snapshot. |
+| `canvas_validate` | Static linter: schema, refs, tokens/vars, duplicates, reachability, cycles, WCAG contrast, script warnings. |
+| `canvas_history` | List immutable revision snapshots or safely revert to a prior revision. |
 
 ## Persistence & Offline Export
 

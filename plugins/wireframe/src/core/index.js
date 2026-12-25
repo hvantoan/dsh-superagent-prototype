@@ -6,6 +6,12 @@ export {
   SCHEMA_VERSION,
   DEVICE_PRESETS,
   NODE_TYPES,
+  CONTROL_KINDS,
+  VARIABLE_TYPES,
+  INTERACTION_TRIGGERS,
+  INTERACTION_ACTION_TYPES,
+  TRANSITION_KINDS,
+  SEMANTIC_ROLES,
   PAGE_MODES,
   DEVICE_TYPES,
   SCREEN_STATUSES,
@@ -14,7 +20,11 @@ export {
   isValidId,
   sanitizeId,
   isSafeImageSrc,
+  isSafeSvgPath,
+  isSafeViewBox,
+  isVarRef,
   validateTokenMap,
+  validateVariables,
   validateNode,
   validateComponentSet,
   validateScreen,
@@ -58,6 +68,20 @@ export {
   compileScreenHtml,
   compileProjectHtml,
 } from './compiler.js';
+
+export {
+  parseHexColor,
+  contrastRatio,
+  lintProject,
+} from './linter.js';
+
+export {
+  STARTER_THEMES,
+  STARTER_THEME_NAMES,
+  STARTER_COMPONENT_IDS,
+  getStarterComponents,
+  applyStarterKit,
+} from './kit/index.js';
 
 export {
   autoArrangeProject,
