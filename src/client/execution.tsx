@@ -1,5 +1,7 @@
 /** Execution status view (active Tickets and pause control) and Execution settings group (Executor capacity and workspace environment). */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import type { DirectoryBrowserDialogProps } from '@deepseek-ai/dsh-client-ui-directory-picker-browse/client'
+import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { TICKET_FILTERS, type TicketFilter } from '../app/api.ts'
 import { LIMITS } from '../limits.ts'
 import { usePoll, type SettingsView, type SourceView, type StateView, type TicketRow } from './api.ts'
@@ -139,7 +141,51 @@ function EnvironmentVariables({ groups, sources,
 }
 type Project = SettingsView['blocks']['projects']['value'][number]
 
-export function ExecutionSettings() {
+/** DSH's in-app workspace directory browser, supplied by the slot renderer of the panel entry. */
+export interface DirectoryPickerHost {
+  render: PropsRenderFactories['renderFactorySlot']
+  listDirectory: DirectoryBrowserDialogProps['listDirectory']
+  createDirectory: NonNullable<DirectoryBrowserDialogProps['createDirectory']>
+}
+
+/** Path field with a button opening DSH's Select Workspace Directory dialog, starting at the current path when readable. */
+function ProjectPathField({ label, hint, note, value, placeholder, onChange, picker }: {
+  label: string; hint: string; note?: string; value: string; placeholder: string
+  onChange: (next: string) => void; picker: DirectoryPickerHost | undefined
+}) {
+  const { t } = usePanel()
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const browse = useCallback<DirectoryBrowserDialogProps['listDirectory']>((path, signal) => {
+    if (!picker) return Promise.reject(new Error('Directory picker is unavailable'))
+    const start = path === undefined ? value.trim() : ''
+    if (path !== undefined || !start) return picker.listDirectory(path, signal)
+    return picker.listDirectory(start, signal).catch(error => {
+      if (signal?.aborted) throw error
+      return picker.listDirectory(undefined, signal)
+    })
+  }, [picker, value])
+  return <div className="dt-field">
+    <span className="dt-field-head"><label htmlFor={id}>{label}</label><InfoTip text={hint} /></span>
+    <div className="dt-path-field">
+      <Input id={id} className="dt-mono" value={value} placeholder={placeholder} pattern="/.*" spellCheck={false}
+        onChange={event => onChange(event.target.value)} />
+      {picker && <Button variant="outline" size="sm" icon={<Icon name="folder" />} onClick={() => setOpen(true)}>
+        {t('chooseDirectory')}</Button>}
+    </div>
+    {note && <small>{note}</small>}
+    {picker && open && picker.render('directory.browser.dialog', {
+      open,
+      busy: false,
+      listDirectory: browse,
+      createDirectory: picker.createDirectory,
+      onOpen: path => { setOpen(false); onChange(path) },
+      onClose: () => setOpen(false),
+    }, { fallback: null })}
+  </div>
+}
+
+export function ExecutionSettings({ directoryPicker }: { directoryPicker?: DirectoryPickerHost }) {
   const { t } = usePanel()
   const { blocks, environment, sources } = useSettings().settings
   // Keep raw user text (such as separators between blocked commands) in the draft and parse only on save.
@@ -217,15 +263,13 @@ export function ExecutionSettings() {
                 pattern="([A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+)?" spellCheck={false}
                 onChange={event => setProject(index, { githubRepository: event.target.value })} />
             </Field>
-            <Field label={t('projectRepoRoot')} hint={t('projectRepoRootHint')}>
-              <Input className="dt-mono" value={project.repoRoot} placeholder={t('projectRepoRootEmpty')} pattern="/.*"
-                spellCheck={false} onChange={event => setProject(index, { repoRoot: event.target.value })} />
-            </Field>
-            <Field label={t('projectExecutionRoot')} hint={t('projectExecutionRootHint')}
-              note={index === 0 ? t('projectExecutionRootDefault', { root: environment.root }) : undefined}>
-              <Input className="dt-mono" value={project.executionRoot} placeholder={t('projectExecutionRootEmpty')} pattern="/.*"
-                spellCheck={false} onChange={event => setProject(index, { executionRoot: event.target.value })} />
-            </Field>
+            <ProjectPathField label={t('projectRepoRoot')} hint={t('projectRepoRootHint')} value={project.repoRoot}
+              placeholder={t('projectRepoRootEmpty')} picker={directoryPicker}
+              onChange={repoRoot => setProject(index, { repoRoot })} />
+            <ProjectPathField label={t('projectExecutionRoot')} hint={t('projectExecutionRootHint')}
+              note={index === 0 ? t('projectExecutionRootDefault', { root: environment.root }) : undefined}
+              value={project.executionRoot} placeholder={t('projectExecutionRootEmpty')} picker={directoryPicker}
+              onChange={executionRoot => setProject(index, { executionRoot })} />
             <Field label={t('prepareCommand')} hint={t('prepareCommandHint')}>
               <textarea ref={field => { if (field) prepareFields.current.set(index, field); else prepareFields.current.delete(index) }}
                 className="dt-textarea dt-mono" rows={3} maxLength={LIMITS.prepareCommand} spellCheck={false}

@@ -1,4 +1,4 @@
-/** Runnable self-check for @local/dsh-single-user-auth. */
+/** Runnable self-check for vt-single-user-auth. */
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { apply } from './index.js'
 import { AccountStore } from './src/host/account.js'
 
-const tmp = await mkdtemp(join(tmpdir(), 'dsh-single-user-auth-'))
+const tmp = await mkdtemp(join(tmpdir(), 'vt-single-user-auth-'))
 try {
   // --- Account store ---
   {
@@ -124,7 +124,7 @@ try {
     assert.equal(init.status, 200)
     const initJson = await init.json()
     assert.equal(initJson.result.protocolVersion, '2025-06-18')
-    assert.equal(initJson.result.serverInfo.name, 'dsh-single-user-auth')
+    assert.equal(initJson.result.serverInfo.name, 'vt-single-user-auth')
 
     const list = await mcp({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, { authorization: basic })
     const listJson = await list.json()

@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-	id: "@local/dsh-context-voice-input",
+	id: "vt-context-voice-input",
 	factory: (require) => {
 		var module = { exports: {} };
 		var exports = module.exports;
@@ -2097,7 +2097,7 @@ window.__ModuleLoader__.load({
 		//#endregion
 		//#region src/client/index.jsx
 		/**
-		* Browser entry for `@local/dsh-context-voice-input`.
+		* Browser entry for `vt-context-voice-input`.
 		* Mounts the compact mic trigger into `conversation.input.activity`, the mobile-first
 		* voice dock into `conversation.input.dock` (order 30, below todo/queue), and registers
 		* `VoiceSettings` inside `vt-agents -> Settings`.

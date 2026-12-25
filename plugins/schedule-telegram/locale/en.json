@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Automation Results to Telegram",
+    "description": "Adds a Telegram page under Settings to configure one or more Telegram bots and send Automation task results to them. When a turn started by an Automation/Schedule task finishes, its result is sent automatically to every saved bot; the same page lists Automation tasks with a \"Send latest result\" button. Bot tokens are stored only in Host credentials and are never returned to the browser. Outbound only: the bot must already be able to message each configured chat (start a conversation with /start), and the DSH profile must be running to deliver results. Requires the Schedule service (included with DSH)."
+  }
+}

@@ -1,5 +1,5 @@
 /**
- * Client plugin for @local/dsh-coastal-teal-theme.
+ * Client plugin for vt-coastal-teal-theme.
  * Registers a single Minimal UI Coastal Teal override layer on `ctx.theme`
  * so unloading/disabling the plugin cleanly restores DSH default tokens.
  */

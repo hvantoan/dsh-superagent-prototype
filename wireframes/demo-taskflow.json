@@ -1,0 +1,64 @@
+{
+  "device": "mobile",
+  "title": "TaskFlow",
+  "screens": [
+    {
+      "name": "Login",
+      "elements": [
+        { "type": "box", "x": 0, "y": 0, "w": 390, "h": 844, "fill": "#ffffff", "strokeWidth": 0, "radius": 0 },
+        { "type": "text", "x": 24, "y": 110, "w": 342, "h": 40, "text": "TaskFlow", "size": 32, "weight": 700, "align": "center" },
+        { "type": "text", "x": 24, "y": 158, "w": 342, "h": 24, "text": "Organize your day, one task at a time.", "size": 14, "color": "#6b7280", "align": "center" },
+        { "type": "text", "x": 24, "y": 240, "w": 100, "h": 18, "text": "Email", "size": 13, "weight": 600 },
+        { "type": "input", "x": 24, "y": 264, "w": 342, "h": 48, "placeholder": "you@example.com" },
+        { "type": "text", "x": 24, "y": 328, "w": 100, "h": 18, "text": "Password", "size": 13, "weight": 600 },
+        { "type": "input", "x": 24, "y": 352, "w": 342, "h": 48, "placeholder": "••••••••" },
+        { "type": "text", "x": 24, "y": 416, "w": 342, "h": 20, "text": "Forgot password?", "size": 13, "color": "#6b7280", "align": "right" },
+        { "type": "button", "x": 24, "y": 456, "w": 342, "h": 48, "text": "Sign in" },
+        { "type": "divider", "x": 24, "y": 540, "w": 342, "h": 1 },
+        { "type": "text", "x": 24, "y": 556, "w": 342, "h": 18, "text": "or continue with", "size": 12, "color": "#6b7280", "align": "center" },
+        { "type": "button", "x": 24, "y": 588, "w": 342, "h": 48, "text": "Continue with Google", "variant": "secondary" },
+        { "type": "text", "x": 24, "y": 672, "w": 342, "h": 20, "text": "Don't have an account? Sign up", "size": 13, "align": "center" }
+      ]
+    },
+    {
+      "name": "Home",
+      "elements": [
+        { "type": "box", "x": 0, "y": 0, "w": 390, "h": 844, "fill": "#ffffff", "strokeWidth": 0, "radius": 0 },
+        { "type": "box", "x": 0, "y": 0, "w": 390, "h": 64, "fill": "#ffffff", "stroke": "#e5e7eb", "radius": 0 },
+        { "type": "text", "x": 24, "y": 18, "w": 180, "h": 28, "text": "TaskFlow", "size": 20, "weight": 700 },
+        { "type": "image", "x": 334, "y": 16, "w": 32, "h": 32, "radius": 16 },
+        { "type": "text", "x": 24, "y": 88, "w": 342, "h": 24, "text": "Good morning, Alex", "size": 16, "weight": 600 },
+        { "type": "text", "x": 24, "y": 116, "w": 342, "h": 20, "text": "3 tasks due today", "size": 13, "color": "#6b7280" },
+
+        { "type": "box", "x": 24, "y": 160, "w": 342, "h": 96, "fill": "#ffffff", "stroke": "#d1d5db", "radius": 10 },
+        { "type": "text", "x": 40, "y": 176, "w": 220, "h": 22, "text": "Design review", "size": 15, "weight": 600 },
+        { "type": "text", "x": 40, "y": 200, "w": 200, "h": 18, "text": "10:00 – 11:00", "size": 12, "color": "#6b7280" },
+        { "type": "box", "x": 280, "y": 180, "w": 70, "h": 24, "fill": "#f3f4f6", "stroke": "#d1d5db", "radius": 12 },
+        { "type": "text", "x": 280, "y": 183, "w": 70, "h": 18, "text": "Today", "size": 11, "align": "center" },
+        { "type": "box", "x": 40, "y": 228, "w": 16, "h": 16, "fill": "#ffffff", "stroke": "#9ca3af", "radius": 4 },
+
+        { "type": "box", "x": 24, "y": 272, "w": 342, "h": 96, "fill": "#ffffff", "stroke": "#d1d5db", "radius": 10 },
+        { "type": "text", "x": 40, "y": 288, "w": 220, "h": 22, "text": "Write sprint notes", "size": 15, "weight": 600 },
+        { "type": "text", "x": 40, "y": 312, "w": 200, "h": 18, "text": "14:00 – 14:30", "size": 12, "color": "#6b7280" },
+        { "type": "box", "x": 280, "y": 292, "w": 70, "h": 24, "fill": "#f3f4f6", "stroke": "#d1d5db", "radius": 12 },
+        { "type": "text", "x": 280, "y": 295, "w": 70, "h": 18, "text": "Today", "size": 11, "align": "center" },
+        { "type": "box", "x": 40, "y": 340, "w": 16, "h": 16, "fill": "#ffffff", "stroke": "#9ca3af", "radius": 4 },
+
+        { "type": "box", "x": 24, "y": 384, "w": 342, "h": 96, "fill": "#ffffff", "stroke": "#d1d5db", "radius": 10 },
+        { "type": "text", "x": 40, "y": 400, "w": 220, "h": 22, "text": "Reply to client", "size": 15, "weight": 600 },
+        { "type": "text", "x": 40, "y": 424, "w": 200, "h": 18, "text": "16:00 – 16:30", "size": 12, "color": "#6b7280" },
+        { "type": "box", "x": 280, "y": 404, "w": 70, "h": 24, "fill": "#f3f4f6", "stroke": "#d1d5db", "radius": 12 },
+        { "type": "text", "x": 280, "y": 407, "w": 70, "h": 18, "text": "Today", "size": 11, "align": "center" },
+        { "type": "box", "x": 40, "y": 452, "w": 16, "h": 16, "fill": "#ffffff", "stroke": "#9ca3af", "radius": 4 },
+
+        { "type": "box", "x": 310, "y": 696, "w": 56, "h": 56, "fill": "#111827", "strokeWidth": 0, "radius": 28 },
+        { "type": "text", "x": 310, "y": 704, "w": 56, "h": 40, "text": "+", "size": 28, "color": "#ffffff", "align": "center", "valign": "middle" },
+
+        { "type": "box", "x": 0, "y": 772, "w": 390, "h": 72, "fill": "#ffffff", "stroke": "#e5e7eb", "radius": 0 },
+        { "type": "text", "x": 24, "y": 796, "w": 100, "h": 20, "text": "Home", "size": 13, "weight": 600, "align": "center" },
+        { "type": "text", "x": 145, "y": 796, "w": 100, "h": 20, "text": "Tasks", "size": 13, "color": "#6b7280", "align": "center" },
+        { "type": "text", "x": 266, "y": 796, "w": 100, "h": 20, "text": "Profile", "size": 13, "color": "#6b7280", "align": "center" }
+      ]
+    }
+  ]
+}

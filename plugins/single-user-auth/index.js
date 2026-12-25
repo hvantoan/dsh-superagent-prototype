@@ -319,7 +319,7 @@ export function apply(ctx, config = {}) {
           responses.push({ jsonrpc: '2.0', id, result: {
             protocolVersion: requested,
             capabilities: { tools: { listChanged: false } },
-            serverInfo: { name: 'dsh-single-user-auth', version: '0.1.0' },
+            serverInfo: { name: 'vt-single-user-auth', version: '0.1.0' },
             instructions: 'Use send_task to submit a task to a DeepSeek Harness Web session.',
           } })
         } else if (message.method === 'ping') {

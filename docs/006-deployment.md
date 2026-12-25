@@ -92,7 +92,7 @@ scripts/vt-agents status
 
 `start` runs `dsh --profile vt-agents` in tmux session `dsh-vt-agents`, or `dsh-<profile>` for another profile. It waits up to one minute for the runtime to become ready or report a setup requirement. On a first run it prints the missing setup information. It refuses duplicate instances, including ones started outside this script.
 
-`stop` and `restart` request graceful shutdown and wait up to five minutes for Executors. They never force-kill the process or touch other tmux sessions.
+`stop` and `restart` request graceful shutdown and wait up to five minutes for Executors. They never force-kill the process or touch other tmux sessions. They refuse to run from inside the target DSH process or its subprocess scope, because stopping the host terminates that scope before a restart can start it again; run them outside DSH or detach with `systemd-run --user --no-block`.
 
 `status` prints process ids, health and setup problems. For a different profile or port, use `--profile` and `--url`, or set `VT_AGENTS_PROFILE` and `VT_AGENTS_URL`.
 
@@ -233,6 +233,8 @@ A database migrated by a newer version cannot be opened by an older one. Rollbac
 Schema 13 creates a `default` Project from the old shared execution settings but leaves its test command empty, because the previous version had none. Until an operator sets that Project's roots and test command in Execution settings, panel creation is refused and open Tickets fail with `projectIncomplete` on their next launch. Pending messages for the retired Feishu Source are marked dropped with `channelGone` instead of retrying forever.
 
 Schema 14 renames the project from `dsh-superagent` to `vt-agents`. It rewrites `dsh-superagent-` skill names and `DSH_SUPERAGENT_` variables in the fields that reference them — Policy rule instructions, Project prepare and test commands, and current prompt sections, skills and overrides — to `vt-agents-` and `VT_AGENTS_`. Repository names, paths, Project IDs, rule names and unrelated text stay as saved, as do earlier settings revisions and original prompt configs kept for comparison. When the current settings change, the migration appends an internal settings revision whose Policy version matches the active Policy, so Tickets created after upgrading link to that revision. Messages queued before the upgrade and GitHub reply comments that already carry the old marker are still recognized.
+
+Schema 15 adds multiple GitHub repositories. It turns the flat GitHub Source configuration (`repository` and one set of observe flags) into one `repositories` row, and qualifies existing GitHub Threads, Triggers, Channels, Ticket bindings, Decisions, outbox receipts and state keys with the configured repository. Policy admission rows move from the Source-wide scopes `issues`, `pulls`, `comments` and `ci` to repository-qualified scopes such as `acme/widgets:issue`; when that changes the active Policy, the migration appends an internal settings revision whose Policy version matches it. A GitHub Source that named no repository stays empty and still needs its repository on the GitHub card.
 
 After upgrading from a version named `dsh-superagent`, also:
 

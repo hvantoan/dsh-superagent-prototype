@@ -1,4 +1,4 @@
-/** Runnable TDD verification suite for @local/dsh-context-voice-input. */
+/** Runnable TDD verification suite for vt-context-voice-input. */
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'

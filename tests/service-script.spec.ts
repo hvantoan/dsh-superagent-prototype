@@ -1,5 +1,5 @@
 /** Tests for scripts/vt-agents using a temporary checkout path with spaces and stubbed ps, tmux, and dsh binaries. */
-import { execFile, spawn, type ChildProcess } from 'node:child_process'
+import { execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, utimesSync, writeFileSync }
   from 'node:fs'
 import { createServer, type Server } from 'node:http'
@@ -232,4 +232,31 @@ it('does not signal a process that took the recorded service PID, and keeps a st
   processes(service(sleeper(true)))
   expect(await run('stop', '--stop-timeout', '1')).toMatchObject({ code: 1, stderr: expect.stringContaining('Graceful stop timed out') })
   expect(existsSync(join(control('vt-agents'), 'manually-stopped'))).toBe(true)
+}, 20_000)
+it('refuses to stop or restart from inside the target service process tree before writing a stop marker', async () => {
+  // process.pid is the parent of the python3 child spawned by run().
+  processes(service(process.pid))
+  expect(await run('stop')).toMatchObject({ code: 1,
+    stderr: expect.stringContaining('Refusing to stop vt-agents from inside the service process or its DSH subprocess scope') })
+  expect(existsSync(join(control('vt-agents'), 'manually-stopped'))).toBe(false)
+  expect(await run('restart')).toMatchObject({ code: 1,
+    stderr: expect.stringContaining('Refusing to restart vt-agents from inside the service process or its DSH subprocess scope') })
+  expect(existsSync(join(control('vt-agents'), 'manually-stopped'))).toBe(false)
+}, 20_000)
+const hasUserScope = spawnSync('systemd-run', ['--user', '--scope', '--quiet', '--collect', '--', 'true'],
+  { stdio: 'ignore' }).status === 0
+it.skipIf(!hasUserScope)('refuses to stop or restart from inside a matching DSH subprocess systemd scope', async () => {
+  const target = sleeper()
+  processes(service(target))
+  const unit = `dsh-subprocess-${target}-guardtest`
+  const probe = await new Promise<{ code: number; stdout: string; stderr: string }>(resolve =>
+    execFile('systemd-run', ['--user', '--scope', '--quiet', '--collect', `--unit=${unit}`, '--',
+      'python3', join(root, 'scripts', 'vt-agents'), 'restart'],
+    { env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}`, VT_AGENTS_PROFILE: '', VT_AGENTS_URL: '' },
+      timeout: 20_000 },
+    (error, stdout, stderr) => resolve({ code: typeof error?.code === 'number' ? error.code : 0, stdout, stderr })))
+  expect(probe).toMatchObject({ code: 1,
+    stderr: expect.stringContaining('Refusing to restart vt-agents from inside the service process or its DSH subprocess scope') })
+  expect(existsSync(join(control('vt-agents'), 'manually-stopped'))).toBe(false)
+  expect(() => process.kill(target, 0)).not.toThrow()
 }, 20_000)

@@ -1,5 +1,5 @@
 /**
- * Host plugin for @local/dsh-coastal-teal-theme.
+ * Host plugin for vt-coastal-teal-theme.
  * - Aligns the pre-plugin boot background (`--dsh-boot-bg`) via `webserver/index-inject`
  *   so the first paint matches Coastal Teal with zero flash before the client plugin loads.
  * - Loads Inter, Be Vietnam Pro (Vietnamese diacritics), and JetBrains Mono and sets them

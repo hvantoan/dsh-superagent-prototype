@@ -1,7 +1,7 @@
 //#region src/shared/tokens.js
 const BOOT_BACKGROUNDS = Object.freeze({
 	light: "#F6F8FA",
-	dark: "#282C34"
+	dark: "#222222"
 });
 const GOOGLE_FONTS_URL = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap";
 const FONT_STACKS = Object.freeze({
@@ -11,67 +11,67 @@ const FONT_STACKS = Object.freeze({
 Object.freeze({
 	"--dsw-alias-bg-base": {
 		light: "#F6F8FA",
-		dark: "#282C34"
+		dark: "#222222"
 	},
 	"--dsw-alias-bg-layer-1": {
 		light: "#FFFFFF",
-		dark: "#2C313A"
+		dark: "#2F2F2F"
 	},
 	"--dsw-alias-bg-layer-2": {
 		light: "#EEF2F5",
-		dark: "#333842"
+		dark: "#363636"
 	},
 	"--dsw-alias-bg-layer-3": {
 		light: "#E6ECF1",
-		dark: "#3E4451"
+		dark: "#404040"
 	},
 	"--dsw-alias-bg-overlay": {
 		light: "#FFFFFF",
-		dark: "#21252B"
+		dark: "#181818"
 	},
 	"--dsw-alias-bg-module-platform": {
 		light: "#EEF2F5",
-		dark: "#21252B"
+		dark: "#181818"
 	},
 	"--dsw-specific-sidebar-fill": {
 		light: "#EEF2F5",
-		dark: "#21252B"
+		dark: "#181818"
 	},
 	"--dsw-alias-card-fill": {
 		light: "#FFFFFF",
-		dark: "#2C313A"
+		dark: "#2F2F2F"
 	},
 	"--dsw-alias-card-fill-hover": {
 		light: "#F2F5F8",
-		dark: "#333842"
+		dark: "#363636"
 	},
 	"--dsw-alias-card-tile-fill": {
 		light: "#F0F4F7",
-		dark: "#353B45"
+		dark: "#383838"
 	},
 	"--dsw-alias-settings-card-fill": {
 		light: "#FFFFFF",
-		dark: "#2C313A"
+		dark: "#2F2F2F"
 	},
 	"--dsw-alias-settings-card-stroke": {
 		light: "rgba(26, 34, 43, 0.11)",
-		dark: "#3A3F4B"
+		dark: "#404040"
 	},
 	"--dsw-alias-border-l1": {
 		light: "rgba(26, 34, 43, 0.07)",
-		dark: "rgba(171, 178, 191, 0.10)"
+		dark: "rgba(255, 255, 255, 0.08)"
 	},
 	"--dsw-alias-border-l2": {
 		light: "rgba(26, 34, 43, 0.11)",
-		dark: "rgba(171, 178, 191, 0.15)"
+		dark: "rgba(255, 255, 255, 0.12)"
 	},
 	"--dsw-alias-border-l3": {
 		light: "rgba(26, 34, 43, 0.15)",
-		dark: "#3A3F4B"
+		dark: "#404040"
 	},
 	"--dsw-alias-border-l4": {
 		light: "rgba(26, 34, 43, 0.22)",
-		dark: "#4E5666"
+		dark: "#5A5A5A"
 	},
 	"--dsw-alias-border-selected": {
 		light: "#0D747A",
@@ -79,27 +79,27 @@ Object.freeze({
 	},
 	"--dsw-alias-interactive-bg-hover": {
 		light: "rgba(26, 34, 43, 0.05)",
-		dark: "rgba(171, 178, 191, 0.08)"
+		dark: "rgba(255, 255, 255, 0.08)"
 	},
 	"--dsw-alias-interactive-bg-active": {
 		light: "rgba(26, 34, 43, 0.09)",
-		dark: "rgba(171, 178, 191, 0.14)"
+		dark: "rgba(255, 255, 255, 0.14)"
 	},
 	"--dsw-alias-label-primary": {
 		light: "#1A222B",
-		dark: "#D7DAE0"
+		dark: "#E0E0E0"
 	},
 	"--dsw-alias-label-secondary": {
 		light: "#4B5868",
-		dark: "#ABB2BF"
+		dark: "#B0B0B0"
 	},
 	"--dsw-alias-label-tertiary": {
 		light: "#5F6D7E",
-		dark: "#9FA7B7"
+		dark: "#A0A0A0"
 	},
 	"--dsw-alias-label-caption": {
 		light: "#6E7C8D",
-		dark: "#9BA3B4"
+		dark: "#969696"
 	},
 	"--dsw-alias-label-primary-foreground": {
 		light: "#FFFFFF",
@@ -155,25 +155,25 @@ Object.freeze({
 	},
 	"--dsw-alias-tooltip-bg": {
 		light: "#1E2630",
-		dark: "#21252B"
+		dark: "#181818"
 	},
 	"--dsw-alias-tooltip-label": {
 		light: "#F6F8FA",
-		dark: "#D7DAE0"
+		dark: "#E0E0E0"
 	},
 	"--dsw-alias-toast-bg": {
 		light: "#1E2630",
-		dark: "#21252B"
+		dark: "#181818"
 	},
 	"--dsw-alias-toast-label": {
 		light: "#F6F8FA",
-		dark: "#D7DAE0"
+		dark: "#E0E0E0"
 	}
 });
 //#endregion
 //#region src/host/index.js
 /**
-* Host plugin for @local/dsh-coastal-teal-theme.
+* Host plugin for vt-coastal-teal-theme.
 * - Aligns the pre-plugin boot background (`--dsh-boot-bg`) via `webserver/index-inject`
 *   so the first paint matches Coastal Teal with zero flash before the client plugin loads.
 * - Loads Inter, Be Vietnam Pro (Vietnamese diacritics), and JetBrains Mono and sets them

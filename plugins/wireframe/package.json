@@ -1,0 +1,46 @@
+{
+  "name": "vt-wireframe",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Figma/Pencil-style Scene Graph UI design canvas tab with Design Tokens, multi-axis Variant Matrix, nested Components & Slots, AI canvas_* tools, Interactive Preview, and offline HTML export.",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src/core",
+    "src/host",
+    "cordis.patch.yml",
+    "icon.svg",
+    "skill",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsdown",
+    "typecheck": "../../node_modules/.bin/tsc --noEmit -p tsconfig.json",
+    "check": "node check.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  }
+}

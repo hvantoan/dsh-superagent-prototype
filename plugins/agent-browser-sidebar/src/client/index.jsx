@@ -1,5 +1,5 @@
 /**
- * Browser entry for `@local/dsh-agent-browser-sidebar`.
+ * Browser entry for `vt-agent-browser-sidebar`.
  * Registers the right-sidebar Local web tab, pending URL poller, and the
  * `Local Browser` Settings section inside `vt-agents -> Settings`.
  */
@@ -9,7 +9,7 @@ import { BrowserPane } from './BrowserPane.jsx'
 import { BrowserSettings } from './BrowserSettings.jsx'
 import { CanvasIcon } from './canvas-icons.jsx'
 
-const PACKAGE_ID = '@local/dsh-agent-browser-sidebar'
+const PACKAGE_ID = 'vt-agent-browser-sidebar'
 const KIND = 'agent-browser'
 const API = '/agent-browser-sidebar/api'
 const PENDING = '/agent-browser-sidebar/pending'

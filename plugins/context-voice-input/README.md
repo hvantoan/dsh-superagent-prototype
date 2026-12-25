@@ -1,4 +1,4 @@
-# Context-Aware Voice Input (`@local/dsh-context-voice-input`)
+# Context-Aware Voice Input (`vt-context-voice-input`)
 
 A standalone local plugin for DeepSeek Harness (`DSH 0.3.0-rc.3`) that adds context-aware Vietnamese/English voice dictation into the chat composer (`conversation.input.activity`) and mounts its settings inside **`vt-agents → Settings → Voice Input`**.
 

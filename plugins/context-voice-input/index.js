@@ -1,5 +1,5 @@
 /**
- * Host entry of `@local/dsh-context-voice-input`.
+ * Host entry of `vt-context-voice-input`.
  *
  * Exposes owner-only, DSH-authenticated HTTP routes for context-aware voice
  * dictation through 9Router (Stage 1 STT) and DSH `ctx.llm` (Stage 2 fixer).
@@ -46,7 +46,7 @@ import {
 } from './src/host/wav.js'
 import { redactSecrets } from './src/host/redact.js'
 
-export const name = '@local/dsh-context-voice-input'
+export const name = 'vt-context-voice-input'
 export const inject = ['webServer']
 
 const ROUTE = '/context-voice'

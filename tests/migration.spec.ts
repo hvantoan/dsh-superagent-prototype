@@ -207,7 +207,7 @@ it('changes nothing when one step fails: the database stays at schema 10 as it w
     updatedAt: '2', mandate: mandate({ via: 'listed' }), meta: { sourceTriggerId: 'trig-1', workspace: '/w/fix-1' } }
   // The current settings must validate; an invalid value aborts the migration transaction.
   schema10(path, { settings: { executor: { maxWorkers: 'many' } } }, { ticket: [ticket] })
-  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 14 failed: the settings: /)
+  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 15 failed: the settings: /)
   const db = new DatabaseSync(path)
   expect(db.prepare("SELECT value FROM kv WHERE key='schema'").get()).toEqual({ value: '10' })
   expect(JSON.parse(String(db.prepare("SELECT value FROM ticket WHERE id='t1'").get()!.value))).toMatchObject({ meta: { workspace: '/w/fix-1' } })
@@ -482,7 +482,7 @@ it('names the ticket it stopped at when a ticket does not read, and leaves the d
   const path = join(directory, 'db.sqlite')
   const { inputs: _inputs, ...broken } = ticket10('t9')
   schema10(path, {}, { ticket: [broken] })
-  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 14 failed: ticket t9: /)
+  expect(() => new Store(path)).toThrow(/^The orchestrator database is unchanged at schema 10: its migration to schema 15 failed: ticket t9: /)
   const db = new DatabaseSync(path)
   expect(db.prepare("SELECT value FROM kv WHERE key='schema'").get()).toEqual({ value: '10' })
   expect(JSON.parse(String(db.prepare("SELECT value FROM ticket WHERE id='t9'").get()!.value))).toEqual(broken)
@@ -560,12 +560,12 @@ it('removes the Feishu Source from a schema 11 database, keeping the history it 
   expect(store.get(KV.store.schema)).toBe(SCHEMA_VERSION)
   expect(store.settings().sources).not.toHaveProperty('feishu')
   expect(store.settings().policy.sources).not.toHaveProperty('feishu')
-  expect(store.settings().sources.github).toMatchObject({ config: { repository: 'acme/widgets' } })
+  expect(store.settings().sources.github).toMatchObject({ config: { repositories: [{ repository: 'acme/widgets' }], cli: '/bin/gh' } })
   expect(store.settingsHistory()[0]!.settings.sources).not.toHaveProperty('feishu')
   expect(store.keys('feishu')).toEqual([])
   expect(store.keys('thread-seen:')).toEqual([])
   expect(store.keys('thread-initialized:')).toEqual([])
-  expect(store.tickets.get('t1')!.channels).toEqual([{ source: 'github', thread: 'github:acme/widgets:7', address: { number: '7' } }])
+  expect(store.tickets.get('t1')!.channels).toEqual([{ source: 'github', thread: 'github:acme/widgets:7', address: { number: '7', repository: 'acme/widgets' } }])
   // A Trigger and Thread keep the Feishu history that explains a past decision.
   expect(store.triggers.get('trig-1')).toMatchObject({ source: 'feishu', text: 'fix it' })
   store.close()
@@ -605,7 +605,8 @@ it('renames project identifiers in current settings and prompts while preserving
   const store = new Store(path)
   expect(store.get(KV.store.schema)).toBe(SCHEMA_VERSION)
   const migrated = store.settings()
-  expect(migrated.sources.github!.config.repository).toBe('acme/dsh-superagent-prototype')
+  expect(migrated.sources.github!.config.repositories).toEqual([{ repository: 'acme/dsh-superagent-prototype', observeIssues: false,
+    observePulls: false, observeComments: false, observeCi: false }])
   expect(migrated.policy.rules[0]).toMatchObject({ id: 'r1', name: 'dsh-superagent rule', instruction: 'Load skill vt-agents-github.' })
   expect(migrated.projects[0]).toMatchObject({ id: 'dsh-superagent-project', repoRoot: '/srv/dsh-superagent-repo',
     executionRoot: '/srv/dsh-superagent-tickets', prepare: 'git worktree add "$VT_AGENTS_DIR" "agent/$VT_AGENTS_NAME"',
@@ -634,5 +635,103 @@ it('renames project identifiers in current settings and prompts while preserving
   // Reopening the migrated database changes nothing.
   const again = new Store(path)
   expect(again.settingsHistory().map(item => item.revision)).toEqual([2, 1])
+  again.close()
+})
+it('upgrades a schema 14 single-repository GitHub instance to repository-qualified settings and records', () => {
+  const path = join(directory, 'db.sqlite')
+  new Store(path).close()
+  const db = new DatabaseSync(path)
+  const set = (name: string, value: unknown) => db.prepare('INSERT INTO kv VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(name, JSON.stringify(value))
+  db.prepare("UPDATE kv SET value='14' WHERE key='schema'").run()
+  const actor = { source: 'github', id: 'alice' }
+  const oldSettings = {
+    sources: { github: { enabled: true, config: { repository: 'acme/widgets', cli: '/bin/gh', pollSeconds: 60, failuresBeforeError: 2,
+      observeIssues: true, observePulls: false, observeComments: true, observeCi: false } } },
+    policy: { sources: { github: { allowed: [{ id: 'alice' }], admission: { issues: { listedUnaddressed: 'inferred' },
+      ci: { unlistedUnaddressed: 'ignore' } } } } },
+    projects: [{ id: 'default', githubRepository: 'acme/widgets' }],
+  }
+  const settings = SettingsSchema.parse(oldSettings)
+  set('settings-revision', 1)
+  set('settings-version:1', { revision: 1, savedAt: '', source: 'panel', policyVersion: policyVersion(settings), policyChanged: false, notified: [], settings })
+  const trigger = { id: 't1', source: 'github', threads: [{ source: 'github', id: '7' }], actor, human: true,
+    at: '2026-12-01T00:00:00.000Z', text: 'fix it', url: 'https://github.com/acme/widgets/issues/7',
+    channel: { source: 'github', thread: 'github:7', address: { number: '7', url: 'https://github.com/acme/widgets/issues/7' } },
+    meta: { number: 7, isPr: false } }
+  db.prepare('INSERT INTO trigger VALUES (?,?,?)').run(trigger.id, JSON.stringify(trigger), trigger.at)
+  const thread = { key: 'github:7', ref: { source: 'github', id: '7' }, createdAt: '2026-12-01T00:00:00.000Z',
+    subscriptions: ['ticket-1'], correlated: ['github:ci:main'], pending: [],
+    evaluating: { id: 'e1', threadKey: 'github:7', triggerIds: ['t1'], primary: 't1', strength: 'explicit', actor,
+      basis: { source: 'github', scope: { number: 7, isPr: false, kind: 'issue' }, row: 'issues' }, policyVersion: 'v1',
+      startedAt: '1', deadline: '2' }, meta: { title: 'Fix' } }
+  db.prepare('INSERT INTO thread VALUES (?,?)').run(thread.key, JSON.stringify(thread))
+  db.prepare('INSERT INTO trigger_thread VALUES (?,?,?,?)').run('github:7', 't1', trigger.at, 1)
+  const ticket = { id: 'ticket-1', title: 'Fix', decisionId: 'd1', project: 'default',
+    mandate: { strength: 'explicit', policyVersion: 'v1', actor, scope: 'fix',
+      basis: { source: 'github', scope: { number: 7, isPr: false, kind: 'issue' }, row: 'issues', via: 'addressed', addressed: 'mention' } },
+    channels: [{ source: 'github', thread: 'github:7', address: { number: '7' } }],
+    follows: [{ thread: 'github:8', own: true }],
+    execution: { name: 'fix', directory: '/w/fix' }, inputs: [], undelivered: [], createdAt: '1', updatedAt: '2' }
+  db.prepare('INSERT INTO ticket VALUES (?,?)').run(ticket.id, JSON.stringify(ticket))
+  const decision = { id: 'd1', evalId: 'e1', threadKey: 'github:7', triggerIds: ['t1'], policyVersion: 'v1', at: '1', kind: 'accept',
+    reason: [], strength: 'explicit', mandate: ticket.mandate }
+  db.prepare('INSERT INTO decision VALUES (?,?,?)').run(decision.id, decision.threadKey, JSON.stringify(decision))
+  db.prepare('INSERT INTO outbox VALUES (?,?)').run('m1', JSON.stringify({ id: 'm1', ticketId: 'ticket-1', kind: 'reply', text: 'hi',
+    status: 'pending', channel: { source: 'github', thread: 'github:7', address: { number: '7' } } }))
+  set('github-cursor:7', '2026-12-01T00:00:00.000Z')
+  set('github-ci:7', { fingerprint: 'fp', revision: 2 })
+  set('github-branch-ci', { branch: 'main', failures: [], revision: 5 })
+  set('github-retry', {})
+  set('github-stream:issues', { since: '2026-12-01T00:00:00.000Z', started: { issues: '2026-12-01T00:00:00.000Z' } })
+  // A repository-qualified key written before the migration wins over its legacy counterpart.
+  set('github-since', '2026-12-01T00:00:00.000Z')
+  set('github-since:acme/widgets', '2026-12-02T00:00:00.000Z')
+  db.close()
+
+  const store = new Store(path)
+  expect(store.get(KV.store.schema)).toBe(SCHEMA_VERSION)
+  const migrated = store.settings()
+  expect(migrated.sources.github!.config).toEqual({ repositories: [{ repository: 'acme/widgets', observeIssues: true, observePulls: false,
+    observeComments: true, observeCi: false }], cli: '/bin/gh', pollSeconds: 60, failuresBeforeError: 2 })
+  expect(migrated.policy.sources.github).toMatchObject({ allowed: [{ id: 'alice' }],
+    admission: { 'acme/widgets:issue': { listedUnaddressed: 'inferred' }, 'acme/widgets:ci': { unlistedUnaddressed: 'ignore' } } })
+  expect(Object.keys(migrated.policy.sources.github!.admission).sort()).toEqual(['acme/widgets:ci', 'acme/widgets:issue'])
+  // The changed admission rows change the Policy hash, so the migration appends a revision for it.
+  const history = store.settingsHistory()
+  expect(history.map(item => item.revision)).toEqual([2, 1])
+  expect(history[0]).toMatchObject({ revision: 2, source: 'internal', policyVersion: policyVersion(migrated), policyChanged: true })
+  const first = store.get<{ settings: { sources: { github: { config: { repositories: { repository: string }[] } } } } }>('settings-version:1')!
+  expect(first.settings.sources.github.config.repositories).toEqual([{ repository: 'acme/widgets', observeIssues: true, observePulls: false,
+    observeComments: true, observeCi: false }])
+
+  expect(store.triggers.get('t1')).toMatchObject({ threads: [{ source: 'github', id: 'acme/widgets:7' }], meta: { repository: 'acme/widgets' },
+    channel: { thread: 'github:acme/widgets:7', address: { repository: 'acme/widgets' } } })
+  expect(store.db.prepare('SELECT thread FROM trigger_thread WHERE id=?').all('t1')).toEqual([{ thread: 'github:acme/widgets:7' }])
+  expect(store.threads.get('github:acme/widgets:7')).toMatchObject({ key: 'github:acme/widgets:7', ref: { source: 'github', id: 'acme/widgets:7' },
+    subscriptions: ['ticket-1'], correlated: ['github:acme/widgets:ci:main'], evaluating: { threadKey: 'github:acme/widgets:7' } })
+  expect(store.threads.get('github:7')).toBeUndefined()
+  expect(store.tickets.get('ticket-1')).toMatchObject({
+    channels: [{ source: 'github', thread: 'github:acme/widgets:7', address: { number: '7', repository: 'acme/widgets' } }],
+    follows: [{ thread: 'github:acme/widgets:8', own: true }], execution: { githubRepository: 'acme/widgets' },
+    mandate: { basis: { scope: { repository: 'acme/widgets', number: 7 }, row: 'acme/widgets:issue' } } })
+  expect(store.decisions.get('d1')).toMatchObject({ threadKey: 'github:acme/widgets:7',
+    mandate: { basis: { scope: { repository: 'acme/widgets' }, row: 'acme/widgets:issue' } } })
+  expect(store.db.prepare('SELECT thread FROM decision WHERE id=?').get('d1')).toEqual({ thread: 'github:acme/widgets:7' })
+  expect(store.receipts.get('m1')).toMatchObject({ channel: { thread: 'github:acme/widgets:7', address: { repository: 'acme/widgets' } } })
+
+  expect(store.get('github-cursor:acme/widgets:7')).toBe('2026-12-01T00:00:00.000Z')
+  expect(store.get('github-ci:acme/widgets:7')).toEqual({ fingerprint: 'fp', revision: 2 })
+  expect(store.get('github-branch-ci:acme/widgets')).toEqual({ branch: 'main', failures: [], revision: 5 })
+  expect(store.get('github-retry:acme/widgets')).toEqual({})
+  expect(store.get('github-stream:acme/widgets:issues')).toEqual({ since: '2026-12-01T00:00:00.000Z', started: { issues: '2026-12-01T00:00:00.000Z' } })
+  expect(store.get('github-since:acme/widgets')).toBe('2026-12-02T00:00:00.000Z')
+  expect(store.keys('github-').filter(key => !key.includes('acme/widgets'))).toEqual([])
+  store.close()
+
+  // Reopening the upgraded database changes nothing.
+  const again = new Store(path)
+  expect(again.settings().sources.github!.config).toEqual(migrated.sources.github!.config)
+  expect(again.settingsHistory().map(item => item.revision)).toEqual([2, 1])
+  expect(again.tickets.get('ticket-1')).toMatchObject({ channels: [{ thread: 'github:acme/widgets:7' }] })
   again.close()
 })

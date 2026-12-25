@@ -2,8 +2,10 @@
 // The Execution status, a Ticket, and the Execution settings.
 import { act } from 'react'
 import { expect, it } from 'vitest'
+import type { DirectoryBrowserDialogProps } from '@deepseek-ai/dsh-client-ui-directory-picker-browse/client'
 import { en, vi } from '../src/client/locales.ts'
-import { usePanel, mount, remount, all, find, tab, click, type, text, field, at } from './fixtures/panel.tsx'
+import type { DirectoryPickerHost } from '../src/client/execution.tsx'
+import { usePanel, mount, remount, all, find, tab, click, type, text, field, at, settle } from './fixtures/panel.tsx'
 import { MEMBER, server, ticketSummary, threadSummary } from './fixtures/panel-server.ts'
 
 usePanel()
@@ -153,6 +155,52 @@ it('keeps what a person types in the Execution settings, converting it once on s
     .toMatchObject({ value: [{ executionRoot: '/srv/my work' }] })
   expect(server.settings.executor).toMatchObject({ blockedCommands: ['gh-personal', 'gh-other'], maxWorkers: 2 })
   expect(server.settings.projects[0]!.executionRoot).toBe('/srv/my work')
+})
+
+it('opens the workspace directory picker at the current path and saves the chosen folder', async () => {
+  const listed: (string | undefined)[] = []
+  let dialog: DirectoryBrowserDialogProps | undefined
+  const picker: DirectoryPickerHost = {
+    render: ((name, props) => {
+      if (name !== 'directory.browser.dialog') return null
+      const opened = props as DirectoryBrowserDialogProps
+      if (!opened.open) return null
+      dialog = opened
+      return <button type="button" onClick={() => opened.onOpen('/home/vif/src/booking')}>pick-folder</button>
+    }) as DirectoryPickerHost['render'],
+    listDirectory: async path => {
+      listed.push(path)
+      if (path === '/srv/unreadable') throw new Error('unreadable')
+      return { path: path ?? '/home/vif', home: '/home/vif', crumbs: [], entries: [], truncated: false }
+    },
+    createDirectory: async path => path,
+  }
+  at({ page: 'settings', query: { group: 'execution' } })
+  await mount(vi, picker)
+  const repoRoot = () => field<HTMLInputElement>(vi.projectRepoRoot)
+  expect(all('button').filter(button => button.textContent === vi.chooseDirectory)).toHaveLength(2)
+  await type(repoRoot(), '/home/vif/src/booking')
+  await click(vi.chooseDirectory)
+  expect(dialog?.open).toBe(true)
+  // The picker starts at the current path when it is readable.
+  const started = await dialog!.listDirectory(undefined, new AbortController().signal)
+  expect(listed).toEqual(['/home/vif/src/booking'])
+  expect(started.path).toBe('/home/vif/src/booking')
+  // An unreadable current path falls back to the host home.
+  await act(async () => { dialog!.onClose() })
+  await settle()
+  await type(repoRoot(), '/srv/unreadable')
+  await click(vi.chooseDirectory)
+  const fallback = await dialog!.listDirectory(undefined, new AbortController().signal)
+  expect(listed).toEqual(['/home/vif/src/booking', '/srv/unreadable', undefined])
+  expect(fallback.path).toBe('/home/vif')
+  await click('pick-folder')
+  expect(repoRoot().value).toBe('/home/vif/src/booking')
+  expect(field<HTMLInputElement>(vi.projectExecutionRoot).value).toBe('')
+  await click(vi.save)
+  expect(server.requests.find(request => request.path === 'settings/projects')?.body)
+    .toMatchObject({ value: [{ repoRoot: '/home/vif/src/booking' }] })
+  expect(server.settings.projects[0]!.repoRoot).toBe('/home/vif/src/booking')
 })
 
 it('says why an Input was not delivered on its Ticket\'s page, in either language', async () => {

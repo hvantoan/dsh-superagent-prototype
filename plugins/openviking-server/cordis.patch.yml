@@ -1,0 +1,3 @@
+- insert:
+    - id: openviking-server
+      name: 'vt-openviking-server'

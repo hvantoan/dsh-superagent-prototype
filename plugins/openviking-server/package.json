@@ -1,0 +1,46 @@
+{
+  "name": "vt-openviking-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Starts, restarts and configures the local OpenViking server from the DSH panel using models from DSH providers.",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "src/host",
+    "src/client",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsdown",
+    "check": "node check.mjs",
+    "test": "node check.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    },
+    "manifestVersion": 1
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  }
+}

@@ -1,4 +1,4 @@
-# Local web sidebar (`@local/dsh-agent-browser-sidebar`)
+# Local web sidebar (`vt-agent-browser-sidebar`)
 
 Adds a right-sidebar **Local web** tab backed by `agent-browser`, keeping one isolated Chromium profile per Session under `~/.dsh/agent-browser-sidebar/profiles`. Settings are centralized inside **`vt-agents → Settings → Local Browser`**.
 

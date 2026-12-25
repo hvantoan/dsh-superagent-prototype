@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gửi kết quả Automation tới Telegram",
+    "description": "Thêm trang Telegram trong Cài đặt để cấu hình một hoặc nhiều bot Telegram và gửi kết quả tác vụ Automation tới các bot đó. Khi một lượt chạy do tác vụ Automation/Schedule kết thúc, kết quả được gửi tự động tới mọi bot đã lưu; cùng trang này liệt kê các tác vụ Automation kèm nút \"Gửi kết quả gần nhất\". Token bot chỉ được lưu trong credentials của Host và không bao giờ trả về trình duyệt. Chỉ gửi ra ngoài: bot phải đã có thể nhắn vào chat đã cấu hình (bắt đầu hội thoại bằng /start), và profile DSH phải đang chạy để gửi kết quả. Cần dịch vụ Schedule (có sẵn trong DSH)."
+  }
+}

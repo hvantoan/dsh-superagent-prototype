@@ -1,11 +1,12 @@
 /**
- * Migrates a schema 10 database to schema 14 in a single transaction so runtime readers never convert legacy shapes.
+ * Migrates a schema 10 database to schema 15 in a single transaction so runtime readers never convert legacy shapes.
  * Databases older than schema 10 are rejected: this version cannot migrate them.
  */
 import { basename } from 'node:path'
 import { z } from 'zod'
 import { isoTime, said, type AcceptMode, type AdmissionCell, type ChannelRef, type Decision, type Execution, type Follow, type MandateBasis,
-  type Reason, type Thread, type Ticket, type TicketInput, type TriggerDisposition } from '../core/index.ts'
+  type Reason, type Thread, type Ticket, type TicketInput, type Trigger, type TriggerDisposition } from '../core/index.ts'
+import { repoKey } from '../infra/text.ts'
 import { POLL_HORIZON_MS } from '../sources/poll.ts'
 import { SettingsSchema, policyVersion, type SettingsOrigin } from '../policy.ts'
 import { autoMergeThreshold, teamDefaults } from './context.ts'
@@ -16,7 +17,7 @@ import type { SettingsVersion, Store } from './store.ts'
 import { Versions } from './versions.ts'
 import { KV, type Key } from '../kv.ts'
 
-export const SCHEMA_VERSION = 14
+export const SCHEMA_VERSION = 15
 /** The oldest database schema version this build can open and migrate directly. */
 export const OLDEST_SCHEMA = 10
 /** Returns an error message explaining why `version` cannot be opened: older schemas need a new state directory. */
@@ -25,7 +26,7 @@ export const tooOld = (version: number): string =>
 
 /**
  * Run every migration step from `version` (exclusive) up to `SCHEMA_VERSION`, in order. Each step upgrades its input by
- * exactly one version, so a schema 10 database runs 11, 12, 13 then 14 and a schema 13 database runs only 14.
+ * exactly one version, so a schema 10 database runs 11, 12, 13, 14 then 15 and a schema 14 database runs only 15.
  */
 export function migrate(store: Store, version: number): void {
   for (let to = version + 1; to <= SCHEMA_VERSION; to++) {
@@ -33,6 +34,7 @@ export function migrate(store: Store, version: number): void {
     else if (to === 12) migrateTo12(store)
     else if (to === 13) migrateTo13(store)
     else if (to === 14) migrateTo14(store)
+    else if (to === 15) migrateTo15(store)
     else throw new Error(`No migration to schema ${to}`)
   }
 }
@@ -197,6 +199,242 @@ export function migrateTo14(store: Store): void {
       if (JSON.stringify(config) !== JSON.stringify(version.config)) store.set(name, { ...version, config: config as PromptConfig })
     }
   })
+}
+/**
+ * A schema 14 database has one GitHub repository in a flat Source configuration (`repository` and one set of observe
+ * flags), and GitHub Threads, Triggers, Channels, Ticket bindings, Decisions, receipts, and state keyed without a
+ * repository. Schema 15 stores each repository as a row in `repositories`, keys those records by the configured
+ * repository, and moves Policy admission rows to their repository-qualified names, so an existing instance keeps its
+ * GitHub configuration, history, and open work after the upgrade.
+ */
+export function migrateTo15(store: Store): void {
+  const repository = legacyGithubRepository(store)
+  step('the settings', () => { migrateGithubSettings(store, repository) })
+  if (!repository) return
+  const repo = repoKey(repository)
+  step('the GitHub Triggers', () => { migrateGithubTriggers(store, repository, repo) })
+  step('the GitHub Threads', () => { migrateGithubThreads(store, repo) })
+  step('the Tickets', () => { migrateGithubTickets(store, repository, repo) })
+  step('the Decisions', () => { migrateGithubDecisions(store, repository, repo) })
+  step('the outbox receipts', () => { migrateGithubOutbox(store, repository, repo) })
+  step('the GitHub state keys', () => { migrateGithubStateKeys(store, repo) })
+}
+/** The single repository a schema 14 GitHub Source named, preferring its flat configuration; undefined when it names none or several. */
+function legacyGithubRepository(store: Store): string | undefined {
+  const values: unknown[] = []
+  const standalone = store.get<unknown>('settings')
+  if (standalone !== undefined) values.push(standalone)
+  const revision = store.get<number>(KV.settings.revision)
+  const current = revision === undefined ? undefined : store.get<SettingsVersion>(KV.settings.version(revision))
+  if (current) values.push(current.settings)
+  for (const name of store.keys('settings-version:')) {
+    const version = store.get<SettingsVersion>(name)
+    if (version) values.push(version.settings)
+  }
+  const configs = values.map(githubConfigOf).filter(isObject)
+  for (const config of configs) {
+    const repository = typeof config.repository === 'string' ? config.repository.trim() : ''
+    if (repository) return repository
+  }
+  for (const config of configs) {
+    const names = (Array.isArray(config.repositories) ? config.repositories : [])
+      .map(row => isObject(row) && typeof row.repository === 'string' ? row.repository.trim() : '').filter(Boolean)
+    if (names.length === 1) return names[0]!
+  }
+  return undefined
+}
+function githubConfigOf(value: unknown): Stored | undefined {
+  if (!isObject(value) || !isObject(value.sources) || !isObject(value.sources.github)) return undefined
+  return isObject(value.sources.github.config) ? value.sources.github.config : undefined
+}
+/** Upgrades every settings snapshot's GitHub configuration and admission rows, appending a revision when that changes the active Policy hash. */
+function migrateGithubSettings(store: Store, repository: string | undefined): void {
+  const upgrade = (value: unknown) => upgradeGithubSettings(value, repository)
+  const standalone = store.get<unknown>('settings')
+  if (standalone !== undefined) {
+    const upgraded = upgrade(standalone)
+    if (JSON.stringify(upgraded) !== JSON.stringify(standalone)) store.set('settings', upgraded)
+  }
+  const versions = new Versions<SettingsVersion>(store, KV.settings.revision, KV.settings.version)
+  const current = versions.current()
+  const before = current ? SettingsSchema.parse(current.settings) : undefined
+  const after = current ? SettingsSchema.parse(upgrade(current.settings)) : undefined
+  for (const name of store.keys('settings-version:')) {
+    const version = store.get<SettingsVersion>(name)!
+    const upgraded = upgrade(version.settings)
+    if (JSON.stringify(upgraded) !== JSON.stringify(version.settings)) {
+      store.set(name, { ...version, settings: upgraded as SettingsVersion['settings'] })
+    }
+  }
+  if (current && before && after && policyVersion(before) !== policyVersion(after)) {
+    versions.save(revision => ({ revision, savedAt: new Date().toISOString(), source: 'internal', policyVersion: policyVersion(after),
+      policyChanged: true, notified: [], settings: after }))
+  }
+}
+function upgradeGithubSettings(value: unknown, fallback: string | undefined): unknown {
+  if (!isObject(value)) return value
+  const sources = isObject(value.sources) ? value.sources : undefined
+  const github = sources && isObject(sources.github) ? sources.github : undefined
+  const config = github && isObject(github.config) ? github.config : undefined
+  const repository = legacyConfigRepository(config) ?? fallback
+  const nextConfig = config ? upgradeGithubConfig(config) : undefined
+  const nextGithub = github && nextConfig && nextConfig !== config ? { ...github, config: nextConfig } : github
+  const nextSources = sources && nextGithub && nextGithub !== github ? { ...sources, github: nextGithub } : sources
+  const policy = isObject(value.policy) ? value.policy : undefined
+  const policySources = policy && isObject(policy.sources) ? policy.sources : undefined
+  const githubPolicy = policySources && isObject(policySources.github) ? policySources.github : undefined
+  const nextGithubPolicy = githubPolicy && repository ? upgradeGithubPolicy(githubPolicy, repository) : githubPolicy
+  const nextPolicySources = policySources && githubPolicy && nextGithubPolicy !== githubPolicy
+    ? { ...policySources, github: nextGithubPolicy } : policySources
+  const nextPolicy = policy && nextPolicySources !== policySources ? { ...policy, sources: nextPolicySources } : policy
+  return { ...value, ...(nextSources !== sources ? { sources: nextSources } : {}), ...(nextPolicy !== policy ? { policy: nextPolicy } : {}) }
+}
+function legacyConfigRepository(config: Stored | undefined): string | undefined {
+  if (!config) return undefined
+  const repository = typeof config.repository === 'string' ? config.repository.trim() : ''
+  if (repository) return repository
+  const names = (Array.isArray(config.repositories) ? config.repositories : [])
+    .map(row => isObject(row) && typeof row.repository === 'string' ? row.repository.trim() : '').filter(Boolean)
+  return names.length === 1 ? names[0] : undefined
+}
+const GITHUB_CONFIG_KEYS = ['repository', 'observeIssues', 'observePulls', 'observeComments', 'observeCi'] as const
+/** Turns the flat single-repository configuration into its one-row repositories list, keeping observe flags and other fields. */
+function upgradeGithubConfig(config: Stored): Stored {
+  if (!GITHUB_CONFIG_KEYS.some(key => key in config)) return config
+  const { repository, observeIssues, observePulls, observeComments, observeCi, ...rest } = config
+  const rows = Array.isArray(rest.repositories) ? rest.repositories.slice() : []
+  const name = typeof repository === 'string' ? repository.trim() : ''
+  if (name && !rows.some(row => isObject(row) && typeof row.repository === 'string' && repoKey(row.repository.trim()) === repoKey(name))) {
+    rows.push({ repository: name, observeIssues: observeIssues === true, observePulls: observePulls === true,
+      observeComments: observeComments === true, observeCi: observeCi === true })
+  }
+  return { ...rest, repositories: rows }
+}
+/** Scope rows that preceded repository qualification, mapped to the singular names schema 14's Source uses. */
+const LEGACY_SCOPES: Readonly<Record<string, string>> = { issues: 'issue', pulls: 'pull', comments: 'comment', ci: 'ci' }
+/** Moves admission rows keyed by the old Source-wide scopes onto the repository-qualified scopes of an added repository. */
+function upgradeGithubPolicy(part: Stored, repository: string): Stored {
+  const admission = isObject(part.admission) ? part.admission : undefined
+  if (!admission) return part
+  const legacy = Object.keys(admission).filter(key => key in LEGACY_SCOPES)
+  if (!legacy.length) return part
+  const repo = repoKey(repository)
+  const rows: Stored = {}
+  for (const [key, row] of Object.entries(admission)) if (!(key in LEGACY_SCOPES)) rows[key] = row
+  for (const key of legacy) {
+    const next = `${repo}:${LEGACY_SCOPES[key]!}`
+    if (!(next in rows)) rows[next] = admission[key]
+  }
+  return { ...part, admission: rows }
+}
+/** Repository-qualified Thread key from its repository-less schema 14 form; other keys pass through. */
+function githubThreadKeyOf(key: string, repo: string): string {
+  if (!key.startsWith('github:')) return key
+  const rest = key.slice('github:'.length)
+  return /^[1-9]\d*$/.test(rest) || rest.startsWith('ci:') ? `github:${repo}:${rest}` : key
+}
+function githubThreadIdOf(id: string, repo: string): string {
+  return /^[1-9]\d*$/.test(id) || id.startsWith('ci:') ? `${repo}:${id}` : id
+}
+/** Adds the repository to a GitHub Channel and qualifies its Thread key; leaves other Channels as they are. */
+function githubChannelOf(channel: ChannelRef, repository: string, repo: string): ChannelRef {
+  if (channel.source !== 'github') return channel
+  const thread = githubThreadKeyOf(channel.thread, repo)
+  const address = typeof channel.address.repository === 'string' && channel.address.repository
+    ? channel.address : { ...channel.address, repository }
+  return thread === channel.thread && address === channel.address ? channel : { ...channel, thread, address }
+}
+/** Adds the repository and repository-qualified row name to a GitHub Mandate basis. */
+function githubMandateOf<T extends { basis: MandateBasis }>(mandate: T, repository: string, repo: string): T {
+  const { basis } = mandate
+  if (basis.source !== 'github') return mandate
+  const scope = isObject(basis.scope) && typeof basis.scope.repository !== 'string' ? { ...basis.scope, repository } : basis.scope
+  const row = typeof basis.row === 'string' && basis.row in LEGACY_SCOPES ? `${repo}:${LEGACY_SCOPES[basis.row]!}` : basis.row
+  if (scope === basis.scope && row === basis.row) return mandate
+  return { ...mandate, basis: { ...basis, ...(scope === undefined ? {} : { scope }), ...(row === undefined ? {} : { row }) } }
+}
+function migrateGithubTriggers(store: Store, repository: string, repo: string): void {
+  for (const row of store.db.prepare('SELECT value FROM trigger').all()) {
+    const trigger = JSON.parse(String(row.value)) as Trigger
+    if (trigger.source !== 'github') continue
+    const threads = trigger.threads.map(ref => ref.source === 'github' ? { ...ref, id: githubThreadIdOf(ref.id, repo) } : ref)
+    const meta = typeof trigger.meta.repository === 'string' && trigger.meta.repository ? trigger.meta : { ...trigger.meta, repository }
+    const channel = trigger.channel ? githubChannelOf(trigger.channel, repository, repo) : undefined
+    if (JSON.stringify([threads, meta, channel]) === JSON.stringify([trigger.threads, trigger.meta, trigger.channel])) continue
+    store.triggers.save({ ...trigger, threads, ...(channel ? { channel } : {}), meta })
+  }
+}
+function migrateGithubThreads(store: Store, repo: string): void {
+  for (const thread of store.threads.list()) {
+    const key = githubThreadKeyOf(thread.key, repo)
+    const refId = thread.ref.source === 'github' ? githubThreadIdOf(thread.ref.id, repo) : thread.ref.id
+    const ref = refId === thread.ref.id ? thread.ref : { ...thread.ref, id: refId }
+    const correlated = thread.correlated.map(item => githubThreadKeyOf(item, repo))
+    const evaluating = thread.evaluating ? { ...thread.evaluating, threadKey: githubThreadKeyOf(thread.evaluating.threadKey, repo) } : undefined
+    const changed = key !== thread.key || ref !== thread.ref || JSON.stringify(correlated) !== JSON.stringify(thread.correlated)
+      || (evaluating ? JSON.stringify(evaluating) !== JSON.stringify(thread.evaluating) : false)
+    if (!changed) continue
+    // A repository-qualified Thread created before this migration (for example by a panel save) keeps its data; merge the old one into it.
+    const existing = key === thread.key ? undefined : store.threads.get(key)
+    if (key !== thread.key) store.db.prepare('DELETE FROM thread WHERE key=?').run(thread.key)
+    if (existing) {
+      const merged = { ...existing,
+        subscriptions: [...new Set([...existing.subscriptions, ...thread.subscriptions])],
+        ...(existing.context || thread.context ? { context: [...new Set([...(existing.context ?? []), ...(thread.context ?? [])])] } : {}),
+        correlated: [...new Set([...existing.correlated, ...correlated])],
+        pending: [...new Set([...existing.pending, ...thread.pending])],
+        ...(existing.evaluating || !evaluating ? {} : { evaluating }),
+        meta: { ...thread.meta, ...existing.meta } }
+      store.threads.save(merged)
+    } else {
+      store.threads.save({ ...thread, key, ref, correlated, ...(evaluating ? { evaluating } : {}) })
+    }
+  }
+}
+function migrateGithubTickets(store: Store, repository: string, repo: string): void {
+  for (const ticket of store.tickets.list()) {
+    const channels = ticket.channels.map(channel => githubChannelOf(channel, repository, repo))
+    const follows = ticket.follows?.map(follow => ({ ...follow, thread: githubThreadKeyOf(follow.thread, repo) }))
+    const execution = ticket.execution && !ticket.execution.githubRepository ? { ...ticket.execution, githubRepository: repository } : ticket.execution
+    const mandate = githubMandateOf(ticket.mandate, repository, repo)
+    if (JSON.stringify([channels, follows, execution, mandate]) === JSON.stringify([ticket.channels, ticket.follows, ticket.execution, ticket.mandate])) continue
+    store.tickets.save({ ...ticket, channels, ...(follows ? { follows } : {}), ...(execution ? { execution } : {}), mandate })
+  }
+}
+function migrateGithubDecisions(store: Store, repository: string, repo: string): void {
+  for (const row of store.db.prepare('SELECT value FROM decision').all()) {
+    const decision = JSON.parse(String(row.value)) as Decision
+    const threadKey = githubThreadKeyOf(decision.threadKey, repo)
+    const mandate = decision.mandate ? githubMandateOf(decision.mandate, repository, repo) : undefined
+    if (threadKey === decision.threadKey && mandate === decision.mandate) continue
+    store.decisions.save({ ...decision, threadKey, ...(mandate ? { mandate } : {}) })
+  }
+}
+function migrateGithubOutbox(store: Store, repository: string, repo: string): void {
+  for (const row of store.db.prepare("SELECT id, value FROM outbox WHERE value ->> '$.channel.source' = 'github'").all()) {
+    const receipt = JSON.parse(String(row.value)) as { channel: ChannelRef }
+    const channel = githubChannelOf(receipt.channel, repository, repo)
+    if (channel === receipt.channel) continue
+    store.db.prepare('UPDATE outbox SET value=? WHERE id=?').run(JSON.stringify({ ...receipt, channel }), String(row.id))
+  }
+}
+function migrateGithubStateKeys(store: Store, repo: string): void {
+  const moves: [string, string][] = []
+  for (const key of store.keys('github')) {
+    let target: string | undefined
+    if (key === 'github-since' || key === 'github-retry' || key === 'github-branch-ci') target = `${key}:${repo}`
+    else if (/^github-cursor:(\d+)$/.test(key)) target = `github-cursor:${repo}:${key.slice('github-cursor:'.length)}`
+    else if (/^github-ci:(\d+)$/.test(key)) target = `github-ci:${repo}:${key.slice('github-ci:'.length)}`
+    else if (/^github-stream:([^:]+)$/.test(key)) target = `github-stream:${repo}:${key.slice('github-stream:'.length)}`
+    if (target) moves.push([key, target])
+  }
+  for (const [from, to] of moves) {
+    if (store.get(to) === undefined) {
+      const value = store.get<unknown>(from)
+      if (value !== undefined) store.set(to, value)
+    }
+    store.delete(from)
+  }
 }
 /** Rewrites environment variable references in a shell command without touching paths or repository names. */
 const renameCommand = (value: string): string => value.replace(/\bDSH_SUPERAGENT_/g, 'VT_AGENTS_')
